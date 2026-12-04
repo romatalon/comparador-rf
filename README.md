@@ -35,6 +35,9 @@ Nas premissas globais, o modo padrão do CDI segue as reuniões do Copom que mud
 
 ## Simulador de COE
 
+A tela segue 5 passos: DIE (opcional), tipo de COE, contrato, cenário e cotação de saída. O DIE pode ser aberto em PDF (pdf.js da Mozilla, licença Apache 2.0, embutido para funcionar offline) ou colado como texto; a leitura é por palavras-chave e mostra o trecho de onde saiu cada dado, para conferir antes de aplicar. Exemplos fictícios em `exemplos/exemplo-DIE-*.pdf`.
+
+
 Valor no vencimento = máx(aplicado × fator da remuneração base + ajuste da estrutura ; aplicado × capital garantido), no espírito do [Caderno de Fórmulas de COE da B3](https://www.b3.com.br/data/files/F9/E5/19/50/D84599100A29E189AC094EA8/CADERNO%20DE%20FORMULAS%20-%20COE.pdf).
 
 - **Estruturas**: participação na alta ou na baixa (strike, teto, limitador, barreira knock-out com rebate), bidirecional, taxa fixa ou alta ilimitada (recebe o maior entre a taxa fixa, ao ano ou no período, e a participação na alta), digital (cupom fixo) e autocall (observações periódicas, gatilho, cupom com memória, barreira de proteção com capital em risco).
