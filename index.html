@@ -1,8 +1,8 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comparador RF | Carteira</title><style>
-:root{color-scheme:light;--ink:#183c38;--line:#d2dfd7;--sub:#52685f}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f4f5ef;font:14px/1.42 Inter,Arial,sans-serif}header{background:#123e39;color:white;padding:12px max(20px,3vw);display:flex;align-items:center;gap:12px;flex-wrap:wrap}header strong{font:28px Georgia;margin-right:auto}button,select,input,textarea{font:inherit;color:inherit}button,select,input:not([type=checkbox]),textarea{border:1px solid #b4c8bd;background:white;border-radius:6px;padding:7px}button{cursor:pointer}[hidden]{display:none!important}header button{background:#204f49;border-color:#53776d}button:hover{filter:brightness(.95)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c68747}main{max-width:1480px;margin:14px auto;padding:0 18px;display:grid;grid-template-columns:minmax(195px,235px) minmax(0,1fr);gap:14px}aside,section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}aside{align-self:start}h1,h2,h3{font-family:Georgia,serif;margin:0}h1{font-size:26px}h2{font-size:20px}h3{font-size:16px}p{margin:6px 0}small,.muted,summary{color:var(--sub)}.pos{display:block;text-align:left;width:100%;margin:4px 0;border:1px solid transparent}.pos b,.pos small{display:block}.pos.active{background:#deece2;border-color:#a7c4b1}.line{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.push{margin-right:auto}.kpis{display:flex;gap:0;border:1px solid var(--line);border-radius:6px;margin:8px 0}.kpis div{padding:7px 12px;flex:1}.kpis div+div{border-left:1px solid var(--line)}.kpis b{display:block;font-size:18px}section{margin-bottom:10px}svg{width:100%;height:205px;display:block}.tablewrap{max-height:345px;overflow:auto;margin:6px 0}table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}th,td{text-align:left;padding:7px;border-bottom:1px solid #e3e9e4;font-variant-numeric:tabular-nums}th{position:sticky;top:0;background:#f1f5ef;z-index:1;font-size:12px}td.num{white-space:nowrap}.positive{color:#126348}.negative{color:#943e31}label{font-size:13px}dialog{color:var(--ink);max-width:min(730px,96vw);max-height:88vh;border:1px solid var(--line);border-radius:12px;padding:21px}dialog::backdrop{background:#14342e65}dialog form{margin:10px 0}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}.fields label{display:grid}.fields input,.fields select{width:100%}textarea{width:100%;height:90px}.primary{background:#1b5549;color:white}summary{cursor:pointer}.warning{background:#fff5e2;color:#795719;padding:8px}#notice:empty,#issue:empty{display:none}#notice{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);padding:9px 16px;background:#163f37;color:white;border-radius:5px;z-index:10}.legend{font-size:12px;display:flex;gap:10px;flex-wrap:wrap}.tag{border:0;background:#edf3ec;font-size:12px;padding:3px 6px}dialog h3{margin-top:14px}details{margin:8px 0}.foot{font-size:12px}a{color:#276555}@media(max-width:850px){main{grid-template-columns:1fr}#positions{max-height:100px;overflow:auto}.kpis{flex-wrap:wrap}.kpis b{font-size:15px}svg{height:auto}.tablewrap{max-height:390px}}@media print{header button,aside,dialog,button,footer{display:none}main{display:block}.tablewrap{max-height:none;overflow:visible}}
-</style><header><strong>Comparador RF</strong><button id="home">Resumo da carteira</button><span id="scenario"></span><button id="sourceButton">Origens</button><button data-open="config">Premissas globais</button><button data-open="imports">Importação</button></header><div id="filterBar" class="line" style="max-width:1480px;margin:10px auto 0;padding:0 18px;font-size:13px"><b>Filtros de risco</b><label>Crédito <select id="fScope"><option value="all">Todos</option><option value="fgc">Só FGC e Tesouro</option></select></label><label>Rating mínimo (crédito privado) <select id="fRating"><option value="">Qualquer</option><option>AAA</option><option>AA+</option><option>AA</option><option>AA-</option><option>A+</option><option>A</option><option>A-</option><option>BBB</option></select></label><label>Até <input id="fExtra" type="number" min="0" step="0.5" style="width:60px" placeholder="—"> anos além do vencimento atual</label><label><input type="checkbox" id="fSame"> Mesmo indexador</label><label><input type="checkbox" id="fQual"> Cliente qualificado</label></div><div id="overview" style="max-width:1280px;margin:18px auto;padding:0 16px"><section><h1>Resumo da carteira</h1><p>Melhor alternativa de cada posição pelo ganho líquido ao ano, comparando no vencimento do título atual e respeitando os filtros de risco.</p><div id="overallStats" class="kpis"></div><p class="foot">A soma considera apenas trocas com ganho, trazidas a valor presente pelo CDI da premissa para poderem ser somadas. Selecione uma posição para comparar prazo, risco e alternativas.</p><div style="overflow:auto"><table><thead><tr><th>Posição atual</th><th>Melhor alternativa / pendência</th><th>Manter líquido</th><th>Trocar líquido</th><th>Diferença (VP)</th><th>Ganho a.a.</th><th>Precisa de</th><th>ROA da troca</th><th>Resultado</th></tr></thead><tbody id="overallRows"></tbody></table></div></section></div><main><aside><div class="line"><h2 class="push">Carteira atual</h2><small id="nPositions"></small></div><div id="positions"></div></aside><div><section><div class="line"><h1 id="positionName" class="push"></h1><button id="equilibrium">Simular equilíbrio</button><button id="revise">Revisar posição</button></div><p class="muted" id="positionInfo"></p><div id="issue" class="warning"></div><div class="kpis" id="kpis"></div><div class="line"><h2 class="push">Patrimônio líquido projetado</h2><select id="horizon" aria-label="Horizonte do gráfico"><option value="shared">Até a comparação</option><option value="full">Até o último vencimento</option></select></div><div id="plot"></div><div class="line"><button id="valuesButton">Tabela de valores</button><button id="clearChart">Remover trocas do gráfico</button></div><details><summary>Conferir os valores e o IR</summary><p id="audit"></p></details><div id="legend" class="legend"></div><p class="foot" id="chartNotes"></p></section><section><div class="line"><h2 class="push">Alternativas de troca</h2><button id="manual">Adicionar título</button></div><div class="line"><label>Ordenar <select id="sort"><option value="bps">Maior ganho ao ano</option><option value="pv">Maior ganho em R$ (VP)</option><option value="rating">Melhor rating</option><option value="risk">Menor risco</option><option value="short">Menor prazo</option><option value="long">Maior prazo</option></select></label><label><input type="checkbox" id="winners"> Só ganhos positivos</label></div><p id="rankNote" class="muted"></p><div class="tablewrap"><table><thead><tr><th>Gráfico</th><th>Título · vencimento</th><th>Taxa</th><th title="Ganho líquido anualizado sobre o Manter, em pontos-base">Ganho a.a.</th><th title="Diferença na data de comparação trazida a valor presente pelo CDI">Diferença (VP)</th><th title="Nível que zera a diferença: taxa mínima (mesmo indexador) ou CDI/IPCA médio de equilíbrio">Precisa de</th><th>ROA da troca</th><th>Rating / risco</th><th>Isento</th></tr></thead><tbody id="ranking"></tbody></table></div><button id="more">Mostrar mais</button></section><footer><details><summary>Diagnóstico e método</summary><div id="diagnostics"></div><p>Círculos vazados marcam cruzamentos estimados entre observações diárias. Pontos cheios marcam vencimentos. Motor V5. Títulos com juros ou amortização periódicos são projetados pagamento a pagamento (compra pela taxa ao valor de face; cada amortização paga os juros acumulados; sem percentuais, parcelas iguais; sem primeira data, datas contadas a partir do vencimento), cada pagamento com IR pelo prazo e reinvestido a % do CDI; o fluxo considerado aparece em "Conferir os valores" e pode ser corrigido no botão de fluxo. Juros compostos em dias úteis/252 (feriados nacionais) ou dias corridos/365. Um título mais curto é reinvestido a um % do CDI da premissa após vencer. Para um título mais longo, o valor na comparação é o da curva, como se resgatado nessa data. IR pela tabela regressiva conforme o prazo de cada perna; IOF na saída antes de 30 dias; sem custódia ou projeção de preço de venda. "Precisa de" é o nível que zera a diferença, mantidas as demais premissas. A trajetória de posições existentes não discrimina cupons ou amortizações.</p><p>Base inicial: taxas de compra da manhã de 10/11/2026, de títulos prefixados e IPCA+ sem cupons. Confirmar disponibilidade e taxa antes de negociar. <a href="https://www.tesourotransparente.gov.br/ckan/dataset/taxas-dos-titulos-ofertados-pelo-tesouro-direto" target="_blank" rel="noreferrer">Fonte: Tesouro Nacional</a>. Leitor XLSX: SheetJS CE.</p></details></footer></div></main><div id="notice" role="status"></div>
+:root{color-scheme:light;--ink:#183c38;--line:#d2dfd7;--sub:#52685f}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f4f5ef;font:14px/1.42 Inter,Arial,sans-serif}header{background:#123e39;color:white;padding:12px max(20px,3vw);display:flex;align-items:center;gap:12px;flex-wrap:wrap}header strong{font:28px Georgia;margin-right:auto}button,select,input,textarea{font:inherit;color:inherit}button,select,input:not([type=checkbox]),textarea{border:1px solid #b4c8bd;background:white;border-radius:6px;padding:7px}button{cursor:pointer}[hidden]{display:none!important}header button{background:#204f49;border-color:#53776d}button:hover{filter:brightness(.95)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c68747}main{max-width:1480px;margin:14px auto;padding:0 18px;display:grid;grid-template-columns:minmax(195px,235px) minmax(0,1fr);gap:14px}aside,section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}aside{align-self:start}h1,h2,h3{font-family:Georgia,serif;margin:0}h1{font-size:26px}h2{font-size:20px}h3{font-size:16px}p{margin:6px 0}small,.muted,summary{color:var(--sub)}.pos{display:block;text-align:left;width:100%;margin:4px 0;border:1px solid transparent}.pos b,.pos small{display:block}.pos.active{background:#deece2;border-color:#a7c4b1}.line{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.push{margin-right:auto}.kpis{display:flex;gap:0;border:1px solid var(--line);border-radius:6px;margin:8px 0}.kpis div{padding:7px 12px;flex:1}.kpis div+div{border-left:1px solid var(--line)}.kpis b{display:block;font-size:18px}section{margin-bottom:10px}svg{width:100%;height:205px;display:block}.tablewrap{max-height:345px;overflow:auto;margin:6px 0}table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}th,td{text-align:left;padding:7px;border-bottom:1px solid #e3e9e4;font-variant-numeric:tabular-nums}th{position:sticky;top:0;background:#f1f5ef;z-index:1;font-size:12px}td.num{white-space:nowrap}.positive{color:#126348}.negative{color:#943e31}label{font-size:13px}dialog{color:var(--ink);max-width:min(730px,96vw);max-height:88vh;border:1px solid var(--line);border-radius:12px;padding:21px}dialog::backdrop{background:#14342e65}dialog form{margin:10px 0}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}.fields label{display:grid}.fields3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}.fields3 label{display:grid;font-size:13px}.fields3 input,.fields3 select{width:100%}@media(max-width:850px){.fields3{grid-template-columns:1fr}}.fields input,.fields select{width:100%}textarea{width:100%;height:90px}.primary{background:#1b5549;color:white}summary{cursor:pointer}.warning{background:#fff5e2;color:#795719;padding:8px}#notice:empty,#issue:empty{display:none}#notice{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);padding:9px 16px;background:#163f37;color:white;border-radius:5px;z-index:10}.legend{font-size:12px;display:flex;gap:10px;flex-wrap:wrap}.th{border:0;background:none;padding:0;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer}.th:hover{text-decoration:underline}tr.filters th{top:31px;padding:3px 5px;background:#f7f9f5}tr.filters input,tr.filters select{padding:3px;font-size:12px}.tag{border:0;background:#edf3ec;font-size:12px;padding:3px 6px}dialog h3{margin-top:14px}details{margin:8px 0}.foot{font-size:12px}a{color:#276555}@media(max-width:850px){main{grid-template-columns:1fr}#positions{max-height:100px;overflow:auto}.kpis{flex-wrap:wrap}.kpis b{font-size:15px}svg{height:auto}.tablewrap{max-height:390px}}@media print{header button,aside,dialog,button,footer{display:none}main{display:block}.tablewrap{max-height:none;overflow:visible}}
+</style><header><strong>Comparador RF</strong><button id="home">Resumo da carteira</button><span id="scenario"></span><button id="sourceButton">Origens</button><button data-open="config">Premissas globais</button><button data-open="imports">Importação</button><button id="simButton">Simulador COE / título</button></header><div id="filterBar" class="line" style="max-width:1480px;margin:10px auto 0;padding:0 18px;font-size:13px"><b>Filtros de risco</b><label>Crédito <select id="fScope"><option value="all">Todos</option><option value="fgc">Só FGC e Tesouro</option></select></label><label>Rating mínimo (crédito privado) <select id="fRating"><option value="">Qualquer</option><option>AAA</option><option>AA+</option><option>AA</option><option>AA-</option><option>A+</option><option>A</option><option>A-</option><option>BBB</option></select></label><label>Até <input id="fExtra" type="number" min="0" step="0.5" style="width:60px" placeholder="—"> anos além do vencimento atual</label><label><input type="checkbox" id="fSame"> Mesmo indexador</label><label><input type="checkbox" id="fQual"> Cliente qualificado</label></div><div id="overview" style="max-width:1280px;margin:18px auto;padding:0 16px"><section><h1>Resumo da carteira</h1><p>Melhor alternativa de cada posição pelo ganho líquido ao ano, comparando no vencimento do título atual e respeitando os filtros de risco.</p><div id="overallStats" class="kpis"></div><p><button type="button" id="clearOver">Limpar filtros e ordem</button> <small class="muted">Clique no nome da coluna para ordenar e use a linha abaixo dele para filtrar.</small></p><p class="foot">A soma considera apenas trocas com ganho, trazidas a valor presente pelo CDI da premissa para poderem ser somadas. Selecione uma posição para comparar prazo, risco e alternativas.</p><div style="overflow:auto"><table><thead id="overHead"></thead><tbody id="overallRows"></tbody></table></div></section></div><div id="simView" hidden style="max-width:1280px;margin:18px auto;padding:0 16px"><section><div class="line"><h1 class="push">Simulador de COE e títulos</h1><button type="button" id="tabCoe" class="primary">COE</button><button type="button" id="tabGen">Título genérico</button></div><p class="muted">Simule um COE (capital protegido, taxa fixa + participação, barreiras, digital ou autocall) e compare a saída antecipada com a troca por títulos da base. Ou cadastre um título qualquer como posição da carteira para usar o comparador completo.</p></section><section id="coePane"><div class="line"><label>COE salvo <select id="coeList"></select></label><button type="button" id="coeNew">Novo</button><button type="button" id="coeSave" class="primary">Salvar</button><button type="button" id="coeDel">Excluir</button><label class="push">Estrutura pronta <select id="coePreset"></select></label></div><form id="coeForm"><h3>Dados do COE</h3><div class="fields3"><label>Nome<input name="name"></label><label>Valor aplicado (R$)<input name="applied" type="number" step="any" min="0"></label><label>Capital garantido no vencimento (%)<input name="cg" type="number" step="any" min="0" max="100" title="100 = capital protegido; 0 = capital em risco"></label><label>Data de aplicação<input name="appDate" type="date"></label><label>Vencimento<input name="maturity" type="date"></label><label>Estrutura<select name="struct"><option value="call">Participação na alta</option><option value="put">Participação na baixa</option><option value="bi">Bidirecional</option><option value="digital">Digital (cupom fixo)</option><option value="autocall">Autocall (cupom com chamada antecipada)</option></select></label><label>Remuneração base (garantida)<select name="baseType"><option value="pre">Pré</option><option value="ipca">IPCA +</option><option value="cdi">% do CDI</option><option value="cdimais">CDI +</option></select></label><label>Taxa base (%)<input name="baseValue" type="number" step="any" title="Ex.: 0 para só proteger o capital; 5 para pré 5% a.a.; 0 com IPCA+ para proteger da inflação"></label><span></span></div><h3>Parâmetros da estrutura</h3><div class="fields3"><label data-for="call put bi">Participação na alta/baixa (%)<input name="part" type="number" step="any"></label><label data-for="bi">Participação na baixa (%)<input name="partDown" type="number" step="any"></label><label data-for="call put digital">Strike (% do preço inicial)<input name="strike" type="number" step="any"></label><label data-for="call bi">Teto da alta (% do inicial, vazio = ilimitado)<input name="cap" type="number" step="any"></label><label data-for="put bi">Limitador de baixa (% do inicial)<input name="floor" type="number" step="any"></label><label data-for="call bi">Barreira knock-out de alta (%)<input name="koUp" type="number" step="any"></label><label data-for="put bi">Barreira knock-out de baixa (%)<input name="koDown" type="number" step="any"></label><label data-for="call put bi">Rebate se bater a barreira (% do aplicado)<input name="rebate" type="number" step="any"></label><label data-for="call put bi">Barreira observada<select name="koObs"><option value="venc">Só no vencimento</option><option value="hit">Durante a vida (marcar no cenário)</option></select></label><label data-for="digital">Direção<select name="digitalDir"><option value="up">Paga se subir até o strike</option><option value="down">Paga se cair até o strike</option></select></label><label data-for="digital">Cupom se acertar (% do aplicado)<input name="digitalCoupon" type="number" step="any"></label><label data-for="autocall">Observação a cada (meses)<input name="acMonths" type="number" min="1" step="1"></label><label data-for="autocall">Gatilho de chamada (% do inicial)<input name="acTrigger" type="number" step="any"></label><label data-for="autocall">Cupom por período (% do aplicado)<input name="acCoupon" type="number" step="any"></label><label data-for="autocall">Barreira de proteção (% do inicial)<input name="acBarrier" type="number" step="any" title="Com capital em risco: abaixo disso no vencimento, recebe o valor proporcional ao ativo"></label></div><h3>Cenário e saída</h3><div class="fields3"><label>Variação do ativo até o vencimento (%)<input name="scen" type="number" step="any"></label><label data-ko>Barreira atingida no cenário<input name="koHit" type="checkbox" style="width:auto"></label><label>Preço de saída hoje (% do aplicado)<input name="exitPct" type="number" step="any" title="Valor de recompra informado pela plataforma, em % do valor aplicado"></label><label>Spread de crédito do emissor (CDI + %)<input name="spread" type="number" step="any" title="Usado só para estimar o piso teórico"></label></div></form><h2>Resultado no vencimento por cenário</h2><div id="coePayoff"></div><h2 style="margin-top:14px">Saída antecipada × manter o COE</h2><div id="coeExit"></div><p class="foot">Modelagem baseada nos modelos de remuneração do <a href="https://www.b3.com.br/data/files/F9/E5/19/50/D84599100A29E189AC094EA8/CADERNO%20DE%20FORMULAS%20-%20COE.pdf" target="_blank" rel="noreferrer">Caderno de Fórmulas de COE da B3</a> e em documentos de oferta como o <a href="https://portal-rs.xpi.com.br/arquivos/DIE_XP_BOLSA_AMERICANA_BIDIRECIONAL_20210729.pdf" target="_blank" rel="noreferrer">DIE do COE Bolsa Americana Bidirecional</a>. A proteção de capital vale só no vencimento; a recompra antecipada depende do emissor e não garante o valor aplicado. COE não tem cobertura do FGC. Confira a lâmina do produto antes de usar os números.</p></section><section id="genPane" hidden><h2>Título genérico</h2><p class="muted">Cadastre qualquer título de renda fixa (por exemplo, um que não veio na carteira colada). Ele entra na carteira e passa pelo mesmo comparador de trocas.</p><form id="genForm"><div class="fields3"><label>Nome<input name="name" required></label><label>Código (opcional)<input name="code"></label><label>Vencimento<input name="maturity" type="date" required></label><label>Valor aplicado (R$)<input name="applied" type="number" step="any" min="0" required></label><label>Data de aplicação<input name="appDate" type="date" required></label><label>Indexador<select name="type"><option value="pre">Pré</option><option value="ipca">IPCA +</option><option value="cdi">% do CDI</option><option value="cdimais">CDI +</option></select></label><label>Taxa contratada (%)<input name="value" type="number" step="any" required></label><label>Bruto na curva hoje (R$, opcional)<input name="curve" type="number" step="any"></label><label>Bruto de venda hoje (R$, opcional)<input name="sale" type="number" step="any"></label></div><label><input type="checkbox" name="exempt"> Isento de IR</label><div id="genPreview"></div><p><button class="primary">Incluir na carteira e comparar</button></p><p class="foot">Sem bruto na curva, ele é calculado pela taxa desde a aplicação, com as premissas de CDI e IPCA. Juros e amortizações periódicos podem ser informados depois em "Revisar posição".</p></form></section></div><main><aside><div class="line"><h2 class="push">Carteira atual</h2><small id="nPositions"></small></div><div id="positions"></div></aside><div><section><div class="line"><h1 id="positionName" class="push"></h1><button id="equilibrium">Simular equilíbrio</button><button id="revise">Revisar posição</button></div><p class="muted" id="positionInfo"></p><div id="issue" class="warning"></div><div class="kpis" id="kpis"></div><div class="line"><h2 class="push">Patrimônio líquido projetado</h2><select id="horizon" aria-label="Horizonte do gráfico"><option value="shared">Até a comparação</option><option value="full">Até o último vencimento</option></select></div><div id="plot"></div><div class="line"><button id="valuesButton">Tabela de valores</button><button id="clearChart">Remover trocas do gráfico</button></div><details><summary>Conferir os valores e o IR</summary><p id="audit"></p></details><div id="legend" class="legend"></div><p class="foot" id="chartNotes"></p></section><section><div class="line"><h2 class="push">Alternativas de troca</h2><button id="manual">Adicionar título</button></div><div class="line"><button type="button" id="clearRank">Limpar filtros e ordem</button><label><input type="checkbox" id="winners"> Só ganhos positivos</label></div><p id="rankNote" class="muted"></p><div class="tablewrap"><table><thead id="rankHead"></thead><tbody id="ranking"></tbody></table></div><button id="more">Mostrar mais</button></section><footer><details><summary>Diagnóstico e método</summary><div id="diagnostics"></div><p>Círculos vazados marcam cruzamentos estimados entre observações diárias. Pontos cheios marcam vencimentos. Motor V5. Títulos com juros ou amortização periódicos são projetados pagamento a pagamento (compra pela taxa ao valor de face; cada amortização paga os juros acumulados; sem percentuais, parcelas iguais; sem primeira data, datas contadas a partir do vencimento), cada pagamento com IR pelo prazo e reinvestido a % do CDI; o fluxo considerado aparece em "Conferir os valores" e pode ser corrigido no botão de fluxo. Juros compostos em dias úteis/252 (feriados nacionais) ou dias corridos/365. Um título mais curto é reinvestido a um % do CDI da premissa após vencer. Para um título mais longo, o valor na comparação é o da curva, como se resgatado nessa data. IR pela tabela regressiva conforme o prazo de cada perna; IOF na saída antes de 30 dias; sem custódia ou projeção de preço de venda. "Precisa de" é o nível que zera a diferença, mantidas as demais premissas. A trajetória de posições existentes não discrimina cupons ou amortizações.</p><p>Base inicial: taxas de compra da manhã de 10/11/2026, de títulos prefixados e IPCA+ sem cupons. Confirmar disponibilidade e taxa antes de negociar. <a href="https://www.tesourotransparente.gov.br/ckan/dataset/taxas-dos-titulos-ofertados-pelo-tesouro-direto" target="_blank" rel="noreferrer">Fonte: Tesouro Nacional</a>. Leitor XLSX: SheetJS CE.</p></details></footer></div></main><div id="notice" role="status"></div>
 <dialog id="sourceDialog"><h2>Origens das alternativas</h2><p>Escolha as bases consideradas no resumo e no ranking.</p><div id="sourceList"></div><p><button id="allSources">Marcar todas</button> <button class="primary" id="applySources">Aplicar</button> <button data-close>Cancelar</button></p></dialog>
-<dialog id="valueDialog" style="width:min(1050px,96vw);max-width:96vw"><div class="line"><h2 class="push">Valores líquidos ao longo do tempo</h2><button data-close>Fechar</button></div><p id="valueContext"></p><div class="tablewrap" style="max-height:62vh"><table id="timeTable"></table></div><small>Inclui marcos do eixo, vencimentos no horizonte e observações mensais. Traços indicam períodos fora da trajetória exibida.</small></dialog><dialog id="eqDialog"><h2>Equilíbrio da troca</h2><p id="eqTitle"></p><p>Arraste o prazo para descobrir a taxa necessária, ou digite uma taxa para encontrar o primeiro vencimento que alcança o alvo.</p><input aria-label="Prazo da alternativa em dias" style="width:100%" type="range" min="1" id="eqDays"><div class="fields"><label>Vencimento da alternativa<input id="eqDate" type="date"></label><label>Indexador<select id="eqType"><option value="pre">Pré</option><option value="ipca">IPCA +</option><option value="cdi">% CDI</option><option value="cdimais">CDI +</option></select></label><label>Taxa (%)<input type="number" step="any" id="eqRate"></label></div><label><input id="eqTax" type="checkbox"> Alternativa isenta</label><p id="eqResult" aria-live="polite"></p><button data-close>Fechar</button></dialog><dialog id="config"><h2>Premissas globais</h2><p>Uma alteração recalcula toda a carteira e todas as alternativas. IR pela tabela regressiva (22,5% a 15%) conforme o prazo de cada perna, e IOF na saída antes de 30 dias.</p><form id="settings"><div class="fields"><label>Data-base<input name="base" type="date" required></label><label>IPCA (% a.a.)<input name="ipca" type="number" step="any" min="-99" required></label><label>CDI (% a.a.)<input name="cdi" type="number" step="any" min="0" required></label><label>Convenção de prazo<select name="conv"><option value="du252">Dias úteis/252</option><option value="dc365">Dias corridos/365</option></select></label><label>Reinvestimento após vencimento (% do CDI)<input name="reinvPct" type="number" min="0" step="any" required></label><label>Multiplicador do ROA E.<input name="roaMult" type="number" min="0" step="any" required></label><label>Selic (% a.a., para LFT)<input name="selic" type="number" step="any" min="0" placeholder="Opcional"></label><label>Taxa da planilha<select name="band"><option value="min">Tax.Mín</option><option value="max">Tax.Máx</option></select></label></div><button class="primary">Aplicar à carteira</button> <button type="button" data-close>Cancelar</button></form></dialog>
+<dialog id="valueDialog" style="width:min(1050px,96vw);max-width:96vw"><div class="line"><h2 class="push">Valores líquidos ao longo do tempo</h2><button data-close>Fechar</button></div><p id="valueContext"></p><div class="tablewrap" style="max-height:62vh"><table id="timeTable"></table></div><small>Inclui marcos do eixo, vencimentos no horizonte e observações mensais. Traços indicam períodos fora da trajetória exibida.</small></dialog><dialog id="eqDialog"><h2>Equilíbrio da troca</h2><p id="eqTitle"></p><p>Arraste o prazo para descobrir a taxa necessária, ou digite uma taxa para encontrar o primeiro vencimento que alcança o alvo.</p><input aria-label="Prazo da alternativa em dias" style="width:100%" type="range" min="1" id="eqDays"><div class="fields"><label>Vencimento da alternativa<input id="eqDate" type="date"></label><label>Indexador<select id="eqType"><option value="pre">Pré</option><option value="ipca">IPCA +</option><option value="cdi">% CDI</option><option value="cdimais">CDI +</option></select></label><label>Taxa (%)<input type="number" step="any" id="eqRate"></label></div><label><input id="eqTax" type="checkbox"> Alternativa isenta</label><p id="eqResult" aria-live="polite"></p><button data-close>Fechar</button></dialog><dialog id="config"><h2>Premissas globais</h2><p>Uma alteração recalcula toda a carteira e todas as alternativas. IR pela tabela regressiva (22,5% a 15%) conforme o prazo de cada perna, e IOF na saída antes de 30 dias.</p><form id="settings"><div class="fields"><label>Data-base<input name="base" type="date" required></label><label>IPCA (% a.a., fixo ou atual)<input name="ipca" type="number" step="any" min="-99" required></label><label>CDI (% a.a., fixo ou atual)<input name="cdi" type="number" step="any" min="0" required></label><label>Convenção de prazo<select name="conv"><option value="du252">Dias úteis/252</option><option value="dc365">Dias corridos/365</option></select></label><label>Reinvestimento após vencimento (% do CDI)<input name="reinvPct" type="number" min="0" step="any" required></label><label>Multiplicador do ROA E.<input name="roaMult" type="number" min="0" step="any" required></label><label>Selic (% a.a., para LFT)<input name="selic" type="number" step="any" min="0" placeholder="Opcional"></label><label>Taxa da planilha<select name="band"><option value="min">Tax.Mín</option><option value="max">Tax.Máx</option></select></label></div><h3>CDI e IPCA ao longo do tempo</h3><p class="muted">Em "Por período", cada linha vale até a data indicada e a última vale daí em diante. Exemplo: CDI de 14,90% até 31/12/2026, 13,00% até 31/12/2027 e 11,00% depois. Vale para títulos pós-fixados, IPCA+, reinvestimentos e valor presente.</p><div class="fields"><label>CDI<select name="cdiMode"><option value="fixed">Fixo (valor acima)</option><option value="curve">Por período</option></select></label><label>IPCA<select name="ipcaMode"><option value="fixed">Fixo (valor acima)</option><option value="curve">Por período</option></select></label></div><div class="fields"><div id="cdiCurveBox"></div><div id="ipcaCurveBox"></div></div><button class="primary">Aplicar à carteira</button> <button type="button" data-close>Cancelar</button></form></dialog>
 <dialog id="imports"><h2>Importação local</h2><h3>Carteira atual</h3><p>Cole o texto da plataforma. A importação substitui as posições desta carteira.</p><textarea id="paste" aria-label="Texto da carteira"></textarea><button id="readPortfolio">Conferir carteira</button> <button id="applyPortfolio" hidden>Aplicar posições</button><p id="preview"></p><h3>Bases de oportunidades</h3><p>Selecione uma ou mais planilhas de Crédito Privado, Emissão Bancária ou Títulos Públicos, com qualquer nome. A categoria é reconhecida pelo conteúdo e pode ser corrigida abaixo. Cada planilha substitui a base anterior da mesma categoria. O cabeçalho pode estar em qualquer linha e as colunas em qualquer ordem.</p><input id="files" type="file" multiple accept=".xlsx,.xls,.csv,.tsv"><pre id="importLog" style="white-space:pre-wrap"></pre><div id="importReport" style="overflow:auto"></div><button data-close>Fechar</button></dialog>
 <dialog id="editPos"><h2>Revisar posição</h2><form id="positionForm"><div class="fields"><label>Bruto de venda (R$)<input name="sale" type="number" min=".01" step=".01"></label><div>Tributação<br><label><input name="exempt" type="checkbox"> Isento de IR</label></div><label>Data de aplicação<input name="appDate" type="date"></label><label>Custo para IR (R$)<input name="cost" type="number" min="0" step=".01"><small id="costHint"></small></label><label>Rating (opcional)<input name="rating"></label><label>Risco (opcional)<input name="risk" type="number" min="0" step="any"></label></div><p><button type="button" id="posFlow">Fluxo de juros e amortização</button></p><button class="primary">Salvar posição</button> <button type="button" data-close>Cancelar</button></form></dialog>
 <dialog id="flowDialog"><h2>Fluxo de juros e amortização</h2><p id="flowTitle" class="muted"></p><form id="flowForm"><div class="fields"><label>Juros<select name="juros"><option value="">Não informado (no vencimento)</option><option value="0">No vencimento</option><option value="1">Mensal</option><option value="3">Trimestral</option><option value="6">Semestral</option><option value="12">Anual</option></select></label><label>Primeira data de juros<input type="date" name="primeiraJuros"></label><label>Amortização<select name="amort"><option value="">Não informada (no vencimento)</option><option value="0">No vencimento</option><option value="1">Mensal</option><option value="3">Trimestral</option><option value="6">Semestral</option><option value="12">Anual</option></select></label><label>Primeira data de amortização<input type="date" name="primeiraAmort"></label></div><label>Percentual de cada amortização restante, separado por ponto e vírgula<input name="pcts" style="width:100%" placeholder="Vazio = parcelas iguais. Ex.: 33,33; 33,33; 33,34"></label><div id="flowPreview" class="tablewrap"></div><p><button class="primary">Salvar fluxo</button> <button type="button" id="flowReset">Voltar ao da planilha</button> <button type="button" data-close>Cancelar</button></p></form></dialog>
@@ -112,7 +112,7 @@ function effective(r,P){
  if(!r)return NaN;
  switch(r.type){
   case'pre':return r.value/100;
-  case'cdi':return P.cdi/100*r.value/100;
+  case'cdi':return Math.pow(1+r.value/100*(Math.pow(1+P.cdi/100,1/252)-1),252)-1;
   case'ipca':return(1+P.ipca/100)*(1+r.value/100)-1;
   case'cdimais':return(1+P.cdi/100)*(1+r.value/100)-1;
  }
@@ -121,7 +121,7 @@ function effective(r,P){
 function inverseRate(type,e,P){
  switch(type){
   case'pre':return{type,value:e*100};
-  case'cdi':return P.cdi>0?{type,value:e/(P.cdi/100)*100}:null;
+  case'cdi':return P.cdi>0?{type,value:(Math.pow(1+e,1/252)-1)/(Math.pow(1+P.cdi/100,1/252)-1)*100}:null;
   case'ipca':return{type,value:((1+e)/(1+P.ipca/100)-1)*100};
   case'cdimais':return{type,value:((1+e)/(1+P.cdi/100)-1)*100};
  }
@@ -252,6 +252,38 @@ function bdays(a,b){
 }
 const yearFrac=(a,b,P)=>P.conv==='dc365'?days(a,b)/365:bdays(a,b)/252;
 const growY=(v,r,y)=>v*Math.pow(1+r,y);
+/* CDI e IPCA por período: degraus "até a data X, taxa Y% a.a."; o último vale daí em diante.
+   Shift desloca a curva inteira (usado no cálculo de equilíbrio). */
+const SEGC=new WeakMap();
+function segs(P,kind){
+ let m=SEGC.get(P);if(!m){m={};SEGC.set(P,m)}
+ if(m[kind])return m[kind];
+ const sh=P[kind+'Shift']||0,c=P[kind+'Mode']==='curve'&&Array.isArray(P[kind+'Curve'])?P[kind+'Curve'].filter(r=>Number.isFinite(r.v)):[];
+ let rows=c.length?c.map(r=>({until:r.until&&dateISO(r.until)?+dateISO(r.until):Infinity,v:r.v+sh})).sort((a,b)=>a.until-b.until):[{until:Infinity,v:P[kind]+sh}];
+ rows[rows.length-1].until=Infinity;
+ return m[kind]=rows;
+}
+function idxFactor(P,kind,a,b,fn){
+ if(!(+b>+a))return 1;
+ let f=1,s=+a;
+ for(const g of segs(P,kind)){
+  if(g.until<=s)continue;
+  const e=Math.min(+b,g.until);f*=Math.pow(fn(g.v),yearFrac(new Date(s),new Date(e),P));s=e;
+  if(s>=+b)break;
+ }
+ return f;
+}
+function growF(rate,P,a,b){
+ if(!(+b>+a))return 1;
+ switch(rate.type){
+  case'pre':return Math.pow(1+rate.value/100,yearFrac(a,b,P));
+  case'cdi':return idxFactor(P,'cdi',a,b,v=>Math.pow(1+rate.value/100*(Math.pow(1+v/100,1/252)-1),252));
+  case'cdimais':return idxFactor(P,'cdi',a,b,v=>(1+v/100)*(1+rate.value/100));
+  case'ipca':return idxFactor(P,'ipca',a,b,v=>(1+v/100)*(1+rate.value/100));
+ }
+ return NaN;
+}
+function avgRate(P,kind,a,b){const y=yearFrac(a,b,P);return y>0?(Math.pow(growF({type:kind==='cdi'?'cdimais':'ipca',value:0},P,a,b),1/y)-1)*100:P[kind]}
 const grow=(v,r,d)=>v*Math.pow(1+r,d/365);
 function irRate(d){return d<=180?.225:d<=360?.2:d<=720?.175:.15}
 const IOF=[96,93,90,86,83,80,76,73,70,66,63,60,56,53,50,46,43,40,36,33,30,26,23,20,16,13,10,6,3,0];
@@ -294,7 +326,7 @@ function compensation(R){
 // Valor líquido de um capital já líquido reinvestido a rRe a partir de `from`.
 function reinvest(net,from,t,rRe,P){
  if(!(t>from))return net;
- const g=growY(net,rRe,yearFrac(from,t,P));
+ const g=net*growF(rRe,P,from,t);
  return g-Math.max(0,g-net)*irRate(days(from,t));
 }
 /* ---------- Fluxos com juros e amortizações periódicos ----------
@@ -346,11 +378,12 @@ function flowSchedule(f,t0,mat){
  return {all,fr,J,A,notes};
 }
 function flowLeg({capital,cost,t0,mat,rate,flow,irAt,P,rRe}){
- const g=rate.type==='ipca'?P.ipca/100:0,c=rate.type==='ipca'?rate.value/100:effective(rate,P);
- const S=flowSchedule(flow,t0,mat),vna=t=>capital*Math.pow(1+g,yearFrac(t0,t,P));
+ const isI=rate.type==='ipca',sp=rate.value/100;
+ const acc0=(l,d)=>isI?Math.pow(1+sp,yearFrac(l,d,P))-1:growF(rate,P,l,d)-1;
+ const S=flowSchedule(flow,t0,mat),vna=t=>capital*(isI?idxFactor(P,'ipca',t0,t,v=>1+v/100):1);
  const events=[];let out=1,last=t0;
  for(const tt of S.all){
-  const d=new Date(tt),V=vna(d),acc=Math.pow(1+c,yearFrac(last,d,P))-1,fr=S.fr.get(tt)||0;
+  const d=new Date(tt),V=vna(d),acc=acc0(last,d),fr=S.fr.get(tt)||0;
   const juros=out*V*acc,amort=fr*V,taxable=juros+fr*(V-cost),ir=Math.max(0,taxable)*irAt(d);
   out-=fr;last=d;
   events.push({date:d,juros,amort,ir,net:juros+amort-ir,out,last:d});
@@ -359,7 +392,7 @@ function flowLeg({capital,cost,t0,mat,rate,flow,irAt,P,rRe}){
   let pot=0,o=1,l=t0;
   for(const e of events){if(e.date>t)break;pot+=reinvest(e.net,e.date,t,rRe,P);o=e.out;l=e.date}
   if(o<=1e-12)return pot;
-  const rem=o*vna(t)*Math.pow(1+c,yearFrac(l,t,P));
+  const rem=o*vna(t)*(1+acc0(l,t));
   return pot+rem-Math.max(0,rem-o*cost)*irAt(t);
  };
  return {value,events,notes:S.notes,schedule:S};
@@ -376,7 +409,7 @@ function simulateAsset(a,P,D,withComp=true){
  const errors=assetProblems(a,P);
  if(!D.maturity||D.maturity<=P.base)errors.push('vencimento do destino inválido');
  const rateOrig=a.rateBuy||a.rateSell;
- const rOrig=effective(rateOrig,P),rNew=effective(D.rate,P),rRe=P.cdi/100*(P.reinvPct??100)/100;
+ const rOrig=effective(rateOrig,P),rNew=effective(D.rate,P),rRe={type:'cdi',value:P.reinvPct??100};
  if(!Number.isFinite(rOrig)||rOrig<=-1)errors.push('taxa efetiva original inválida');
  if(!Number.isFinite(rNew)||rNew<=-1)errors.push('taxa efetiva do destino inválida');
  if(errors.length)return{ok:false,asset:a,reason:errors.join('; ')};
@@ -397,14 +430,14 @@ function simulateAsset(a,P,D,withComp=true){
  if(!(reinvested>0))return{ok:false,asset:a,reason:'capital líquido reinvestido não positivo'};
  // Manter: bruto na curva cresce à taxa de compra até o vencimento; depois, reinvestido.
  const holdIR=t=>a.exempt?0:appOk?irRate(days(app,t)):.15;
- const holdNet=t=>{const g=growY(a.curve,rOrig,yearFrac(t0,t,P));return g-Math.max(0,g-cost)*holdIR(t)};
+ const holdNet=t=>{const g=a.curve*growF(rateOrig,P,t0,t);return g-Math.max(0,g-cost)*holdIR(t)};
  const holdEnd=holdNet(T1);
  let holdLeg=null,swapLeg=null;
  if(hasFlow(a.flow)){holdLeg=flowLeg({capital:a.curve,cost,t0,mat:T1,rate:rateOrig,flow:a.flow,irAt:holdIR,P,rRe});notes.push('Manter com fluxo periódico ('+periodName(a.flow.juros)+'): '+holdLeg.events.length+' pagamentos até o vencimento, partindo do bruto na curva.',...holdLeg.notes)}
  const hold=holdLeg?t=>holdLeg.value(t<t0?t0:t):t=>{t=t<t0?t0:t;return t<=T1?holdNet(t):reinvest(holdEnd,T1,t,rRe,P)};
  // Trocar
  const newIR=t=>D.exempt?0:irRate(days(t0,t));
- const swapNet=t=>{const g=growY(reinvested,rNew,yearFrac(t0,t,P));return g-Math.max(0,g-reinvested)*newIR(t)};
+ const swapNet=t=>{const g=reinvested*growF(D.rate,P,t0,t);return g-Math.max(0,g-reinvested)*newIR(t)};
  const swapEnd=swapNet(T2);
  if(hasFlow(D.flow)){swapLeg=flowLeg({capital:reinvested,cost:reinvested,t0,mat:T2,rate:D.rate,flow:D.flow,irAt:newIR,P,rRe});notes.push('Destino com fluxo periódico: compra pela taxa ao valor de face.',...swapLeg.notes)}
  const swap=swapLeg?t=>swapLeg.value(t<t0?t0:t):t=>{t=t<t0?t0:t;return t<=T2?swapNet(t):reinvest(swapEnd,T2,t,rRe,P)};
@@ -413,7 +446,7 @@ function simulateAsset(a,P,D,withComp=true){
  const tol=Math.max(10,Math.abs(holdAtEval)*.002);
  const verdict=Math.abs(diff)<=tol?'close':diff>0?'swap':'hold';
  const bps=y1>0&&holdAtEval>0&&swapAtEval>0?(Math.pow(swapAtEval/holdAtEval,1/y1)-1)*1e4:NaN;
- const pvDiff=diff/Math.pow(1+P.cdi/100,y1);
+ const pvDiff=diff/growF({type:'cdi',value:100},P,t0,T1);
  const R={
   ok:true,asset:a,P,dest:D,t0,T1,T2,evalDate,horizon:T1,
   sameEnd:+T1===+T2,shorter:T2<T1,theoretical:T2>T1,
@@ -445,15 +478,15 @@ function requirement(a,P,D,R){
   return {text:'taxa ≥ '+rateText({type,value:v}),ok:D.rate.value>=v,slack:D.rate.value-v,var:'rate',level:v};
  }
  const variable=kn!=='pre'?kn:ko,label=variable==='cdi'?'CDI':'IPCA',range=variable==='cdi'?[.5,40]:[-5,30];
- const x=bisect(v=>diffWith({...P,[variable]:v},D),...range);
+ const base=avgRate(P,variable,R.t0,R.T1),sk=variable+'Shift',x=bisect(v=>diffWith({...P,[sk]:(P[sk]||0)+v-base},D),...range);
  if(x==null)return {text:R.diff>0?'Ganha em qualquer '+label:'Perde em qualquer '+label,ok:R.diff>0};
- const up=diffWith({...P,[variable]:x+.5},D)>0;
- return {text:label+' médio '+(up?'≥ ':'≤ ')+pct(x),ok:R.diff>0,var:variable,level:x};
+ const up=diffWith({...P,[sk]:(P[sk]||0)+x+.5-base},D)>0;
+ return {text:label+' médio '+(up?'≥ ':'≤ ')+pct(x),ok:R.diff>0,var:variable,level:x,base};
 }
 
 const seedText="CDB BANCO ALFA S/A - ...\nCDB0101AAAA\n15/01/2027\nR$ 12.000,00\nIPC-A +4,30%\nIPC-A + 12,80%\nR$ 21.231,74\nR$ 20.936,78\nR$ 9.231,74\nR$ 8.936,78\n76,93%\n74,47%\nSimular troca\nCDB BANCO ALFA S/A - ...\nCDB0101BBBB\n29/03/2027\nR$ 4.800,00\nIPC-A +5,55%\nIPC-A + 12,95%\nR$ 8.896,90\nR$ 8.672,07\nR$ 4.096,90\nR$ 3.872,07\n85,35%\n80,67%\nSimular troca\nDEB RODOVIA EXEMPLO - OU...\nEXMP11\n15/10/2031\nR$ 10.400,00\nIPC-A +5,86%\nIPC-A +9,90%\nR$ 12.451,63\nR$ 11.243,42\nR$ 6.361,62\nR$ 5.153,42\n61,17%\n49,55%\nSimular troca\nCRA AGRO EXEMPLO - MAR/20...\nCRA0EXEMPLO\n15/03/2029\nR$ 3.200,00\nCDI +0,95%\nCDI +3,88%\nR$ 3.267,08\nR$ 3.085,06\nR$ 1.158,97\nR$ 976,94\n36,22%\n30,53%\nSimular troca\nLCA BANCO BETA - MAR/2...\n25B00000001\n01/03/2027\nR$ 22.400,00\n93,00% CDI\n111,50% CDI\nR$ 27.680,06\nR$ 27.471,67\nR$ 5.280,06\nR$ 5.071,67\n23,57%\n22,64%\nSimular troca\nCDB BANCO GAMA - FEV/2...\nCDB0202CCCC\n07/02/2028\nR$ 16.000,00\n+13,48%\nR$ 17.591,77\nMarcação indisp.\nR$ 1.591,77\n-\n9,95%\n-\nSimular troca\nCDB BANCO DELTA - FEV/2030\nCDB0202DDDD\n04/02/2030\nR$ 16.000,00\nIPC-A +8,10%\nR$ 17.636,54\nMarcação indisp.\nR$ 1.636,54\n-\n10,23%\n-\nSimular troca\nCDB BANCO EPSILON - ...\nCDB0202EEEE\n04/02/2032\nR$ 16.000,00\n+14,05%\nR$ 16.025,06\nMarcação indisp.\nR$ 1.586,07\n-\n9,91%\n-\nSimular troca\nLCA BANCO ZETA - FEV/2...\n26B00000002\n04/02/2030\nR$ 32.000,00\n93,00% CDI\n114,50% CDI\nR$ 35.114,84\nR$ 31.902,83\nR$ 3.114,84\n- R$ 97,17\n9,73%\n-0,30%\nSimular troca\nCDB FINANCEIRA ETA - ...\nCDB0303FFFF\n09/03/2029\nR$ 12.000,00\n108,00% CDI\nR$ 13.200,73\nMarcação indisp.\nR$ 1.200,73\n-\n10,01%\n-\nSimular troca\nCDB BANCO DELTA - MAR/2030\nCDB0303GGGG\n11/03/2030\nR$ 12.000,00\nIPC-A +8,25%\nR$ 13.104,93\nMarcação indisp.\nR$ 1.104,93\n-\n9,21%\n-";const seedOffers=[{"uid": "Tesouro Prefixado2029-01-01", "label": "Tesouro Prefixado 2029", "code": "", "rate": {"type": "pre", "value": 14.59}, "maturity": "2029-01-01", "exempt": false, "rating": "", "risk": "", "source": "Tesouro Nacional \u00b7 10/11/2026"}, {"uid": "Tesouro Prefixado2031-01-01", "label": "Tesouro Prefixado 2031", "code": "", "rate": {"type": "pre", "value": 14.96}, "maturity": "2031-01-01", "exempt": false, "rating": "", "risk": "", "source": "Tesouro Nacional \u00b7 10/11/2026"}, {"uid": "Tesouro Prefixado2028-01-01", "label": "Tesouro Prefixado 2028", "code": "", "rate": {"type": "pre", "value": 14.08}, "maturity": "2028-01-01", "exempt": false, "rating": "", "risk": "", "source": "Tesouro Nacional \u00b7 10/11/2026"}, {"uid": "Tesouro Prefixado2032-01-01", "label": "Tesouro Prefixado 2032", "code": "", "rate": {"type": "pre", "value": 15.06}, "maturity": "2032-01-01", "exempt": false, "rating": "", "risk": "", "source": "Tesouro Nacional \u00b7 10/11/2026"}, {"uid": "Tesouro Prefixado2027-01-01", "label": "Tesouro Prefixado 2027", "code": "", "rate": {"type": "pre", "value": 13.56}, "maturity": "2027-01-01", "exempt": false, "rating": "", "risk": "", "source": "Tesouro Nacional \u00b7 10/11/2026"}, {"uid": "Tesouro IPCA+2035-05-15", "label": "Tesouro IPCA+ 2035", "code": "", "rate": {"type": "ipca", "value": 7.71}, "maturity": "2035-05-15", "exempt": false, "rating": "", "risk": "", "source": "Tesouro Nacional \u00b7 10/11/2026"}, {"uid": "Tesouro IPCA+2050-08-15", "label": "Tesouro IPCA+ 2050", "code": "", "rate": {"type": "ipca", "value": 7.4}, "maturity": "2050-08-15", "exempt": false, "rating": "", "risk": "", "source": "Tesouro Nacional \u00b7 10/11/2026"}, {"uid": "Tesouro IPCA+2040-08-15", "label": "Tesouro IPCA+ 2040", "code": "", "rate": {"type": "ipca", "value": 7.43}, "maturity": "2040-08-15", "exempt": false, "rating": "", "risk": "", "source": "Tesouro Nacional \u00b7 10/11/2026"}, {"uid": "Tesouro IPCA+2045-05-15", "label": "Tesouro IPCA+ 2045", "code": "", "rate": {"type": "ipca", "value": 7.39}, "maturity": "2045-05-15", "exempt": false, "rating": "", "risk": "", "source": "Tesouro Nacional \u00b7 10/11/2026"}, {"uid": "Tesouro IPCA+2029-05-15", "label": "Tesouro IPCA+ 2029", "code": "", "rate": {"type": "ipca", "value": 7.51}, "maturity": "2029-05-15", "exempt": false, "rating": "", "risk": "", "source": "Tesouro Nacional \u00b7 10/11/2026"}, {"uid": "Tesouro IPCA+2032-08-15", "label": "Tesouro IPCA+ 2032", "code": "", "rate": {"type": "ipca", "value": 7.71}, "maturity": "2032-08-15", "exempt": false, "rating": "", "risk": "", "source": "Tesouro Nacional \u00b7 10/11/2026"}];
 const storageKey='comparador.rf.carteira.v1';
-const defaults={base:iso(today()),ipca:4.5,cdi:13.65,band:'min',selic:null,conv:'du252',reinvPct:100,roaMult:2,minRating:'',scope:'all',sameIdx:false,maxExtra:null,qualified:true};
+const defaults={base:iso(today()),ipca:4.5,cdi:13.65,band:'min',selic:null,conv:'du252',reinvPct:100,roaMult:2,minRating:'',scope:'all',sameIdx:false,maxExtra:null,qualified:true,cdiMode:'fixed',ipcaMode:'fixed',cdiCurve:[],ipcaCurve:[]};
 const palette=['#ba5827','#386aa4','#8a4581','#7b701c','#477b76'];
 const storedPosition=a=>({...a,maturity:a.maturity?iso(a.maturity):null});
 function startingState(){return {params:{...defaults},positions:parseAssets(seedText).assets.map(storedPosition),offers:structuredClone(seedOffers),selection:{},logs:[],sort:'bps'}}
@@ -467,7 +500,7 @@ function save(){try{localStorage.setItem(storageKey,JSON.stringify(model,functio
 const here=()=>model.positions[index],selectionKey=()=>String(here().id),params=()=>({...model.params,holdBasis:'curve',considerIR:true,base:dateISO(model.params.base)});
 function currentPosition(){return {...here(),maturity:dateISO(here().maturity)}}
 function rateLabel(r){return r?.type==='selic'?'Selic '+(r.value<0?'−':'+')+' '+pct(Math.abs(r.value)):rateText(r)}
-function modelRate(r,P){if(r?.type!=='selic')return r;if(P.selic==null)return null;return {type:'pre',value:((1+P.selic/100)*(1+r.value/100)-1)*100}}
+function modelRate(r,P){if(r?.type!=='selic')return r;const sel=P.selic??P.cdi;return {type:'cdimais',value:((1+sel/100)/(1+P.cdi/100)*(1+r.value/100)-1)*100}}
 function compute(a,o,P){
  const want=model.params.band==='max'?'rateMax':'rateMin',other=want==='rateMax'?'rateMin':'rateMax';
  const rr=o[want]||o[other]||o.rate,rrNote=!o[want]&&o[other]?(want==='rateMax'?'Tax.Máx vazia: usada Tax.Mín':'Tax.Mín vazia: usada Tax.Máx'):'';
@@ -537,18 +570,96 @@ function baseAge(){
  const today0=iso(today());
  return Object.entries(by).filter(([c])=>CATS.includes(c)).map(([c,t])=>{const d=t?t.slice(0,10):null,old=!d||d<today0;return ' <span class="tag" style="'+(old?'background:#fff5e2;color:#795719':'')+'" title="'+esc(c)+'">'+esc(c.split(' ')[0])+' '+(d?fd(dateISO(d)):'base de exemplo')+'</span>'}).join('');
 }
+/* ---------- Ordenar e filtrar pelas colunas ---------- */
+const TF={};
+function filterInput(c,v){
+ v=v??'';
+ if(c.filter===false)return '';
+ if(c.type==='text')return '<input data-f="'+c.k+'" placeholder="contém" value="'+esc(v)+'" style="width:100%;min-width:70px">';
+ if(c.type==='num')return '<input data-f="'+c.k+'" type="number" step="any" placeholder="'+(c.filter==='max'?'≤':'≥')+'" value="'+esc(v)+'" style="width:72px">';
+ if(c.type==='date')return '<input data-f="'+c.k+'" type="date" title="Vence até" value="'+esc(v)+'" style="width:128px">';
+ if(c.type==='sel')return '<select data-f="'+c.k+'"><option value="">todos</option>'+c.opts.map(([k,l])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+l+'</option>').join('')+'</select>';
+ if(c.type==='rating')return '<select data-f="'+c.k+'" title="Rating mínimo"><option value="">todos</option>'+['AAA','AA+','AA','AA-','A+','A','A-','BBB'].map(k=>'<option'+(k===v?' selected':'')+'>'+k+'</option>').join('')+'</select>';
+ return '';
+}
+function setupTable(id,cols,onChange){
+ model.tf=model.tf||{};const st=model.tf[id]=model.tf[id]||{sort:null,f:{}};
+ $(id+'Head').innerHTML='<tr>'+cols.map(c=>'<th'+(c.title?' title="'+esc(c.title)+'"':'')+'>'+(c.sort===false?esc(c.label):'<button type="button" class="th" data-sort="'+c.k+'" title="Ordenar">'+esc(c.label)+'<span data-ind="'+c.k+'"></span></button>')+'</th>').join('')+'</tr><tr class="filters">'+cols.map(c=>'<th>'+filterInput(c,st.f[c.k])+'</th>').join('')+'</tr>';
+ const head=$(id+'Head');
+ head.onclick=e=>{const b=e.target.closest('[data-sort]');if(!b)return;const k=b.dataset.sort,c=cols.find(x=>x.k===k),d0=c.dflt||1;st.sort=st.sort?.k!==k?{k,dir:d0}:st.sort.dir===d0?{k,dir:-d0}:null;save();onChange()};
+ const f=e=>{const el=e.target.closest('[data-f]');if(!el)return;st.f[el.dataset.f]=el.value;save();onChange()};
+ head.oninput=f;head.onchange=f;
+ TF[id]={cols,st};
+}
+function applyTable(id,rows){
+ const T=TF[id];if(!T)return rows;const {cols,st}=T;
+ let out=rows.filter(r=>cols.every(c=>{
+  const fv=st.f[c.k];if(fv==null||fv===''||c.filter===false)return true;const v=c.get(r);
+  switch(c.type){
+   case'text':return norm(v).includes(norm(fv));
+   case'num':{const x=numberBR(fv);if(!Number.isFinite(x))return true;if(!Number.isFinite(v))return false;return c.filter==='max'?v<=x:v>=x}
+   case'date':return !!v&&v<=fv;
+   case'sel':return String(v)===fv;
+   case'rating':return ratingScore(v)<=ratingScore(fv);
+  }
+  return true;
+ }));
+ if(st.sort){
+  const c=cols.find(x=>x.k===st.sort.k);
+  if(c){
+   const kf=c.sortGet||(c.type==='rating'?r=>{const n=ratingScore(c.get(r));return Number.isFinite(n)?n:null}:c.get);
+   const bad=v=>v==null||v===''||(typeof v==='number'&&!Number.isFinite(v));
+   out=out.map((r,i)=>[r,i,kf(r)]).sort((A,B)=>{const a=A[2],b=B[2];if(bad(a)&&bad(b))return A[1]-B[1];if(bad(a))return 1;if(bad(b))return -1;const v=typeof a==='number'&&typeof b==='number'?a-b:String(a).localeCompare(String(b),'pt-BR');return v*st.sort.dir||A[1]-B[1]}).map(x=>x[0]);
+  }
+ }
+ return out;
+}
+function markSort(id){const T=TF[id];if(!T)return;$(id+'Head').querySelectorAll('[data-ind]').forEach(el=>{el.textContent=T.st.sort?.k===el.dataset.ind?(T.st.sort.dir>0?' ▲':' ▼'):''});const n=Object.values(T.st.f).filter(v=>v!=null&&v!=='').length;$(id+'Head').dataset.active=n}
+const roaVal=o=>Number.isFinite(o?.roaE)?o.roaE*(Number.isFinite(model.params.roaMult)?model.params.roaMult:2):NaN;
+const idxOpts=[['pre','Pré'],['ipca','IPCA+'],['cdi','CDI / Selic']];
+const rateIdx=r=>idxKind(r?.type==='selic'?'cdimais':r?.type);
+function overResult(best){return best?(best.R.diff>.005?'Avaliar troca':'Manter'):'Pendente'}
+function clearFilters(id){const T=TF[id];if(!T)return;T.st.f={};T.st.sort=null;save();setupTables();render()}
+function setupTables(){
+ setupTable('rank',[
+  {k:'pick',label:'Gráfico',sort:false,filter:false},
+  {k:'title',label:'Título',type:'text',get:z=>z.o.label+' '+(z.o.category||z.o.source||'')+' '+(z.o.code||'')},
+  {k:'venc',label:'Vencimento',type:'date',get:z=>z.o.maturity},
+  {k:'taxa',label:'Taxa',type:'sel',opts:idxOpts,get:z=>rateIdx(z.rr),sortGet:z=>rateIdx(z.rr)+String(1e6+(z.rr?.value||0)*1000).padStart(12,'0')},
+  {k:'bps',label:'Ganho a.a.',type:'num',dflt:-1,title:'Ganho líquido anualizado sobre o Manter, em pontos-base',get:z=>z.R.ok?z.R.bps:NaN},
+  {k:'pv',label:'Diferença (VP)',type:'num',dflt:-1,title:'Diferença na data de comparação trazida a valor presente pelo CDI',get:z=>z.R.ok?z.R.pvDiff:NaN},
+  {k:'need',label:'Precisa de',sort:false,filter:false,title:'Nível que zera a diferença'},
+  {k:'roa',label:'ROA da troca',type:'num',dflt:-1,get:z=>roaVal(z.o)},
+  {k:'rating',label:'Rating',type:'rating',get:z=>z.o.rating},
+  {k:'risk',label:'Risco',type:'num',filter:'max',get:z=>numberBR(z.o.risk)},
+  {k:'isento',label:'Isento',type:'sel',opts:[['s','Sim'],['n','Não']],get:z=>z.o.exempt?'s':'n'}
+ ],()=>{limit=10;render()});
+ setupTable('over',[
+  {k:'pos',label:'Posição atual',type:'text',get:x=>x.a.name+' '+x.a.code},
+  {k:'venc',label:'Vencimento',type:'date',get:x=>x.a.maturity?iso(x.a.maturity):''},
+  {k:'alt',label:'Melhor alternativa / pendência',type:'text',get:x=>x.best?.o.label||x.reason},
+  {k:'hold',label:'Manter líquido',type:'num',dflt:-1,get:x=>x.best?.R.holdAtEval},
+  {k:'swap',label:'Trocar líquido',type:'num',dflt:-1,get:x=>x.best?.R.swapAtEval},
+  {k:'pv',label:'Diferença (VP)',type:'num',dflt:-1,get:x=>x.best?.R.pvDiff},
+  {k:'bps',label:'Ganho a.a.',type:'num',dflt:-1,get:x=>x.best?.R.bps},
+  {k:'need',label:'Precisa de',sort:false,filter:false},
+  {k:'roa',label:'ROA da troca',type:'num',dflt:-1,get:x=>roaVal(x.best?.o)},
+  {k:'res',label:'Resultado',type:'sel',opts:[['Avaliar troca','Avaliar troca'],['Manter','Manter'],['Pendente','Pendente']],get:x=>overResult(x.best)}
+ ],()=>renderOverview());
+}
 function render(){
  const a=currentPosition(),P=params(),issues=assetProblems(a,P);
  const sources=allSources(),included=sources.filter(sourceAllowed);
  $('sourceButton').textContent='Origens · '+included.length+'/'+sources.length;
  let all=model.offers.filter(o=>o.maturity>model.params.base&&(!a.code||o.code!==a.code)&&sourceAllowed(o.source)&&offerAllowed(a,o,P)).map(o=>compute(a,o,P)).sort(compare);
  const valid=all.filter(z=>z.R.ok),posCount=valid.filter(z=>z.R.diff>.005).length,hidden=model.offers.filter(o=>o.maturity>model.params.base&&sourceAllowed(o.source)&&!offerAllowed(a,o,P)).length;
- ranked=$('winners').checked?valid.filter(z=>z.R.diff>.005):all;
+ ranked=applyTable('rank',$('winners').checked?valid.filter(z=>z.R.diff>.005):all);markSort('rank');
  const initial=valid[0];model.cleared=model.cleared||{};if(!Array.isArray(model.selection[selectionKey()])||(!model.selection[selectionKey()].length&&!model.cleared[selectionKey()]))model.selection[selectionKey()]=initial?[initial.o.uid]:[];
  let selected=ranked.filter(z=>model.selection[selectionKey()].includes(z.o.uid)&&z.R.ok);
  if(!focused||!selected.some(z=>z.o.uid===focused))focused=selected[0]?.o.uid;
  const focus=selected.find(z=>z.o.uid===focused);
- $('scenario').innerHTML=esc('IPCA '+pct(P.ipca)+'  ·  CDI '+pct(P.cdi)+' a.a.')+baseAge();
+ const curveTxt=k=>P[k+'Mode']==='curve'&&P[k+'Curve']?.length?(k==='cdi'?'CDI ':'IPCA ')+P[k+'Curve'].map(r=>pct(r.v)).join(' → '):(k==='cdi'?'CDI ':'IPCA ')+pct(P[k]);
+ $('scenario').innerHTML=esc(curveTxt('ipca')+'  ·  '+curveTxt('cdi')+' a.a.')+baseAge();
  $('nPositions').textContent=model.positions.length;$('positions').innerHTML=model.positions.map((z,i)=>'<button class="pos '+(index===i?'active':'')+'" data-pos="'+i+'"><b>'+esc(z.name.split(' -')[0])+'</b><small>'+esc(z.code)+' · '+fd(dateISO(z.maturity))+'</small></button>').join('');
  $('positionName').textContent=a.name.split(' -')[0];$('positionInfo').textContent=[a.code,rateText(a.rateBuy||a.rateSell),'vence em '+fd(a.maturity),a.exempt?'Isento':'Tributado',a.appDate?'aplicado em '+fd(dateISO(a.appDate)):'',Number.isFinite(a.cost)&&a.cost>0?'custo para IR '+money(a.cost):'',a.rating?'rating '+a.rating:'',a.risk?'risco '+a.risk:'',hasFlow(a.flow)?'fluxo: '+flowText(a.flow):'',a.enriched?'(da planilha: '+a.enriched+')':''].filter(Boolean).join('  ·  ');
  const fc=flowCheck(a),warn=[...issues];
@@ -560,7 +671,7 @@ function render(){
  const fn=focus&&needsFor(a,focus,P);
  $('kpis').innerHTML=[['Manter líquido',money((focus||valid[0])?.R.holdAtEval)],['Trocar líquido',money(focus?.R.swapAtEval)],['Diferença líquida',signed(focus?.R.diff)],['Ganho ao ano',bpsText(focus?.R.bps)],['Precisa de',fn?esc(fn.text):'—']].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('');
  $('rankNote').textContent=issues.length?'Alternativas disponíveis. Resultado pendente dos dados da posição.':valid.length+' simulações · '+posCount+' com ganho · comparação em '+fd(a.maturity)+'.'+(hidden?' '+hidden+' fora dos filtros de risco.':'');
- $('ranking').innerHTML=ranked.slice(0,limit).map((z,i)=>{const {o,R,rr}=z,on=selected.includes(z);return '<tr><td><input aria-label="Comparar '+esc(o.label)+'" type="checkbox" data-pick="'+i+'" '+(on?'checked':'')+' '+(!R.ok||(!on&&selected.length>=5)?'disabled':'')+'></td><td><b>'+esc(o.label)+'</b><br><small>'+fd(dateISO(o.maturity))+(Number.isFinite(o.duration)?' · duration '+dec.format(o.duration):'')+' · '+esc(o.category||o.source)+'</small>'+flowBadge(o,i)+'</td><td>'+esc(rateLabel(rr))+(z.rrNote?'<br><small class="negative">'+esc(z.rrNote)+'</small>':'')+'</td><td class="num" title="'+esc(R.reason||'')+'">'+(R.ok?bpsText(R.bps):'<small>'+esc(R.reason||'')+'</small>')+'</td><td class="num '+(R.diff>0?'positive':R.diff<0?'negative':'')+'" title="Diferença na data de comparação: '+esc(signed(R.diff))+'">'+signed(R.pvDiff)+'</td><td>'+needText(needsFor(a,z,P))+'</td><td>'+roaText(o)+'</td><td>'+esc(o.rating||'—')+' / '+esc(o.risk==null||o.risk===''?'—':o.risk)+'</td><td><input aria-label="Isento: '+esc(o.label)+'" type="checkbox" data-tax="'+i+'" '+(o.exempt?'checked':'')+'>'+(o.exemptInferred&&!o.exemptSet?'<small title="Isenção não informada na planilha: inferida pelo tipo">*</small>':'')+'</td></tr>'}).join('')||'<tr><td colspan="9">Nenhuma alternativa para os filtros atuais.</td></tr>';
+ $('ranking').innerHTML=ranked.slice(0,limit).map((z,i)=>{const {o,R,rr}=z,on=selected.includes(z);return '<tr><td><input aria-label="Comparar '+esc(o.label)+'" type="checkbox" data-pick="'+i+'" '+(on?'checked':'')+' '+(!R.ok||(!on&&selected.length>=5)?'disabled':'')+'></td><td><b>'+esc(o.label)+'</b><br><small>'+(Number.isFinite(o.duration)?'duration '+dec.format(o.duration)+' · ':'')+esc(o.category||o.source)+'</small>'+flowBadge(o,i)+'</td><td>'+fd(dateISO(o.maturity))+'</td><td>'+esc(rateLabel(rr))+(z.rrNote?'<br><small class="negative">'+esc(z.rrNote)+'</small>':'')+'</td><td class="num" title="'+esc(R.reason||'')+'">'+(R.ok?bpsText(R.bps):'<small>'+esc(R.reason||'')+'</small>')+'</td><td class="num '+(R.diff>0?'positive':R.diff<0?'negative':'')+'" title="Diferença na data de comparação: '+esc(signed(R.diff))+'">'+signed(R.pvDiff)+'</td><td>'+needText(needsFor(a,z,P))+'</td><td>'+roaText(o)+'</td><td>'+esc(o.rating||'—')+'</td><td>'+esc(o.risk==null||o.risk===''?'—':o.risk)+'</td><td><input aria-label="Isento: '+esc(o.label)+'" type="checkbox" data-tax="'+i+'" '+(o.exempt?'checked':'')+'>'+(o.exemptInferred&&!o.exemptSet?'<small title="Isenção não informada na planilha: inferida pelo tipo">*</small>':'')+'</td></tr>'}).join('')||'<tr><td colspan="11">Nenhuma alternativa para os filtros atuais.</td></tr>';
  $('more').hidden=limit>=ranked.length;$('more').textContent='Mostrar mais ('+(Math.max(0,ranked.length-limit))+')';chart(selected,focus,valid[0]);
  const check=(focus||valid[0])?.R;$('equilibrium').disabled=!ranked.some(z=>z.R.ok);
  $('audit').innerHTML=check?auditHTML(a,check):'Aguardando dados para demonstrar o cálculo.';
@@ -568,10 +679,10 @@ function render(){
  $('diagnostics').textContent=model.offers.length+' títulos na base · '+model.positions.length+' posições · '+(all.length-valid.length)+' alternativas sem cálculo para esta posição. '+(model.logs||[]).slice(-4).join(' ');
 }
 function auditHTML(a,R){
- const P=R.P,conv=P.conv==='dc365'?'dias corridos/365':'dias úteis/252',holdG=growY(a.curve,R.rOrig,R.y1);
+ const P=R.P,conv=P.conv==='dc365'?'dias corridos/365':'dias úteis/252',holdG=a.curve*growF(R.rateOrig,P,R.t0,R.T1);
  const L=[
   '<b>Trocar.</b> Venda bruta de '+money(a.sale)+' menos custo para IR de '+money(R.cost)+' = resultado de '+signed(R.exitProfit)+'. '+(R.exitIOF>0?'IOF de '+money(R.exitIOF)+'. ':'')+'IR de saída '+(a.exempt?'isento':irPct(R.exitIRrate)+(R.appOk?'':' (sem data de aplicação, assumido)')+' = '+money(R.exitIR))+'. Reinvestido: '+money(R.reinvested)+'.',
-  (R.swapLeg?'Destino com fluxo periódico: '+esc(flowText(R.dest.flow))+'. Premissas: compra pela taxa ao valor de face; cada amortização paga os juros acumulados; '+(R.rateNew.type==='ipca'?'valor nominal corrigido pelo IPCA da premissa; ':'')+'cada pagamento paga IR pelo prazo e é reinvestido a '+cdiPct(P)+'. ':'')+'No destino ('+rateText(R.rateNew)+', '+irPct(R.rNew)+' a.a. efetivo), IR '+(R.dest.exempt?'isento':irPct(R.newIRrate)+' pelo prazo')+'. '+(R.shorter?'Vence em '+fd(R.T2)+' e o líquido é reinvestido a '+cdiPct(P)+' ('+irPct(R.rRe)+' a.a.) até '+fd(R.T1)+'.':R.theoretical?'Vence depois da comparação: valor na curva em '+fd(R.T1)+', como se resgatado nessa data.':'Vencimento igual ao da posição atual.'),
+  (R.swapLeg?'Destino com fluxo periódico: '+esc(flowText(R.dest.flow))+'. Premissas: compra pela taxa ao valor de face; cada amortização paga os juros acumulados; '+(R.rateNew.type==='ipca'?'valor nominal corrigido pelo IPCA da premissa; ':'')+'cada pagamento paga IR pelo prazo e é reinvestido a '+cdiPct(P)+'. ':'')+'No destino ('+rateText(R.rateNew)+', '+irPct(R.rNew)+' a.a. efetivo), IR '+(R.dest.exempt?'isento':irPct(R.newIRrate)+' pelo prazo')+'. '+(R.shorter?'Vence em '+fd(R.T2)+' e o líquido é reinvestido a '+cdiPct(P)+' até '+fd(R.T1)+'.':R.theoretical?'Vence depois da comparação: valor na curva em '+fd(R.T1)+', como se resgatado nessa data.':'Vencimento igual ao da posição atual.'),
   R.holdLeg?'<b>Manter.</b> Bruto na curva de '+money(a.curve)+' tratado como saldo atual, rendendo '+rateText(R.rateOrig)+' com fluxo periódico ('+esc(flowText(a.flow))+'). Cada pagamento paga IR '+(a.exempt?'(isento)':'pelo prazo desde a aplicação')+' e é reinvestido a '+cdiPct(P)+'. Em '+fd(R.T1)+': '+money(R.holdAtEval)+' líquidos.'
   :'<b>Manter.</b> Bruto na curva de '+money(a.curve)+' rende '+rateText(R.rateOrig)+' até '+fd(R.T1)+': bruto de '+money(holdG)+', IR '+(a.exempt?'isento':irPct(R.holdIRrate))+' sobre o ganho acima de '+money(R.cost)+' = '+money(R.holdAtEval)+' líquidos.',
   '<b>Resultado.</b> Diferença de '+signed(R.diff)+' em '+fd(R.T1)+' ('+signed(R.pvDiff)+' a valor presente pelo CDI), equivalente a '+bpsText(R.bps)+' ao ano sobre o Manter. Prazo em '+conv+'.'
@@ -641,10 +752,24 @@ function resetView(){limit=10;focused=null;render()}
 $('positions').onclick=e=>{const b=e.target.closest('[data-pos]');if(b){index=+b.dataset.pos;resetView()}};
 $('ranking').onclick=e=>{const b=e.target.closest('[data-flow]');if(b){const z=ranked[+b.dataset.flow];openFlow(z.o,z.o.maturity,'offer')}};
 $('ranking').onchange=e=>{const el=e.target;if(el.dataset.tax!=null){const z=ranked[+el.dataset.tax];z.o.exempt=el.checked;z.o.exemptSet=true}else if(el.dataset.pick!=null){const z=ranked[+el.dataset.pick];let ids=model.selection[selectionKey()].filter(id=>ranked.some(v=>v.o.uid===id));if(el.checked&&!ids.includes(z.o.uid)&&ids.length<5){ids.push(z.o.uid);focused=z.o.uid}else ids=ids.filter(id=>id!==z.o.uid);model.selection[selectionKey()]=ids}save();render()};
-$('more').onclick=()=>{limit+=25;render()};$('sort').value=model.sort;$('sort').onchange=e=>{model.sort=e.target.value;save();resetView()};$('winners').onchange=resetView;$('horizon').onchange=render;
-document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{if(b.dataset.open==='imports')renderImports();if(b.dataset.open==='config')for(const [k,v] of Object.entries(model.params)){const f=$('settings').elements.namedItem(k);if(f)f.value=v??''}$(b.dataset.open).showModal()});
+$('more').onclick=()=>{limit+=25;render()};$('winners').onchange=resetView;$('horizon').onchange=render;
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{if(b.dataset.open==='imports')renderImports();if(b.dataset.open==='config'){for(const [k,v] of Object.entries(model.params)){const f=$('settings').elements.namedItem(k);if(f&&!Array.isArray(v))f.value=v??''}curveEditor('cdi');curveEditor('ipca')}$(b.dataset.open).showModal()});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-$('settings').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));for(const k of ['ipca','cdi','selic','reinvPct','roaMult'])v[k]=v[k]===''?null:Number(v[k]);if(v.reinvPct==null)v.reinvPct=100;if(v.roaMult==null)v.roaMult=2;model.params={...model.params,...v};save();$('config').close();resetView()};
+function curveEditor(kind,rows){
+ const box=$(kind+'CurveBox'),mode=$('settings').elements[kind+'Mode'].value;
+ rows=rows||model.params[kind+'Curve']||[];
+ if(!rows.length){const y=new Date().getFullYear(),b=model.params[kind]??0;rows=[{until:y+'-12-31',v:b},{until:(y+1)+'-12-31',v:b},{until:null,v:b}]}
+ box.hidden=mode!=='curve';
+ box.innerHTML='<b>'+(kind==='cdi'?'CDI':'IPCA')+' por período</b><table><thead><tr><th>Até</th><th>% a.a.</th><th></th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td><input type="date" data-k="until" value="'+esc(r.until||'')+'" '+(i===rows.length-1?'disabled title="Última linha: vale daí em diante"':'')+'></td><td><input type="number" step="any" data-k="v" style="width:90px" value="'+esc(r.v??'')+'"></td><td>'+(rows.length>1?'<button type="button" data-del="'+i+'">×</button>':'')+'</td></tr>').join('')+'</tbody></table><button type="button" data-add>+ período</button> <small>Última linha: daí em diante.</small>';
+ box.onclick=e=>{const cur=readCurve(kind,true);if(e.target.dataset.add!=null){cur.splice(cur.length-1,0,{until:'',v:cur[cur.length-1]?.v??model.params[kind]});curveEditor(kind,cur)}else if(e.target.dataset.del!=null){cur.splice(+e.target.dataset.del,1);curveEditor(kind,cur)}};
+}
+function readCurve(kind,raw){
+ const rows=[...$(kind+'CurveBox').querySelectorAll('tbody tr')].map((tr,i,all)=>({until:i===all.length-1?null:tr.querySelector('[data-k=until]').value||null,v:numberBR(tr.querySelector('[data-k=v]').value)}));
+ return raw?rows:rows.filter((r,i,all)=>Number.isFinite(r.v)&&(r.until||i===all.length-1));
+}
+$('settings').elements.cdiMode.onchange=()=>curveEditor('cdi',readCurve('cdi',true));
+$('settings').elements.ipcaMode.onchange=()=>curveEditor('ipca',readCurve('ipca',true));
+$('settings').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));for(const k of ['ipca','cdi','selic','reinvPct','roaMult'])v[k]=v[k]===''?null:Number(v[k]);if(v.reinvPct==null)v.reinvPct=100;if(v.roaMult==null)v.roaMult=2;v.cdiCurve=readCurve('cdi');v.ipcaCurve=readCurve('ipca');if(v.cdiMode==='curve'&&!v.cdiCurve.length)v.cdiMode='fixed';if(v.ipcaMode==='curve'&&!v.ipcaCurve.length)v.ipcaMode='fixed';model.params={...model.params,...v};save();$('config').close();resetView()};
 $('revise').onclick=()=>{const a=here(),f=$('positionForm').elements;for(const k of ['sale','risk','rating','appDate','cost'])f[k].value=a[k]??'';f.exempt.checked=a.exempt;const fc=flowCheck({...a});$('costHint').textContent=fc?'Aplicação + rendimento não fecha com o bruto na curva. Custo provável entre '+money(Math.max(0,fc.low))+' (se tudo que voltou foi principal) e '+money(a.applied)+' (se foram só cupons).':'Vazio = valor aplicado ('+money(a.applied)+').';$('editPos').showModal()};
 $('positionForm').onsubmit=e=>{e.preventDefault();const f=e.target.elements,a=here();Object.assign(a,{sale:f.sale.value===''?null:Number(f.sale.value),saleNA:f.sale.value==='',exempt:f.exempt.checked,exemptSet:true,rating:f.rating.value.trim(),risk:f.risk.value,ratingSet:f.rating.value.trim()!==String(a.rating??''),riskSet:String(f.risk.value)!==String(a.risk??''),appDate:f.appDate.value||null,cost:f.cost.value===''?null:Number(f.cost.value)});save();$('editPos').close();resetView()};
 $('manual').onclick=()=>{$('offerForm').reset();$('newOffer').showModal()};$('offerForm').elements.label.oninput=e=>{$('offerForm').elements.exempt.checked=detectExempt(e.target.value)};
@@ -820,14 +945,15 @@ $('importReport').onchange=e=>{const s=e.target.closest('[data-cat]');if(!s)retu
 // Relatórios guardam as ofertas só na memória da sessão; o armazenamento local leva o resumo.
 function persist(){save()}
 let overviewVisible=true, eqR=null;
+setupTables();$('clearRank').onclick=()=>clearFilters('rank');$('clearOver').onclick=()=>clearFilters('over');
 function openPosition(i,uid){
  index=i;$('winners').checked=false;limit=10;
  if(uid){const ids=model.selection[selectionKey()]||[];model.selection[selectionKey()]=[uid,...ids.filter(id=>id!==uid)].slice(0,5);focused=uid}
- overviewVisible=false;$('overview').hidden=true;document.querySelector('main').hidden=false;
+ overviewVisible=false;$('overview').hidden=true;$('simView').hidden=true;document.querySelector('main').hidden=false;
  $('home').hidden=false;render();window.scrollTo(0,0)
 }
 function showOverview(){
- overviewVisible=true;$('overview').hidden=false;document.querySelector('main').hidden=true;$('home').hidden=true;renderOverview()
+ overviewVisible=true;$('overview').hidden=false;$('simView').hidden=true;document.querySelector('main').hidden=true;$('home').hidden=true;renderOverview()
 }
 function renderOverview(){
  const P=params(),items=model.positions.map((raw,i)=>{
@@ -838,9 +964,10 @@ function renderOverview(){
   }
   return {a,i,best,reason:errors.join(' · ')||'Sem alternativa calculável'}
  }).sort((a,b)=>(b.best?.R.pvDiff??-Infinity)-(a.best?.R.pvDiff??-Infinity));
+ const shown=applyTable('over',items);markSort('over');
  const positive=items.filter(x=>x.best?.R.diff>.005),available=items.filter(x=>x.best);
  $('overallStats').innerHTML=[['Posições com ganho',positive.length+' de '+items.length],['Ganho somado a valor presente',money(positive.reduce((v,x)=>v+x.best.R.pvDiff,0))],['Pendentes',items.length-available.length]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('');
- $('overallRows').innerHTML=items.map(({a,i,best,reason})=>'<tr><td><button data-drill="'+i+'" data-dest="'+esc(best?.o.uid||'')+'" class="tag">'+esc(a.name.split(' -')[0])+' ↗</button><br><small>'+esc(a.code)+' · '+fd(a.maturity)+'</small></td><td>'+esc(best?.o.label||reason)+(!best&&/venda/.test(reason)?' <button class="tag" data-drill="'+i+'" data-dest="">Informar venda</button>':'')+'</td><td>'+money(best?.R.holdAtEval)+'</td><td>'+money(best?.R.swapAtEval)+'</td><td class="'+(best?.R.diff>0?'positive':'negative')+'" title="Na data de comparação: '+esc(signed(best?.R.diff))+'">'+signed(best?.R.pvDiff)+'</td><td>'+bpsText(best?.R.bps)+'</td><td>'+(best?needText(needsFor(a,best,P)):'—')+'</td><td>'+roaText(best?.o)+'</td><td>'+(best?(best.R.diff>.005?'Avaliar troca':'Manter'):'Pendente')+'</td></tr>').join('');
+ $('overallRows').innerHTML=shown.map(({a,i,best,reason})=>'<tr><td><button data-drill="'+i+'" data-dest="'+esc(best?.o.uid||'')+'" class="tag">'+esc(a.name.split(' -')[0])+' ↗</button><br><small>'+esc(a.code)+'</small></td><td>'+fd(a.maturity)+'</td><td>'+esc(best?.o.label||reason)+(!best&&/venda/.test(reason)?' <button class="tag" data-drill="'+i+'" data-dest="">Informar venda</button>':'')+'</td><td>'+money(best?.R.holdAtEval)+'</td><td>'+money(best?.R.swapAtEval)+'</td><td class="'+(best?.R.diff>0?'positive':'negative')+'" title="Na data de comparação: '+esc(signed(best?.R.diff))+'">'+signed(best?.R.pvDiff)+'</td><td>'+bpsText(best?.R.bps)+'</td><td>'+(best?needText(needsFor(a,best,P)):'—')+'</td><td>'+roaText(best?.o)+'</td><td>'+overResult(best)+'</td></tr>').join('')||'<tr><td colspan="10">Nenhuma posição para os filtros atuais.</td></tr>';
 }
 $('overallRows').onclick=e=>{const b=e.target.closest('[data-drill]');if(b)openPosition(+b.dataset.drill,b.dataset.dest)};
 $('home').onclick=showOverview;
@@ -875,4 +1002,174 @@ $('eqDays').oninput=()=>eqUpdate('slider');$('eqDate').oninput=$('eqType').oncha
 function syncFilters(){const P=model.params;$('fScope').value=P.scope||'all';$('fRating').value=P.minRating||'';$('fExtra').value=Number.isFinite(P.maxExtra)?P.maxExtra:'';$('fSame').checked=!!P.sameIdx;$('fQual').checked=P.qualified!==false}
 function readFilters(){const P=model.params,x=$('fExtra').value;P.scope=$('fScope').value;P.minRating=$('fRating').value;P.maxExtra=x===''?null:Number(x);P.sameIdx=$('fSame').checked;P.qualified=$('fQual').checked;save();limit=10;focused=null;render();if(overviewVisible)renderOverview()}
 ['fScope','fRating','fExtra','fSame','fQual'].forEach(id=>$(id).onchange=readFilters);syncFilters();
+/* ======================= Simulador de COE e títulos genéricos =======================
+   Fórmulas no espírito do Caderno de Fórmulas de COE da B3:
+   valor final = máx(P × fator da base + ajuste da estrutura ; P × capital garantido).
+   S = preço final do ativo / preço inicial. Barreiras e limites em % do preço inicial. */
+const COE_PRESETS={
+ alta_teto:{label:'Alta com teto (participação 100%, teto +30%)',struct:'call',cg:100,baseType:'pre',baseValue:0,part:100,strike:100,cap:130,koUp:'',rebate:''},
+ alta_ko:{label:'Alta com barreira knock-out (130%, rebate 5%)',struct:'call',cg:100,baseType:'pre',baseValue:0,part:100,strike:100,cap:'',koUp:130,rebate:5,koObs:'hit'},
+ bidirecional:{label:'Bidirecional (alta ilimitada, baixa limitada a −20%)',struct:'bi',cg:100,baseType:'pre',baseValue:0,part:100,partDown:100,cap:'',floor:80,koUp:'',koDown:''},
+ digital:{label:'Digital de alta (cupom fixo se subir)',struct:'digital',cg:100,baseType:'pre',baseValue:0,digitalDir:'up',strike:100,digitalCoupon:25},
+ taxa_part:{label:'Taxa fixa + participação (pré 5% + 50% da alta)',struct:'call',cg:100,baseType:'pre',baseValue:5,part:50,strike:100,cap:'',koUp:''},
+ ipca_part:{label:'IPCA+ protegido + participação na alta',struct:'call',cg:100,baseType:'ipca',baseValue:0,part:60,strike:100,cap:'',koUp:''},
+ autocall:{label:'Autocall (cupom 6% por semestre, capital em risco)',struct:'autocall',cg:0,baseType:'pre',baseValue:0,acMonths:6,acTrigger:100,acCoupon:6,acBarrier:70}
+};
+const COE_DEFAULT={name:'COE exemplo',applied:50000,appDate:'',maturity:'',cg:100,baseType:'pre',baseValue:0,struct:'call',part:100,partDown:100,strike:100,cap:130,floor:'',koUp:'',koDown:'',rebate:'',koObs:'venc',digitalDir:'up',digitalCoupon:20,acMonths:6,acTrigger:100,acCoupon:5,acBarrier:70,scen:10,koHit:false,exitPct:95,spread:1};
+const num=v=>{const n=numberBR(v);return Number.isFinite(n)?n:null};
+function coeRead(){
+ const F=$('coeForm').elements,c={};
+ for(const el of F){if(!el.name)continue;c[el.name]=el.type==='checkbox'?el.checked:el.value}
+ return c;
+}
+function coeWrite(c){
+ const F=$('coeForm').elements;
+ for(const el of F){if(!el.name)continue;const v=c[el.name]??COE_DEFAULT[el.name]??'';if(el.type==='checkbox')el.checked=!!v;else el.value=v}
+ coeFields();
+}
+function coeFields(){
+ const st=$('coeForm').elements.struct.value,obs=$('coeForm').elements.koObs.value;
+ $('coeForm').querySelectorAll('[data-for]').forEach(el=>{el.hidden=!el.dataset.for.split(' ').includes(st)});
+ $('coeForm').querySelector('[data-ko]').hidden=!(['call','put','bi'].includes(st)&&obs==='hit');
+}
+// Valor bruto do COE e data de pagamento para uma variação v (%) do ativo.
+function coePay(c,v,koHit,P){
+ const app=dateISO(c.appDate),T=dateISO(c.maturity),Pn=num(c.applied),S=1+v/100;
+ const base={type:c.baseType,value:num(c.baseValue)||0},cg=(num(c.cg)??100)/100,pc=x=>(num(x)??0)/100,has=x=>num(x)!=null;
+ const baseF=d=>growF(base,P,app,d);
+ let adj=0;
+ const ko=(lvl,up)=>has(lvl)&&((c.koObs==='hit'&&koHit)||(up?S>=pc(lvl):S<=pc(lvl)));
+ switch(c.struct){
+  case'call':{if(ko(c.koUp,true)){adj=Pn*pc(c.rebate);break}const top=has(c.cap)?Math.min(S,pc(c.cap)):S;adj=Pn*pc(c.part)*Math.max(0,top-pc(c.strike));break}
+  case'put':{if(ko(c.koDown,false)){adj=Pn*pc(c.rebate);break}const bot=has(c.floor)?Math.max(S,pc(c.floor)):S;adj=Pn*pc(c.part)*Math.max(0,pc(c.strike)-bot);break}
+  case'bi':{
+   if(S>=1){if(ko(c.koUp,true)){adj=Pn*pc(c.rebate);break}const top=has(c.cap)?Math.min(S,pc(c.cap)):S;adj=Pn*pc(c.part)*(top-1)}
+   else{if(ko(c.koDown,false)){adj=Pn*pc(c.rebate);break}const bot=has(c.floor)?Math.max(S,pc(c.floor)):S;adj=Pn*pc(c.partDown)*(1-bot)}
+   break}
+  case'digital':{const k=pc(c.strike),ok=c.digitalDir==='down'?S<=k:S>=k;adj=ok?Pn*pc(c.digitalCoupon):0;break}
+  case'autocall':{
+   const m=Math.max(1,Math.round(num(c.acMonths)||6)),span=+T-+app;
+   for(let k=1;k<500;k++){
+    const d=months(app,k*m);if(d>=T)break;
+    const Sk=1+v/100*(+d-+app)/span;
+    if(d>P.base&&Sk>=pc(c.acTrigger))return {gross:Pn*baseF(d)+Pn*pc(c.acCoupon)*k,date:d,called:k};
+   }
+   const n=Math.max(1,Math.floor((Math.round((+T-+app)/DAY/30.4375))/m));
+   if(S>=pc(c.acTrigger))return {gross:Pn*baseF(T)+Pn*pc(c.acCoupon)*n,date:T,called:n};
+   const lost=cg<1&&S<pc(c.acBarrier);
+   return {gross:Math.max(lost?Pn*S:Pn*baseF(T),Pn*cg),date:T,called:0,lost};
+  }
+ }
+ return {gross:Math.max(Pn*baseF(T)+adj,Pn*cg),date:T};
+}
+// Líquido do COE na data de vencimento (se chamado antes, o líquido é reinvestido a % do CDI).
+function coeHold(c,v,koHit,P){
+ const app=dateISO(c.appDate),T=dateISO(c.maturity),Pn=num(c.applied),r=coePay(c,v,koHit,P);
+ const ir=Math.max(0,r.gross-Pn)*irRate(days(app,r.date)),net=r.gross-ir;
+ return {...r,ir,net,atT:r.date<T?reinvest(net,r.date,T,{type:'cdi',value:P.reinvPct??100},P):net};
+}
+function coeProblems(c,P){
+ const e=[],app=dateISO(c.appDate),T=dateISO(c.maturity);
+ if(!(num(c.applied)>0))e.push('valor aplicado');
+ if(!app)e.push('data de aplicação');
+ if(!T||T<=P.base)e.push('vencimento posterior à data-base');
+ if(app&&T&&app>=T)e.push('aplicação antes do vencimento');
+ return e;
+}
+function cdiEquiv(P,a,b,ratio){
+ const x=bisect(p=>growF({type:'cdi',value:p},P,a,b)-ratio,0,600);
+ return x==null?(ratio<1?'abaixo de 0% do CDI':'acima de 600% do CDI'):dec.format(x)+'% do CDI';
+}
+function intervalsText(pred){
+ const xs=[];for(let v=-90;v<=300;v+=.5)xs.push([v,pred(v)]);
+ const iv=[];let st=null;
+ for(const [v,ok] of xs){if(ok&&st==null)st=v;if(!ok&&st!=null){iv.push([st,v-.5]);st=null}}
+ if(st!=null)iv.push([st,null]);
+ if(!iv.length)return {txt:'nenhum cenário entre −90% e +300%',never:true};
+ if(iv.length===1&&iv[0][0]===-90&&iv[0][1]==null)return {txt:'qualquer cenário',always:true};
+ const f=x=>(x>0?'+':'')+dec.format(x)+'%';
+ return {txt:iv.map(([a,b])=>a===-90?'ativo até '+f(b):b==null?'ativo a partir de '+f(a):'ativo entre '+f(a)+' e '+f(b)).join(' ou ')};
+}
+function coeRender(){
+ const c=coeRead(),P=params();coeFields();
+ const probs=coeProblems(c,P);
+ if(probs.length){$('coePayoff').innerHTML='<p class="warning">Preencha: '+esc(probs.join(', '))+'.</p>';$('coeExit').innerHTML='';return}
+ const app=dateISO(c.appDate),T=dateISO(c.maturity),Pn=num(c.applied),koHit=!!c.koHit,scen=num(c.scen)??0;
+ const scens=[...new Set([-50,-30,-20,-10,0,10,20,30,50,80,scen])].sort((a,b)=>a-b);
+ const rows=scens.map(v=>{const h=coeHold(c,v,koHit,P),y=yearFrac(app,h.date,P);return {v,h,ret:h.gross/Pn-1,aa:y>0?Math.pow(h.gross/Pn,1/y)-1:NaN,cdi:cdiEquiv(P,app,h.date,h.gross/Pn)}});
+ const obsTxt=['call','put','bi'].includes(c.struct)&&(num(c.koUp)!=null||num(c.koDown)!=null)?(c.koObs==='hit'?(koHit?' Cenário: barreira atingida durante a vida.':' Cenário: barreira atingida só se o ativo terminar além dela.'):' Barreira verificada só no vencimento.'):'';
+ $('coePayoff').innerHTML='<p class="muted">Aplicado '+money(Pn)+' em '+fd(app)+', vencimento '+fd(T)+'. Capital garantido no vencimento: '+pct(num(c.cg)??100)+'. Base: '+esc(rateText({type:c.baseType,value:num(c.baseValue)||0}).replace(/\.$/,''))+'.'+esc(obsTxt)+(c.struct==='autocall'?' Autocall: a trajetória do ativo é suposta linear até a variação final, observada a cada '+esc(c.acMonths)+' meses; cupons acumulados (com memória).':'')+' IR regressivo desde a aplicação, cobrado no pagamento.</p>'+
+  '<div class="tablewrap"><table><thead><tr><th>Variação do ativo</th><th>Pagamento</th><th>Bruto</th><th>Retorno</th><th>Ao ano</th><th>Equivale a</th><th>IR</th><th>Líquido</th></tr></thead><tbody>'+
+  rows.map(r=>'<tr'+(r.v===scen?' style="background:#fff5e2;font-weight:600"':'')+'><td>'+(r.v>0?'+':'')+dec.format(r.v)+'%'+(r.v===scen?' (cenário)':'')+'</td><td>'+fd(r.h.date)+(r.h.called?' · chamado na obs. '+r.h.called:'')+(r.h.lost?' · abaixo da barreira':'')+'</td><td class="num">'+money(r.h.gross)+'</td><td class="num">'+pct(r.ret*100)+'</td><td class="num">'+pct(r.aa*100)+'</td><td>'+r.cdi+'</td><td class="num">'+money(r.h.ir)+'</td><td class="num">'+money(r.h.net)+'</td></tr>').join('')+'</tbody></table></div><div id="coeChart"></div>';
+ // Saída antecipada
+ const t0=P.base,exitPct=num(c.exitPct),sale=Pn*(exitPct??0)/100;
+ const floorBase=c.struct==='autocall'&&(num(c.cg)??100)<100?Pn*(num(c.cg)??0)/100:Math.max(Pn*(num(c.cg)??100)/100,c.struct==='autocall'?0:Pn*growF({type:c.baseType,value:num(c.baseValue)||0},P,app,T));
+ const floorPV=floorBase/growF({type:'cdimais',value:num(c.spread)??1},P,t0,T);
+ const fake={id:-1,name:c.name||'COE',code:'COE',maturity:T,applied:Pn,curve:Pn,sale,appDate:c.appDate,exempt:false,exemptSet:true,rateBuy:{type:'pre',value:0}};
+ const hold=coeHold(c,scen,koHit,P),pvF=growF({type:'cdi',value:100},P,t0,T);
+ let alts=[];
+ if(sale>0)for(const o of model.offers){
+  if(!sourceAllowed(o.source)||o.maturity<=model.params.base||!offerAllowed(fake,o,P))continue;
+  const z=compute(fake,o,P);if(!z.R.ok)continue;
+  z.cdiff=z.R.swapAtEval-hold.atT;z.cpv=z.cdiff/pvF;alts.push(z);
+ }
+ alts.sort((a,b)=>b.cpv-a.cpv);alts=alts.slice(0,10);
+ const best=alts[0];
+ $('coeExit').innerHTML='<div class="kpis"><div><small>Piso teórico hoje</small><b>'+money(floorPV)+'</b><small>'+pct(floorPV/Pn*100)+' do aplicado</small></div><div><small>Preço de saída usado</small><b>'+money(sale)+'</b><small>deságio de '+pct((1-sale/Pn)*100)+' sobre o aplicado</small></div><div><small>Manter o COE (cenário '+(scen>0?'+':'')+dec.format(scen)+'%)</small><b>'+money(hold.atT)+'</b><small>líquido em '+fd(T)+'</small></div><div><small>Melhor troca</small><b>'+(best?money(best.R.swapAtEval):'—')+'</b><small>'+(best?esc(best.o.label):'sem alternativa')+'</small></div></div>'+
+  '<p class="foot">O piso teórico traz a valor presente só o que é garantido no vencimento ('+money(floorBase)+'), descontado a CDI + '+pct(num(c.spread)??1)+' (risco do emissor). O preço real de recompra soma o valor das opções e desconta o spread do emissor: use a cotação da plataforma quando tiver. <button type="button" id="usePiso">Usar o piso como preço de saída</button></p>'+
+  (alts.length?'<div class="tablewrap"><table><thead><tr><th>Sair do COE e comprar</th><th>Vencimento</th><th>Taxa</th><th>Trocar líquido em '+fd(T)+'</th><th>Diferença (VP)</th><th>O COE ganha da troca se</th></tr></thead><tbody>'+alts.map(z=>{const it=intervalsText(v=>coeHold(c,v,koHit,P).atT>=z.R.swapAtEval);return '<tr><td><b>'+esc(z.o.label)+'</b><br><small>'+esc(z.o.category||z.o.source||'')+'</small></td><td>'+fd(dateISO(z.o.maturity))+'</td><td>'+esc(rateLabel(z.rr))+'</td><td class="num">'+money(z.R.swapAtEval)+'</td><td class="num '+(z.cpv>0?'positive':'negative')+'">'+signed(z.cpv)+'</td><td>'+esc(it.txt)+'</td></tr>'}).join('')+'</tbody></table></div><p class="foot">Trocar: venda pelo preço de saída, IR sobre o ganho acima do aplicado (tabela regressiva desde a aplicação), compra do título e reinvestimento a % do CDI se ele vencer antes do COE. Diferença positiva = a troca rende mais que manter o COE no cenário escolhido. Filtros de risco e origens da tela principal valem aqui.</p>':'<p class="muted">'+(sale>0?'Nenhuma alternativa da base passa nos filtros.':'Informe o preço de saída.')+'</p>');
+ if($('usePiso'))$('usePiso').onclick=()=>{$('coeForm').elements.exitPct.value=Number((floorPV/Pn*100).toFixed(2));coeRender()};
+ coeChart(c,koHit,P,best);
+}
+function coeChart(c,koHit,P,best){
+ const Pn=num(c.applied),T=dateISO(c.maturity),xs=[];for(let v=-60;v<=100;v+=2)xs.push(v);
+ const ys=xs.map(v=>(coeHold(c,v,koHit,P).atT/Pn-1)*100),alt=best?(best.R.swapAtEval/Pn-1)*100:null;
+ const cdiNet=(()=>{const app=dateISO(c.appDate),g=Pn*growF({type:'cdi',value:100},P,app,T);return ((g-Math.max(0,g-Pn)*irRate(days(app,T)))/Pn-1)*100})();
+ const all=[...ys,cdiNet,...(alt!=null?[alt]:[])],lo=Math.min(...all,0),hi=Math.max(...all);
+ const x=v=>60+700*(v+60)/160,y=r=>175-150*(r-lo)/((hi-lo)||1);
+ let svg='';for(let k=0;k<5;k++){const r=lo+(hi-lo)*k/4;svg+='<path stroke="#e4eae5" d="M60 '+y(r)+' H760"/><text x="0" y="'+(y(r)+4)+'">'+dec.format(r)+'%</text>'}
+ for(const v of [-60,-40,-20,0,20,40,60,80,100])svg+='<text x="'+x(v)+'" y="195" text-anchor="middle">'+(v>0?'+':'')+v+'%</text>';
+ svg+='<path stroke="#7f9184" stroke-dasharray="3 3" d="M'+x(0)+' 18 V178"/>';
+ svg+='<path stroke="#8a4581" stroke-dasharray="6 4" d="M60 '+y(cdiNet)+' H760"/><text x="762" y="'+(y(cdiNet)-4)+'" text-anchor="end" fill="#8a4581">100% do CDI</text>';
+ if(alt!=null)svg+='<path stroke="#ba5827" stroke-width="2" stroke-dasharray="2 3" d="M60 '+y(alt)+' H760"/><text x="762" y="'+(y(alt)+12)+'" text-anchor="end" fill="#ba5827">Sair e trocar (melhor)</text>';
+ svg+='<polyline fill="none" stroke="#174d42" stroke-width="2.6" points="'+xs.map((v,i)=>x(v)+','+y(ys[i])).join(' ')+'"/>';
+ $('coeChart').innerHTML='<h3 style="margin-top:10px">Retorno líquido em '+fd(T)+' sobre o aplicado, por variação do ativo</h3><svg viewBox="0 0 790 205" font-size="11" fill="#405950" role="img" aria-label="Retorno do COE por cenário">'+svg+'</svg><div class="legend"><b style="color:#174d42">● Manter o COE</b><span style="color:#ba5827">┅ Sair e trocar pela melhor alternativa</span><span style="color:#8a4581">┅ 100% do CDI desde a aplicação</span></div>';
+}
+function coeListRender(){
+ const L=model.coes||[];
+ $('coeList').innerHTML=L.length?L.map((c,i)=>'<option value="'+i+'"'+(i===model.coeIndex?' selected':'')+'>'+esc(c.name||'COE '+(i+1))+'</option>').join(''):'<option value="">(nenhum salvo)</option>';
+}
+function showSim(){
+ overviewVisible=false;$('overview').hidden=true;document.querySelector('main').hidden=true;$('simView').hidden=false;$('home').hidden=false;
+ model.coes=model.coes||[];
+ if(!$('coeForm').dataset.ready){
+  $('coePreset').innerHTML='<option value="">Escolha…</option>'+Object.entries(COE_PRESETS).map(([k,p])=>'<option value="'+k+'">'+esc(p.label)+'</option>').join('');
+  const cur=model.coes[model.coeIndex]||{...COE_DEFAULT,appDate:model.params.base,maturity:iso(months(dateISO(model.params.base),36))};
+  coeWrite(cur);$('coeForm').dataset.ready=1;
+ }
+ coeListRender();coeRender();window.scrollTo(0,0);
+}
+$('simButton').onclick=showSim;
+$('coeForm').oninput=$('coeForm').onchange=()=>coeRender();
+$('coeForm').onsubmit=e=>e.preventDefault();
+$('coePreset').onchange=e=>{const p=COE_PRESETS[e.target.value];if(!p)return;const c={...coeRead(),...COE_DEFAULT,...p,name:p.label.split(' (')[0],applied:coeRead().applied,appDate:coeRead().appDate,maturity:coeRead().maturity,scen:coeRead().scen,exitPct:coeRead().exitPct};delete c.label;coeWrite(c);coeRender();e.target.value=''};
+$('coeSave').onclick=()=>{const c=coeRead();model.coes=model.coes||[];if(Number.isInteger(model.coeIndex)&&model.coes[model.coeIndex])model.coes[model.coeIndex]=c;else{model.coes.push(c);model.coeIndex=model.coes.length-1}save();coeListRender();message('COE salvo.')};
+$('coeNew').onclick=()=>{model.coeIndex=null;coeWrite({...COE_DEFAULT,appDate:model.params.base,maturity:iso(months(dateISO(model.params.base),36))});coeListRender();coeRender()};
+$('coeDel').onclick=()=>{if(!Number.isInteger(model.coeIndex))return;model.coes.splice(model.coeIndex,1);model.coeIndex=null;save();coeListRender();message('COE excluído.')};
+$('coeList').onchange=e=>{const i=+e.target.value;if(!model.coes[i])return;model.coeIndex=i;coeWrite(model.coes[i]);coeRender()};
+$('tabCoe').onclick=()=>{$('coePane').hidden=false;$('genPane').hidden=true;$('tabCoe').classList.add('primary');$('tabGen').classList.remove('primary')};
+$('tabGen').onclick=()=>{$('coePane').hidden=true;$('genPane').hidden=false;$('tabGen').classList.add('primary');$('tabCoe').classList.remove('primary');genPreview()};
+// Título genérico: vira uma posição da carteira, com o mesmo motor de troca.
+function genRead(){const v=Object.fromEntries(new FormData($('genForm')));v.exempt=$('genForm').elements.exempt.checked;return v}
+function genPosition(){
+ const v=genRead(),P=params(),rate={type:v.type,value:num(v.value)},app=dateISO(v.appDate),T=dateISO(v.maturity),Pn=num(v.applied);
+ const e=[];if(!v.name)e.push('nome');if(!T||T<=P.base)e.push('vencimento posterior à data-base');if(!(Pn>0))e.push('valor aplicado');if(rate.value==null)e.push('taxa');if(!app||app>P.base)e.push('data de aplicação até a data-base');
+ if(e.length)return {e};
+ const curve=num(v.curve)??Pn*growF(rate,P,app,P.base),sale=num(v.sale);
+ return {a:{name:v.name,code:v.code||'',maturity:iso(T),maturityRaw:fd(T),applied:Pn,curve,sale:sale??null,saleNA:sale==null,rateBuy:rate,rateSell:null,exempt:v.exempt,exemptSet:true,appDate:v.appDate,manual:true},curveCalc:num(v.curve)==null};
+}
+function genPreview(){const g=genPosition();$('genPreview').innerHTML=g.e?'<p class="muted">Preencha: '+esc(g.e.join(', '))+'.</p>':'<p>Bruto na curva hoje: <b>'+money(g.a.curve)+'</b>'+(g.curveCalc?' (calculado pela taxa desde a aplicação)':'')+'. Bruto de venda: <b>'+(g.a.sale!=null?money(g.a.sale):'não informado (pode preencher depois na posição)')+'</b>.</p>'}
+$('genForm').oninput=genPreview;
+$('genForm').onsubmit=e=>{e.preventDefault();const g=genPosition();if(g.e)return genPreview();g.a.id=Math.max(0,...model.positions.map(p=>p.id||0))+1;model.positions.push(g.a);save();message('Título incluído na carteira.');openPosition(model.positions.length-1)};
+
 render();showOverview();</script></html>
