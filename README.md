@@ -29,6 +29,12 @@ A pasta `exemplos/` traz três planilhas fictícias com os cabeçalhos da plataf
 - **Precisa de**: nível que zera a diferença. Com o mesmo indexador, a taxa mínima do destino. Com indexadores diferentes, o CDI ou IPCA médio de equilíbrio.
 - **Filtros de risco**: só FGC e Tesouro, rating mínimo, prazo máximo além do vencimento atual, mesmo indexador e público qualificado.
 
+## Comparação e exportação
+
+- A comparação pode terminar no vencimento da posição atual (padrão) ou no primeiro vencimento entre posição e alternativa.
+- "De onde vem o resultado" separa o rendimento líquido entre o título (juros e principal) e o reinvestimento a % do CDI.
+- Exportar a troca em foco ou o resumo de todas em imagem (PNG, via html2canvas, MIT) ou PDF (impressão do navegador), sem ROA.
+
 ## CDI pelo Copom
 
 Nas premissas globais, o modo padrão do CDI segue as reuniões do Copom que mudaram a Selic meta desde 2018 (fonte: Banco Central), com CDI = Selic − 0,10 p.p. (ajustável). Dá para incluir reuniões futuras como projeção; a última taxa vale daí em diante.
