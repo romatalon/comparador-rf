@@ -29,6 +29,10 @@ A pasta `exemplos/` traz três planilhas fictícias com os cabeçalhos da plataf
 - **Precisa de**: nível que zera a diferença. Com o mesmo indexador, a taxa mínima do destino. Com indexadores diferentes, o CDI ou IPCA médio de equilíbrio.
 - **Filtros de risco**: só FGC e Tesouro, rating mínimo, prazo máximo além do vencimento atual, mesmo indexador e público qualificado.
 
+## CDI pelo Copom
+
+Nas premissas globais, o modo padrão do CDI segue as reuniões do Copom que mudaram a Selic meta desde 2018 (fonte: Banco Central), com CDI = Selic − 0,10 p.p. (ajustável). Dá para incluir reuniões futuras como projeção; a última taxa vale daí em diante.
+
 ## Simulador de COE
 
 Valor no vencimento = máx(aplicado × fator da remuneração base + ajuste da estrutura ; aplicado × capital garantido), no espírito do [Caderno de Fórmulas de COE da B3](https://www.b3.com.br/data/files/F9/E5/19/50/D84599100A29E189AC094EA8/CADERNO%20DE%20FORMULAS%20-%20COE.pdf).
@@ -37,6 +41,7 @@ Valor no vencimento = máx(aplicado × fator da remuneração base + ajuste da e
 - **Estruturas prontas**: alta com teto, alta com knock-out, bidirecional (como o [Bolsa Americana Bidirecional](https://portal-rs.xpi.com.br/arquivos/DIE_XP_BOLSA_AMERICANA_BIDIRECIONAL_20210729.pdf)), taxa fixa ou alta ilimitada, digital, taxa fixa + participação, IPCA+ protegido + participação e autocall.
 - **Cenários**: tabela de −50% a +80% do ativo com bruto, retorno, taxa ao ano, equivalente em % do CDI, IR e líquido, além do gráfico de retorno por cenário contra o CDI e contra a melhor troca.
 - **Saída antecipada**: defina o preço de recompra pelo valor bruto de venda da plataforma (com a posição atual opcional, para mostrar o deságio implícito), por deságio sobre a posição atual, ou por % do aplicado. O piso teórico (e o spread do emissor) só aparece quando não há posição atual informada. O simulador mostra o piso teórico (valor garantido no vencimento trazido a valor presente a CDI + spread do emissor), calcula a venda com IR regressivo e compara com a compra de cada título da base até o vencimento do COE. Para cada alternativa, mostra em que faixa de variação do ativo o COE ainda ganharia.
+- **Comparador completo**: o botão "Comparar no comparador completo" coloca o COE na carteira como um pré equivalente que chega exatamente ao pagamento do cenário escolhido, e usa a mesma tela dos outros títulos (filtros, ordenação, taxas de equilíbrio, títulos personalizados com fluxo).
 - **Taxa fixa ou alta**: só pede a taxa (no período ou ao ano) e se paga o maior dos dois ou a soma; capital protegido, sem teto.
 - **Premissas**: barreira observada no vencimento, ou "durante a vida" marcada no cenário; no autocall, a trajetória do ativo é suposta linear até a variação final. Proteção de capital só no vencimento; COE sem FGC.
 
