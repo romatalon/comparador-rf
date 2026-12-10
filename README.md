@@ -13,7 +13,9 @@ Ferramenta para comparar posições de renda fixa de uma carteira com as oportun
 5. **Tabelas**: clique no nome da coluna para ordenar (de novo inverte, uma terceira vez volta ao padrão) e use a linha logo abaixo para filtrar por vencimento, taxa, ganho, ROA, rating, risco ou isenção.
 6. **Simulador COE / título**: simula COEs e compara a saída antecipada com a troca por títulos da base, ou cadastra um título genérico como posição da carteira.
 
-A pasta `exemplos/` traz três planilhas fictícias com os cabeçalhos da plataforma para testar a importação. A carteira que vem embutida no HTML também é fictícia.
+A pasta `exemplos/` traz três planilhas fictícias com os cabeçalhos da plataforma para testar a importação (38 títulos: crédito privado com e sem cupom, isentos e tributados, emissão bancária e Tesouro). O HTML já abre com essa base e com três carteiras fictícias de exemplo (variada, isentos com e sem cupom, tributados e Tesouro); "Recriar carteiras de exemplo" no menu Cliente as recria.
+
+**Origens** é uma tela própria: liga, desliga ou apaga cada planilha salva. **Importação** só traz carteira e planilhas novas. A data-base começa sempre no dia de hoje.
 
 ## Método
 
