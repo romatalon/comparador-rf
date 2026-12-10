@@ -624,16 +624,29 @@ function segs(P,kind){
 }
 function idxFactor(P,kind,a,b,fn){
  if(!(+b>+a))return 1;
- let f=1,s=+a;
- for(const g of segs(P,kind)){
-  if(g.until<=s)continue;
-  const e=Math.min(+b,g.until);f*=Math.pow(fn(g.v),yearFrac(new Date(s),new Date(e),P));s=e;
+ let f=1,s=+a;const G=segs(P,kind);
+ let lo=0,hi=G.length-1;while(lo<hi){const m=(lo+hi)>>1;if(G[m].until<=s)lo=m+1;else hi=m}
+ for(let i=lo;i<G.length;i++){
+  const g=G[i];if(g.until<=s)continue;
+  const e=Math.min(+b,g.until);f*=Math.pow(fn(g.v),yearFrac(s,e,P));s=e;
   if(s>=+b)break;
  }
  return f;
 }
+/* Desempenho: o mesmo fator (taxa, de, até) se repete em milhares de simulações (o Manter é igual para todas as ofertas).
+   Guardado por objeto de premissas P (params() cria um novo a cada tela, então nunca fica desatualizado). */
+const GFC=new WeakMap();
 function growF(rate,P,a,b){
  if(!(+b>+a))return 1;
+ if(!rate)return NaN;
+ let m=GFC.get(P);if(!m){m=new Map();GFC.set(P,m)}
+ const rk=rate.type+rate.value;let ma=m.get(rk);if(!ma){ma=new Map();m.set(rk,ma)}
+ const A=+a,B=+b;let mb=ma.get(A);if(!mb){if(ma.size>5000)ma.clear();mb=new Map();ma.set(A,mb)}
+ let v=mb.get(B);
+ if(v===undefined){v=growF0(rate,P,a,b);if(mb.size>20000)mb.clear();mb.set(B,v)}
+ return v;
+}
+function growF0(rate,P,a,b){
  switch(rate.type){
   case'pre':return Math.pow(1+rate.value/100,yearFrac(a,b,P));
   case'cdi':return idxFactor(P,'cdi',a,b,v=>Math.pow(1+rate.value/100*(Math.pow(1+v/100,1/252)-1),252));
@@ -723,7 +736,13 @@ function parsePcts(v){
  return xs.length?xs:null;
 }
 // Datas e frações (do saldo de hoje) de cada amortização futura.
+const FSC=new Map();
 function flowSchedule(f,t0,mat){
+ const k=JSON.stringify(f)+'|'+(+t0)+'|'+(+mat);let S=FSC.get(k);
+ if(!S){if(FSC.size>20000)FSC.clear();S=flowSchedule0(f,t0,mat);FSC.set(k,S)}
+ return {...S,notes:S.notes.slice()};
+}
+function flowSchedule0(f,t0,mat){
  const J=seriesDates(f.juros>0?f.juros:0,f.primeiraJuros,t0,mat),A=seriesDates(f.amort>0?f.amort:0,f.primeiraAmort,t0,mat);
  const notes=[],fr=new Map(),pcts=parsePcts(f.pcts);
  if(pcts){
@@ -850,6 +869,8 @@ function fiiLeg({capital,t0,mat,rate,fii,P,rRe}){
  const notes=['FII: '+events.length+' dividendos ('+money(tot)+' líquidos), cota de '+money(capital)+' para '+money(Vend)+' na saída'+(adj!==1?', venda com ajuste de '+dec.format((adj-1)*100)+'%':'')+'; IR de '+dec.format(gIR*100)+'% sobre o ganho na venda'+(dIR?' e '+dec.format(dIR*100)+'% nos dividendos':', dividendos isentos')+'.'];
  return {value,events,notes,split,gross,fii:true,Vat,Vend,endNet,divTotal:tot};
 }
+// O fluxo do Manter é o mesmo para todas as ofertas da mesma posição: calculado uma vez por posição e premissas.
+const HLC=new WeakMap();
 function simulateAsset(a,P,D,withComp=true){
  const errors=assetProblems(a,P);
  if(!D.maturity||D.maturity<=P.base)errors.push('vencimento do destino inválido');
@@ -879,7 +900,7 @@ function simulateAsset(a,P,D,withComp=true){
  const holdEnd=holdNet(TP);
  let holdLeg=null,swapLeg=null;
  const aFlow=a.flow||autoFlow(a);
- if(hasFlow(aFlow)){holdLeg=flowLeg({capital:a.curve,cost,t0,mat:TP,rate:rateOrig,flow:aFlow,irAt:holdIR,P,rRe,accrFrom:(pd=>pd&&appOk&&pd<app?app:pd)(prevPayDate(aFlow,t0,TP))});notes.push('Manter com fluxo periódico ('+periodName(aFlow.juros)+'): '+holdLeg.events.length+' pagamentos até o vencimento, partindo do bruto na curva.',...holdLeg.notes)}
+ if(hasFlow(aFlow)){const hm=HLC.get(P)||(HLC.set(P,new WeakMap()),HLC.get(P));holdLeg=hm.get(a);if(!holdLeg){holdLeg=flowLeg({capital:a.curve,cost,t0,mat:TP,rate:rateOrig,flow:aFlow,irAt:holdIR,P,rRe,accrFrom:(pd=>pd&&appOk&&pd<app?app:pd)(prevPayDate(aFlow,t0,TP))});hm.set(a,holdLeg)}notes.push('Manter com fluxo periódico ('+periodName(aFlow.juros)+'): '+holdLeg.events.length+' pagamentos até o vencimento, partindo do bruto na curva.',...holdLeg.notes)}
  const hold=holdLeg?t=>holdLeg.value(t<t0?t0:t):t=>{t=t<t0?t0:t;return t<=TP?holdNet(t):reinvest(holdEnd,TP,t,rRe,P)};
  // Trocar
  const newIR=t=>D.exempt?0:irRate(days(t0,t));
@@ -899,12 +920,13 @@ function simulateAsset(a,P,D,withComp=true){
  if(T1<TP)notes.push('Comparação encerrada no primeiro vencimento ('+fd(T1)+'): o Manter vale o bruto na curva nessa data, como se resgatado, já com IR.');
  // Composição: quanto vem do título (juros e principal até o vencimento) e quanto do reinvestimento a % do CDI
  const split=(leg,M,endNet,v)=>{if(leg&&leg.split)return leg.split(T1);return M<T1?{base:endNet,reinv:v-endNet}:{base:v,reinv:0}};
- const hs=split(holdLeg,TP,holdEnd,holdAtEval),ss=split(swapLeg,T2,swapEnd,swapAtEval);
  const splitAt=(leg,M,endNet,fn)=>t=>{if(leg&&leg.split)return leg.split(t<t0?t0:t);const v=fn(t);return t<=M?{base:v,reinv:0}:{base:endNet,reinv:v-endNet}};
  const holdGross=t=>{t=t<t0?t0:t;if(holdLeg)return holdLeg.gross(t);return t<=TP?a.curve*growF(rateOrig,P,t0,t):holdEnd*growF(rRe,P,TP,t)};
  const swapGross=t=>{t=t<t0?t0:t;if(swapLeg)return swapLeg.gross(t);return t<=T2?reinvested*growF(D.rate,P,t0,t):swapEnd*growF(rRe,P,T2,t)};
  const R={
-  ok:true,asset:a,P,dest:D,t0,T1,T2,TP,cutFirst:T1<TP,evalDate,horizon:T1,hs,ss,
+  ok:true,asset:a,P,dest:D,t0,T1,T2,TP,cutFirst:T1<TP,evalDate,horizon:T1,
+  get hs(){const v=split(holdLeg,TP,holdEnd,holdAtEval);Object.defineProperty(this,'hs',{value:v,enumerable:true,writable:true});return v},
+  get ss(){const v=split(swapLeg,T2,swapEnd,swapAtEval);Object.defineProperty(this,'ss',{value:v,enumerable:true,writable:true});return v},
   sameEnd:+T1===+T2,shorter:T2<T1,theoretical:T2>T1,
   d1,d2,y1,rateOrig,rateNew:D.rate,rOrig,rNew,rRe,cost,appOk,
   exitProfit,exitIR,exitIOF,exitIRrate,reinvested,
@@ -954,7 +976,13 @@ model.params={...defaults,...model.params};if(model.sort==='gain')model.sort='bp
 for(const o of model.offers){if(!o.rateMin&&!o.rateMax&&o.rate)o.rateMin=o.rate;if(o.category===undefined)o.category=categoryOf(o)||'Cadastro manual'}
 let index=0,limit=10,ranked=[],pending=null,noticeTimer,focused=null;
 function message(t){$('notice').textContent=t;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').textContent='',4000)}
-function save(){if(typeof wiping!=='undefined'&&wiping)return;try{if(model.clientId&&typeof clientStoreLater==='function')clientStoreLater();localStorage.setItem(storageKey,JSON.stringify(model,function(k,v){return k==='offers'&&this!==model?undefined:v}))}catch{message('Armazenamento local indisponível. Dados mantidos nesta sessão.')}}
+/* Desempenho: gravar a base inteira (MBs) a cada tecla travava os filtros. Agora grava 250 ms depois da última mudança,
+   e na hora se a aba for fechada, escondida ou recarregada. */
+let saveTimer=null;
+function save(){if(typeof wiping!=='undefined'&&wiping)return;clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,250)}
+function flushSaves(){if(saveTimer)saveNow();if(typeof clientTimer!=='undefined'&&clientTimer){clearTimeout(clientTimer);clientTimer=null;try{clientStore()}catch(_){}}}
+addEventListener('pagehide',flushSaves);addEventListener('beforeunload',flushSaves);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSaves()});
+function saveNow(){clearTimeout(saveTimer);saveTimer=null;if(typeof wiping!=='undefined'&&wiping)return;try{if(model.clientId&&typeof clientStoreLater==='function')clientStoreLater();localStorage.setItem(storageKey,JSON.stringify(model,function(k,v){return k==='offers'&&this!==model?undefined:v}))}catch{message('Armazenamento local indisponível. Dados mantidos nesta sessão.')}}
 const here=()=>model.positions[index],selectionKey=()=>String(here().id),params=()=>({...model.params,holdBasis:'curve',considerIR:true,base:dateISO(model.params.base)});
 function currentPosition(){return {...here(),maturity:dateISO(here().maturity)}}
 function rateLabel(r){return r?.type==='selic'?'Selic '+(r.value<0?'−':'+')+' '+pct(Math.abs(r.value)):rateText(r)}
@@ -966,7 +994,22 @@ function fgcHit(gross,t0,t1){if(!gross||!(t1>t0))return null;const g=t=>gross(ne
 function fgcSwap(z){if(!z?.R?.ok||!fgcCovered(z.o))return null;if(z.fgc!==undefined)return z.fgc;return z.fgc=fgcHit(z.R.swapGross,+z.R.t0,+z.R.T2)}
 function fgcHold(a,R){if(!R?.ok||!fgcCovered(a))return null;return fgcHit(R.holdGross,+R.t0,+R.TP)}
 const fgcTxt=t=>t==null?'':'Over FGC '+(t<=Date.now()+DAY?'já hoje':'em '+fd(new Date(t)));
+/* Desempenho: cache das simulações. Filtros, ordenação, troca de aba e volta à tela não refazem as contas.
+   Chave = posição + premissas + título (conteúdo serializado); qualquer edição muda a chave, então nunca usa valor velho.
+   A impressão digital do título é refeita a cada novo objeto de premissas (cada tela), para pegar edições feitas no lugar. */
+const ZC={m:new Map(),ids:new Map(),pk:new WeakMap(),ak:new WeakMap(),oP:null,ok:new WeakMap()};
+function zId(s){let v=ZC.ids.get(s);if(v===undefined){v=ZC.ids.size;ZC.ids.set(s,v)}return v}
+function zKey(wm,x){let k=wm.get(x);if(k===undefined){k=zId(JSON.stringify(x));wm.set(x,k)}return k}
 function compute(a,o,P){
+ if(ZC.ids.size>50000||ZC.m.size>60000){ZC.ids.clear();ZC.m.clear();ZC.pk=new WeakMap();ZC.ak=new WeakMap();ZC.oP=null}
+ if(ZC.oP!==P){ZC.oP=P;ZC.ok=new WeakMap()}
+ const key=zKey(ZC.pk,P)+'|'+zKey(ZC.ak,a)+'|'+zKey(ZC.ok,o);
+ let z=ZC.m.get(key);
+ if(z&&z.o!==o)z={...z,o};
+ if(!z){z=compute0(a,o,P);ZC.m.set(key,z)}
+ return z;
+}
+function compute0(a,o,P){
  const want=model.params.band==='max'?'rateMax':'rateMin',other=want==='rateMax'?'rateMin':'rateMax';
  const rr=o[want]||o[other]||o.rate,rrNote=!o[want]&&o[other]?(want==='rateMax'?'Tax.Máx vazia: usada Tax.Mín':'Tax.Mín vazia: usada Tax.Máx'):'';
  const d={...o,maturity:dateISO(o.maturity),rate:modelRate(rr,P)};
@@ -976,7 +1019,9 @@ function compute(a,o,P){
 }
 const FGC=new Set(['cdb','rdb','lci','lca','lc','lh','lig']),GOV=new Set(['tesouro','ltn','lft','ntn','ntnb','ntnf']);
 function instrumentKind(o){const m=/^(cdb|rdb|lci|lca|lcd|lig|lc|lh|lf|cri|cra|debenture|deb|fidc|cdca|cpr|tesouro|ntn-?[bf]?|ltn|lft)\b/.exec(norm(o.instrument||'')+' ')||/^(cdb|rdb|lci|lca|lcd|lig|lc|lh|lf|cri|cra|debenture|deb|fidc|cdca|cpr|tesouro|ntn-?[bf]?|ltn|lft)\b/.exec(norm(o.label||''));return m?m[1].replace('-','').replace('debenture','deb'):''}
-function creditClass(o){const k=instrumentKind(o);return GOV.has(k)||/tesouro|titulos publicos/.test(norm(o.source))?'gov':FGC.has(k)?'fgc':'credit'}
+const CCC=new Map();
+function creditClass(o){const ck=(o.instrument||'')+'\u0001'+(o.label||'')+'\u0001'+(o.source||'');let c=CCC.get(ck);if(c===undefined){c=creditClass0(o);if(CCC.size>20000)CCC.clear();CCC.set(ck,c)}return c}
+function creditClass0(o){const k=instrumentKind(o);return GOV.has(k)||/tesouro|titulos publicos/.test(norm(o.source))?'gov':FGC.has(k)?'fgc':'credit'}
 function offerAllowed(a,o,P){
  if(o.fii)return !(Number.isFinite(P.maxExtra)&&a.maturity&&dateISO(o.maturity)>months(a.maturity,Math.round(P.maxExtra*12)))&&P.scope!=='fgc';
  const cc=creditClass(o);
@@ -1158,7 +1203,7 @@ function pendingModal(){
 }
 
 /* ---------- Análise por cliente ---------- */
-let clientTimer=null;function clientStoreLater(){clearTimeout(clientTimer);clientTimer=setTimeout(()=>{try{clientStore()}catch(_){}},400)}
+let clientTimer=null;function clientStoreLater(){clearTimeout(clientTimer);clientTimer=setTimeout(()=>{clientTimer=null;try{clientStore()}catch(_){}},400)}
 const CLIENTS_KEY='comparador.rf.clientes.v1';
 const CLIENT_FIELDS=['positions','selection','cleared','coes','coeIndex','tf','sPick'];
 function clientsLoad(){try{return JSON.parse(localStorage.getItem(CLIENTS_KEY))||null}catch{return null}}
@@ -1205,7 +1250,7 @@ let wiping=false;
 function clearAllCache(){
  const keys=Object.keys(localStorage).filter(k=>k.startsWith('comparador.'));
  askConfirm('Limpar todo o cache?','Apaga deste navegador todos os clientes, carteiras, COEs salvos, planilhas importadas, títulos cadastrados e premissas. Não dá para desfazer. O app recomeça com a carteira de exemplo.','Apagar tudo',()=>{
-  wiping=true;clearTimeout(clientTimer);try{keys.forEach(k=>localStorage.removeItem(k))}catch(_){}
+  wiping=true;clearTimeout(clientTimer);clearTimeout(saveTimer);saveTimer=null;try{keys.forEach(k=>localStorage.removeItem(k))}catch(_){}
   try{sessionStorage.clear()}catch(_){}location.reload()})}
 document.addEventListener('click',e=>{if(e.target.closest('[data-clearall]')){e.preventDefault();document.querySelectorAll('dialog[open]').forEach(d=>{if(d.id!=='modal')d.close()});clearAllCache()}});
 /* ---------- Importação em etapas ---------- */
@@ -1271,8 +1316,10 @@ function setupTable(id,cols,onChange){
  $(id+'Head').innerHTML='<tr>'+cols.map(c=>'<th'+(c.title?' title="'+esc(c.title)+'"':'')+'>'+(c.sort===false?esc(c.label):'<button type="button" class="th" data-sort="'+c.k+'" title="Ordenar">'+esc(c.label)+'<span data-ind="'+c.k+'"></span></button>')+(COLHELP[c.k]?'<button type="button" class="qh" data-qh="'+c.k+'" aria-label="O que é '+esc(c.label)+'">?</button>':'')+'</th>').join('')+'</tr><tr class="filters">'+cols.map(c=>'<th>'+filterInput(c,st.f[c.k])+'</th>').join('')+'</tr>';
  const head=$(id+'Head');
  head.onclick=e=>{const q=e.target.closest('[data-qh]');if(q){const h=COLHELP[q.dataset.qh];modal(esc(h[0]),'<p>'+esc(h[1])+'</p><details><summary>Todas as colunas</summary><dl class="dl">'+cols.filter(x=>COLHELP[x.k]).map(x=>'<dt>'+esc(COLHELP[x.k][0])+'</dt><dd>'+esc(COLHELP[x.k][1])+'</dd>').join('')+'</dl></details><div class="mactions"><button type="button" class="primary" data-mclose>Entendi</button></div>');return}const b=e.target.closest('[data-sort]');if(!b)return;const k=b.dataset.sort,c=cols.find(x=>x.k===k),d0=c.dflt||1;st.sort=st.sort?.k!==k?{k,dir:d0}:st.sort.dir===d0?{k,dir:-d0}:null;save();onChange()};
- const f=e=>{const el=e.target.closest('[data-f]');if(!el)return;st.f[el.dataset.f]=el.value;save();onChange()};
- head.oninput=f;head.onchange=f;
+ // Texto e números: espera 250 ms sem digitar antes de refiltrar (não trava a cada tecla). Listas e datas: na hora.
+ let ft=null;const run=el=>{clearTimeout(ft);ft=null;st.f[el.dataset.f]=el.value;save();onChange()};
+ head.oninput=e=>{const el=e.target.closest('[data-f]');if(!el)return;if(el.tagName==='SELECT'||el.type==='date'){run(el);return}clearTimeout(ft);ft=setTimeout(()=>run(el),250)};
+ head.onchange=e=>{const el=e.target.closest('[data-f]');if(!el)return;if(ft||st.f[el.dataset.f]!==el.value)run(el)};
  TF[id]={cols,st};
 }
 function applyTable(id,rows){
@@ -2057,7 +2104,7 @@ function coeRender(){
  let alts=[];
  if(sale>0)for(const o of model.offers){
   if(!sourceAllowed(o.source)||o.maturity<=model.params.base||!offerAllowed(fake,o,P))continue;
-  const z=compute(fake,o,P);if(!z.R.ok)continue;
+  const z={...compute(fake,o,P)};if(!z.R.ok)continue;
   z.cdiff=z.R.swapAtEval-hold.atT;z.cpv=z.cdiff/pvF;alts.push(z);
  }
  alts.sort((a,b)=>b.cpv-a.cpv);alts=alts.slice(0,10);
@@ -2557,12 +2604,7 @@ function mapData(){
   const R=x.best.R,y=mapYield(R.hold(R.TP),R.reinvested,R.t0,R.TP);
   if(!Number.isFinite(y)){miss.push(x);continue}
   pos.push({x,R,t:+R.TP,y,v:R.reinvested,to:x.st==='trocar'||x.chosen?{uid:x.best.o.uid,t:+R.T2,y:mapYield(R.swap(R.T2),R.reinvested,R.t0,R.T2)}:null})}
- const ok=it.filter(x=>x.st!=='falta').map(x=>x.a),offers=[];
- for(const o of model.offers){
-  if(!sourceAllowed(o.source)||o.maturity<=model.params.base)continue;
-  const a=ok.find(a=>(!a.code||a.code!==o.code)&&offerAllowed(a,o,P));if(!a)continue;
-  const z=compute(a,o,P);if(!z.R.ok)continue;const R=z.R,y=mapYield(R.swap(R.T2),R.reinvested,R.t0,R.T2);
-  if(Number.isFinite(y))offers.push({o,t:+R.T2,y,t0:+R.t0})}
+ // A nuvem de ofertas saiu da visão geral na v38; o cálculo dela (milhares de simulações descartadas) também saiu.
  return {pos,miss,offers:[],total:it.length};
 }
 function mapSVG(D){
