@@ -4,7 +4,7 @@ App novo, separado do Comparador RF: **o mesmo motor da v57**, com as telas reor
 
 - Abrir: `mesa/index.html` (offline, um arquivo só) ou pelo GitHub Pages em `/comparador-rf/mesa/`.
 - O `index.html` da raiz (Comparador RF) não muda.
-- Os dois usam o mesmo armazenamento do navegador quando abertos no mesmo endereço: carteira, clientes, planilhas e premissas aparecem nos dois.
+- Os dados ficam separados: a Mesa grava no navegador com chaves próprias (`mesarf.*`) e nunca lê nem altera as do Comparador RF (`comparador.*`). "Limpar todo o cache" de um não apaga o outro.
 
 ## O que muda (sem tirar nenhum gráfico, filtro ou análise)
 
