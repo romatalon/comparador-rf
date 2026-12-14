@@ -93,7 +93,7 @@ function fActive(){const P=model.params,f=MK.f,t=[];
  if(P.scope==='fgc')t.push('FGC ou Tesouro');if(P.scope==='fgcOnly')t.push('Só com FGC');if(P.scope==='sem')t.push('Sem FGC');if(P.minRating)t.push('Rating ≥ '+P.minRating);if(P.qualified===false)t.push('Não qualificado');
  if(Number.isFinite(P.maxExtra))t.push('Até '+String(P.maxExtra).replace('.',',')+' ano(s) além');if(P.sameIdx)t.push('Mesmo indexador');if($('winners')?.checked)t.push('Só ganhos positivos');
  if(f.cats.length)t.push('Origem: '+f.cats.join(', '));if(f.kinds.length)t.push('Tipo: '+f.kinds.join(', '));if(f.setores.length)t.push('Setor: '+f.setores.slice(0,3).join(', ')+(f.setores.length>3?'…':''));
- if(f.em.length)t.push((f.emMode==='excl'?'Sem ':'Só ')+f.em.length+' emissor(es)');if(f.cup&&f.cup.length)t.push('Juros: '+f.cup.join(', '));if(f.liq&&f.liq.length)t.push('Liquidez: '+f.liq.join(', '));if(f.quick&&f.quick.length)t.push(...f.quick.map(k=>QUICK.find(q=>q[0]===k)[1]));
+ if(f.em.length)t.push((f.emMode==='excl'?'Sem ':'Só ')+f.em.length+' emissor(es)');if(f.cup&&f.cup.length)t.push('Juros: '+f.cup.join(', '));if(f.liq&&f.liq.length)t.push('Liquidez: '+f.liq.join(', '));if(f.quick&&f.quick.length)t.push(...f.quick.map(k=>QUICK.find(q=>q[0]===k)[1]));if(f.grpF)t.push(f.grpF.lb+': '+f.grpF.k);
  if(f.yMin||f.yMax)t.push('Prazo '+(f.yMin?'de '+f.yMin+' ':'')+(f.yMax?'até '+f.yMax+' anos':'anos'));if(f.riskMax)t.push('Risco ≤ '+f.riskMax);
  if(f.ex!=='all')t.push(f.ex==='ex'?'Só isentos':'Só tributados');if(!f.noRt&&P.minRating)t.push('Sem "sem rating"');
  return t}
@@ -227,6 +227,19 @@ function inPage(host,fn){const _m=window.modal;window.modal=function(title,html)
 {const _mc=mkChartsHTML;mkChartsHTML=function(){let s=_mc.apply(this,arguments);const U=new Map(model.offers.map(o=>[esc(o.uid),o]));
  s=s.replace('<th class="r">Risco</th><th>FGC</th></tr></thead>','<th class="r">Risco</th><th>Juros</th><th class="r">Duration</th><th>Setor</th><th class="r" title="Líquido de IR ao ano, com cupons reaplicados na premissa">Líq. a.a.</th><th class="r" title="Ganho líquido sobre '+cdiLinePct()+'% do CDI no prazo do título, para o valor do pedido, com cupons reaplicados na premissa">Ganho × CDI</th><th class="r" title="'+esc(LIQ_TIP)+'">Liquidez</th><th class="r">ROA</th><th>FGC</th></tr></thead>');const X=new Map((MK.P?mkRows(MK.P):[]).map(x=>[esc(x.o.uid),x]));
  s=s.replace(/(<tr data-mkrow="([^"]*)"[^>]*>(?:(?!<\/tr>)[\s\S])*?)(<td>(?:Sim|—)<\/td><\/tr>)/g,(m,a,u,b)=>{const x=X.get(u),g=x?nvGain(x,MK.amt>0?MK.amt:100000,MK.P):NaN;const la=x?Math.pow(Math.max(nvNF(x,MK.P),1e-9),1/Math.max(x.yrs,.08))-1:NaN;return a+'<td>'+esc(x?x.cup||'—':'—')+'</td><td class="r">'+(x&&x.dur?x.dur.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—')+'</td><td>'+esc(x?mkShort(x.setor||'—',18):'—')+'</td><td class="r">'+pctF(la*100)+'</td><td class="r '+(g>=0?'mx-pos':'mx-neg')+'">'+(Number.isFinite(g)?signed(g):'—')+'</td><td class="r"'+(x?' title="'+esc(liqBucket(x))+'"':'')+'>'+(x?liqTxt(x):'—')+'</td><td class="r">'+roaF(U.get(u))+'</td>'+b});return s}}
+// Mercado: sem o gráfico de vértices do Tesouro (pedido do Rodrigo, 14/12)
+{const _mc2=mkChartsHTML;mkChartsHTML=function(){let s=_mc2.apply(this,arguments);const a=s.indexOf('<div class="mk-card"><div class="mk-hd"><h3>Vértices do Tesouro'),b=s.indexOf('<div class="mk-card"><div class="mk-hd"><h3>Lista');if(a>=0&&b>a)s=s.slice(0,a)+s.slice(b);
+ const g=MK.f.grpF;if(g)s=s.replace('<p class="mk-note" style="margin-top:0">','<p class="mk-note" style="margin-top:0"><span class="mx-grpf">Filtro da faixa: <b>'+esc(g.lb+' = '+g.k)+'</b> <button type="button" class="mx-link" data-grpfx>tirar</button></span> ');return s}}
+// Faixas: clicar numa barra filtra os títulos por aquele grupo (emissor, ano, prazo, rating, tipo, setor, origem)
+function grpKey(x,by){return by==='emissor'?x.em:by==='ano'?String(x.mat.getUTCFullYear()):by==='prazo'?mkPrazo(x.yrs):by==='rating'?(x.cat==='Público'?'Soberano':x.rating||'Sem rating'):by==='tipo'?x.tipo:by==='setor'?x.setor:x.cat}
+{const _mf=mkFilter;mkFilter=function(L,idx,skip){const R=_mf(L,idx,skip),g=MK.f.grpF;return g&&skip!=='grpF'?R.filter(x=>grpKey(x,g.by)===g.k):R}}
+{const _mg=mkGroups;mkGroups=function(R,idx,by){if(MK.f.grpF&&MK.P){R=mkFilter(mkRows(MK.P),idx,'grpF')}return _mg.call(this,R,idx,by)}}
+{const _bc=mkBindCharts;mkBindCharts=function(root){_bc.apply(this,arguments);const g=MK.f.grpF;
+ root.querySelectorAll('.mk-grp').forEach(el=>{const tt=el.querySelector('title')?.textContent||'',k=tt.slice(0,tt.indexOf(': '));if(!k)return;el.style.cursor='pointer';
+  {const r0=el.querySelector('rect'),svg=el.ownerSVGElement,vb=svg&&svg.viewBox.baseVal;if(r0&&vb&&!el.querySelector('.mx-hit')){const x=+r0.getAttribute('x'),w=+r0.getAttribute('width'),hit=document.createElementNS('http://www.w3.org/2000/svg','rect');hit.setAttribute('class','mx-hit');hit.setAttribute('x',x-8);hit.setAttribute('width',w+16);hit.setAttribute('y',0);hit.setAttribute('height',vb.height-40);hit.setAttribute('fill','transparent');el.insertBefore(hit,el.querySelector('title').nextSibling)}}
+  if(g&&g.by===MK.grp&&g.k===k)el.classList.add('on');
+  el.addEventListener('click',e=>{if(e.target.closest('.mk-pt'))return;const by=MK.grp,lb=(MK_GRP.find(q=>q[0]===by)||[,by])[1];MK.f.grpF=g&&g.by===by&&g.k===k?null:{by,k,lb};mkFacetsRefresh();mkRedraw();mxFsum();try{mxAfterFilter(true)}catch(_){}})});
+ root.querySelectorAll('[data-grpfx]').forEach(b=>b.onclick=()=>{MK.f.grpF=null;mkFacetsRefresh();mkRedraw();mxFsum()})}}
 // linha do tempo do título: valor da cota na curva (bruto), que acumula juros e cai a cada cupom ou amortização
 {const _tl=mkTimeline;mkTimeline=function(P){let h=_tl.apply(this,arguments);if(!h)return h;try{
  const L=mkRows(P),x=L.find(z=>z.o.uid===MK.sel);if(!x)return h;const amt=MK.amt>0?MK.amt:10000,{leg,ev}=mkFlow(x,P,amt);if(!leg||!leg.gross)return h;
@@ -326,9 +339,10 @@ nvExcess=function(x,P){const c=nvCdiNet(x,P),f=nvNF(x,P);return c>0&&f>0?Math.po
   (rv?'. Os cupons e amortizações entram reaplicados a '+esc(cdiPct(P))+' (premissa), com IR em cada pagamento: é o mesmo número da tabela e dos cartões. O gráfico "Acumulado" acima também reaplica os cupons: no modo "Líquido de IR" o fim das duas linhas dá exatamente estes valores; no modo "Bruto" mostra antes do IR.':'. Título sem cupom: o gráfico e o número usam a mesma conta (no modo Bruto o gráfico mostra antes do IR).')+'</div>';
  return h+msg}catch(e){console.error(e);return h}}}
 /* ---------- 6d. FILTROS RÁPIDOS (balões no topo da Nova alocação) ---------- */
-const QUICK=[['rt','Resgate trabalhado','LCI, LCA e LCD acima de 86% do CDI, vencendo a partir de 01/01/2030'],['ld','Liquidez diária','carência de até 1 dia (inclui Tesouro Selic)']];
+const QUICK=[['rt','Resgate trabalhado','LCI, LCA e LCD acima de 86% do CDI, vencendo a partir de 01/01/2030'],['ld','Liquidez diária','carência de até 1 dia (inclui Tesouro Selic)'],['ec','Apenas emissores comuns','tira BRB, Digimais e Caixa (CEF)']];
+const RARE=/\bBRB\b|BANCO DE BRAS[IÍ]LIA|DIGIMAIS|\bCEF\b|CAIXA ECON/i;
 function quickOk(k,x){if(k==='rt')return ['LCI','LCA','LCD'].includes(x.tipo)&&x.rr&&x.rr.type==='cdi'&&x.rr.value>86&&+x.mat>=Date.UTC(2030,0,1);
- if(k==='ld'){const d=liqDays(x);return d!=null&&d<=1}return true}
+ if(k==='ld'){const d=liqDays(x);return d!=null&&d<=1}if(k==='ec')return !RARE.test([x.em,x.o.label,x.o.emissor,x.o.code].filter(Boolean).join(' '));return true}
 {const _mf=mkFilter;mkFilter=function(L,idx,skip){const R=_mf(L,idx,skip),q=MK.f.quick||[];return skip!=='quick'&&q.length?R.filter(x=>q.every(k=>quickOk(k,x))):R}}
 function quickHTML(){const q=MK.f.quick||[],L=model.offers.length?mkRows(MK.P||params()):[],B=mkFilter(L,'all','quick');
  return '<div class="mx-quick"><span class="t">FILTROS RÁPIDOS</span>'+QUICK.map(([k,lb,tip])=>{const n=B.filter(x=>quickOk(k,x)).length;return '<button type="button" class="mx-qb" data-quick="'+k+'" aria-pressed="'+q.includes(k)+'" title="'+esc(tip)+'">'+esc(lb)+' <small>'+n+'</small></button>'}).join('')+'<span class="nt">Passe o mouse para ver a regra. Valem junto com os filtros da esquerda.</span></div>'}
@@ -559,14 +573,33 @@ function colsFor(table,id,where){if(!table)return;const ths=[...(table.tHead?.ro
  let css='';ths.forEach((th,i)=>{if(hid.has(colKey(th))&&i>0)css+='table[data-mxcols="'+id+'"] tr>:nth-child('+(i+1)+'){display:none}'});
  let s=$('mxColCss-'+id);if(!s){s=document.createElement('style');s.id='mxColCss-'+id;document.head.appendChild(s)}s.textContent=css;
  let bar=document.querySelector('.mx-colsbar[data-for="'+id+'"]');const wrap=table.closest('.tablewrap,.mk-tw,.cc-tw,div[style*="overflow"]')||table;if(!bar||!bar.isConnected||bar.nextElementSibling!==wrap){bar?.remove();bar=document.createElement('div');bar.className='mx-colsbar';bar.dataset.for=id;wrap.before(bar)}
- const open=bar.querySelector('details')?.open;
+ const sig=ths.map(th=>colKey(th)).join('|')+'#'+[...hid].join('|');if(bar.dataset.sig===sig&&bar.querySelector('details'))return;bar.dataset.sig=sig;const open=bar.querySelector('details')?.open;
  bar.innerHTML='<details class="mx-cols"'+(open?' open':'')+'><summary>Adicionar ou tirar colunas ▾</summary><div>'+ths.map((th,i)=>i?'<label><input type="checkbox" data-c="'+esc(colKey(th))+'"'+(hid.has(colKey(th))?'':' checked')+'> '+esc(colKey(th))+'</label>':'').join('')+'<small class="muted">Colunas escondidas continuam no motor e nas exportações.</small></div></details>';
  bar.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{const S=lsGet(KEY_COLS,{}),H=new Set(S[id]||COLDEF[id]||[]);if(c.checked)H.delete(c.dataset.c);else H.add(c.dataset.c);S[id]=[...H];lsSet(KEY_COLS,S);colsFor(table,id,where)})}
+// Lista do Mercado: ordenar (clique no cabeçalho) e filtrar (linha de filtros), igual às tabelas das trocas
+function cellVal(s){s=(s||'').replace(/\s+/g,' ').trim();if(!s||s==='—')return null;let m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);if(m)return Date.UTC(+m[3],+m[2]-1,+m[1]);
+ m=s.replace(/R\$|bps|%|a\.a\.|d\b/g,'').match(/[−+-]?\s?\d[\d.]*(,\d+)?/);if(m&&/^[−+\-\s\dR$.,%a-zA-Z]*$/.test(s)&&!/[A-Za-z]{3,}/.test(s.replace(/IPCA|CDI|Pré|em|dias?|já/g,'')))return Number(m[0].replace(/\s/g,'').replace('−','-').replace(/\./g,'').replace(',','.'));
+ m=s.match(/[−+-]?\d[\d.]*,\d+/);if(m&&/^(IPCA|CDI|Pré|\d)/.test(s))return Number(m[0].replace('−','-').replace(/\./g,'').replace(',','.'));return s.toLowerCase()}
+function tblEnh(table,key){if(!table||!table.tHead||table.dataset.enh)return;table.dataset.enh=1;const hr=table.tHead.rows[0],ths=[...hr.cells],body=table.tBodies[0];if(!body)return;
+ const S=(MX.tS=MX.tS||{})[key]||null,F=(MX.tF=MX.tF||{})[key]||{};const lab=th=>th.textContent.replace(/[▾▴?]/g,'').trim();
+ const rows=[...body.rows].filter(r=>r.cells.length===ths.length||r.dataset.mkrow);if(!rows.length)return;
+ const num=ths.map((th,i)=>rows.slice(0,8).some(r=>typeof cellVal(r.cells[i]?.textContent)==='number'));
+ if(!table.tHead.querySelector('.mx-frow')){const fr=document.createElement('tr');fr.className='mx-frow';ths.forEach((th,i)=>{const c=document.createElement('th');const inp=document.createElement('input');inp.placeholder=num[i]?'≥':'contém';inp.dataset.fl=lab(th);inp.value=F[lab(th)]||'';
+   inp.oninput=()=>{(MX.tF[key]=MX.tF[key]||{})[inp.dataset.fl]=inp.value;clearTimeout(MX.tfT);MX.tfT=setTimeout(()=>tblApply(table,key),200)};inp.onclick=e=>e.stopPropagation();c.appendChild(inp);fr.appendChild(c)});table.tHead.appendChild(fr)}
+ ths.forEach((th,i)=>{th.style.cursor='pointer';th.title=th.title||'Clique para ordenar';const L=lab(th);th.dataset.srt=(S&&S.l===L)?(S.d>0?'▴':'▾'):'';
+  th.onclick=()=>{const cur=MX.tS[key];MX.tS[key]={l:L,d:cur&&cur.l===L?-cur.d:(num[i]?-1:1)};ths.forEach(h=>h.dataset.srt=lab(h)===L?(MX.tS[key].d>0?'▴':'▾'):'');tblApply(table,key)}});
+ tblApply(table,key)}
+function tblApply(table,key){const ths=[...table.tHead.rows[0].cells],lab=th=>th.textContent.replace(/[▾▴?]/g,'').trim(),S=MX.tS[key],F=MX.tF[key]||{},body=table.tBodies[0];
+ const rows=[...body.rows];const idx=l=>ths.findIndex(th=>lab(th)===l);
+ const fs=Object.entries(F).filter(([l,v])=>v&&v.trim()).map(([l,v])=>[idx(l),v.trim()]).filter(([i])=>i>=0);
+ rows.forEach(r=>{let ok=true;for(const [i,v] of fs){const tx=r.cells[i]?.textContent||'',cv=cellVal(tx),n=Number(v.replace(/\./g,'').replace(',','.'));
+  if(typeof cv==='number'&&Number.isFinite(n)){if(!(cv>=n))ok=false}else if(!norm(tx).includes(norm(v)))ok=false;if(!ok)break}r.hidden=!ok});
+ if(S){const i=idx(S.l);if(i>=0){rows.sort((a,b)=>{const x=cellVal(a.cells[i]?.textContent),y=cellVal(b.cells[i]?.textContent);if(x==null)return 1;if(y==null)return -1;return typeof x==='number'&&typeof y==='number'?S.d*(x-y):S.d*String(x).localeCompare(String(y),'pt-BR')});rows.forEach(r=>body.appendChild(r))}}}
 function decorate(){try{
  document.querySelectorAll('#mxPage .mk-card,#mxPage .cc-card,#mxPage .mx-card,#mxPlotCard,#mxPage .mx-mapcard,#mxEq .mx-card .mx-card,#rtPrem,#areaBox:not(:empty),#mxExs .mx-card,#coePayoff:not(:empty)').forEach(el=>{if(el.querySelector('svg,canvas'))fsBtn(el)});
  const ov=$('overallRows')?.closest('table');if(ov)colsFor(ov,'over',ov.closest('section'));
  const rt=$('ranking')?.closest('table');if(rt){const rid=MX.page==='realoc'?'rankrl':'rank';document.querySelectorAll('.mx-colsbar[data-for="'+(rid==='rank'?'rankrl':'rank')+'"]').forEach(b=>b.remove());colsFor(rt,rid,rt.closest('section'))}
- document.querySelectorAll('#mxPage .cc-t').forEach(t=>colsFor(t,'cc',t.parentElement));document.querySelectorAll('#mxPage .mk-t').forEach(t=>{const c=t.closest('.mk-card,.mx-card');if(c)colsFor(t,t.dataset.mxid||'mk',c)})}catch(e){console.error(e)}}
+ document.querySelectorAll('#mxPage .cc-t').forEach(t=>colsFor(t,'cc',t.parentElement));document.querySelectorAll('#mxPage .mk-t').forEach((t,k)=>{const c=t.closest('.mk-card,.mx-card');if(!c)return;const hd=t.tHead?.textContent||'';const id=t.dataset.mxid||(/Ganho × CDI/.test(hd)?'mk':'mk'+k);colsFor(t,id,c);if(id==='mk')tblEnh(t,'mk')})}catch(e){console.error(e)}}
 new MutationObserver(()=>{clearTimeout(MX.decT);MX.decT=setTimeout(decorate,120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.fullscreenElement)document.exitFullscreen()});
 
