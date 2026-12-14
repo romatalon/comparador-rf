@@ -60,12 +60,13 @@ function moveRiskOnly(){['fExtra','fSame'].forEach(id=>{const l=rk.querySelector
 moveRiskOnly();
 const mkBox=document.createElement('div');mkBox.className='mk';mkBox.innerHTML='<div id="mkFilt"></div>';
 const scope=document.createElement('p');scope.className='scope';
-scope.textContent='Rating, público e "Só FGC e Tesouro" ficam ligados entre as trocas e o Mercado. A busca do topo filtra o Mercado e a Nova alocação; nas trocas ela só serve para achar a posição.';
+scope.textContent='Cada filtro aparece uma vez só e vale nos três usos (trocas, Mercado e Nova alocação). A busca do topo filtra o Mercado e a Nova alocação; nas trocas ela só serve para achar a posição.';
 $('mxFbody').append(rk,rk2,mkBox,scope);
 // winners vira filtro persistente (padrão: o mesmo de antes, desligado)
 {const w=$('winners');if(w){w.checked=!!lsGet(KEY_FILT,{}).winners;w.addEventListener('change',()=>{const s=lsGet(KEY_FILT,{});s.winners=w.checked;lsSet(KEY_FILT,s);mxAfterFilter(true)})}}
 // liga rating/público/escopo entre P (trocas) e MK.f (mercado)
-function syncPtoMK(){const P=model.params,f=MK.f;f.rtMin=P.minRating||'';f.pub=P.qualified===false?'geral':'all'}
+function syncPtoMK(){const P=model.params,f=MK.f;f.rtMin=P.minRating||'';f.pub=P.qualified===false?'geral':'all';f.fgc=P.scope==='fgcOnly'?'sim':P.scope==='sem'?'nao':'all'}
+{const s=$('fScope');if(s){s.innerHTML='<option value="all">Todos</option><option value="fgc">FGC ou Tesouro</option><option value="fgcOnly">Só com FGC</option><option value="sem">Sem FGC</option>';s.title='Único filtro de garantia: vale nas trocas, no Mercado e na Nova alocação.';const l=s.closest('label');if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.textContent='Garantia ';s.value=model.params.scope||'all'}}
 ['fScope','fRating','fExtra','fSame','fQual'].forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>{setTimeout(()=>{syncPtoMK();mxPanelMk();mxAfterFilter(true)},0)})});
 syncPtoMK();
 // Nova alocação: "Só FGC e Tesouro" e "não qualificado" do pedido escrevem nos mesmos filtros
@@ -89,12 +90,12 @@ function mxOkSet(){const P=mxP(),f=MK.f,k=(MK.reinv?1:0)+'|'+(+P.base)+'|'+model
 {const _oa=offerAllowed;offerAllowed=function(a,o,P){if(!_oa(a,o,P))return false;if(!o||!o.uid||o.fii||o.coe)return true;try{const S=mxOkSet();return !S.known.has(o.uid)||S.ok.has(o.uid)}catch(e){return true}}}
 // resumo do painel
 function fActive(){const P=model.params,f=MK.f,t=[];
- if(P.scope==='fgc')t.push('Só FGC e Tesouro');if(P.minRating)t.push('Rating ≥ '+P.minRating);if(P.qualified===false)t.push('Não qualificado');
+ if(P.scope==='fgc')t.push('FGC ou Tesouro');if(P.scope==='fgcOnly')t.push('Só com FGC');if(P.scope==='sem')t.push('Sem FGC');if(P.minRating)t.push('Rating ≥ '+P.minRating);if(P.qualified===false)t.push('Não qualificado');
  if(Number.isFinite(P.maxExtra))t.push('Até '+String(P.maxExtra).replace('.',',')+' ano(s) além');if(P.sameIdx)t.push('Mesmo indexador');if($('winners')?.checked)t.push('Só ganhos positivos');
  if(f.cats.length)t.push('Origem: '+f.cats.join(', '));if(f.kinds.length)t.push('Tipo: '+f.kinds.join(', '));if(f.setores.length)t.push('Setor: '+f.setores.slice(0,3).join(', ')+(f.setores.length>3?'…':''));
  if(f.em.length)t.push((f.emMode==='excl'?'Sem ':'Só ')+f.em.length+' emissor(es)');if(f.cup&&f.cup.length)t.push('Juros: '+f.cup.join(', '));if(f.liq&&f.liq.length)t.push('Liquidez: '+f.liq.join(', '));if(f.quick&&f.quick.length)t.push(...f.quick.map(k=>QUICK.find(q=>q[0]===k)[1]));
  if(f.yMin||f.yMax)t.push('Prazo '+(f.yMin?'de '+f.yMin+' ':'')+(f.yMax?'até '+f.yMax+' anos':'anos'));if(f.riskMax)t.push('Risco ≤ '+f.riskMax);
- if(f.ex!=='all')t.push(f.ex==='ex'?'Só isentos':'Só tributados');if(f.fgc!=='all')t.push(f.fgc==='sim'?'Com FGC':'Sem FGC');if(!f.noRt&&P.minRating)t.push('Sem "sem rating"');
+ if(f.ex!=='all')t.push(f.ex==='ex'?'Só isentos':'Só tributados');if(!f.noRt&&P.minRating)t.push('Sem "sem rating"');
  return t}
 function mxFsum(){const t=fActive(),q=MK.f.q;
  $('mxFsum').innerHTML='<div class="hd"><b>Filtros</b>'+(t.length?'<span class="n">'+t.length+'</span>':'')+'<span style="flex:1"></span>'+(t.length||q?'<button type="button" class="lk" id="mxFclr">Limpar</button>':'')+'<button type="button" id="mxFtg" title="Recolher a coluna de filtros" aria-label="Recolher filtros">◂</button></div>'+
@@ -130,7 +131,7 @@ function mxChips(){const P=params();let src='';
  ci.innerHTML='<i></i>Importação: '+(MX.mode==='novo'?'':'<b>'+(model.positions.length?model.positions.length+' posições':'sem carteira')+'</b> · ')+(on.length?'<b>'+no.toLocaleString('pt-BR')+' títulos</b> de '+on.length+' planilha'+(on.length>1?'s':''):'sem planilhas');
  $('mxChCli').hidden=MX.mode==='novo';$('mxChCli').innerHTML='Cliente: <b>'+esc(model.clientName||'nenhum')+'</b> ▾';
  top.querySelectorAll('[data-mxmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mxmode===MX.mode)))}
-$('mxChPrem').onclick=openPrem;$('mxChImp').onclick=()=>openWizard();$('mxChCli').onclick=()=>clientsModal();
+$('mxChPrem').onclick=()=>openPrem();$('mxChImp').onclick=()=>openWizard();$('mxChCli').onclick=()=>clientsModal();
 $('mxChScn').onclick=()=>{if(model.positions.length){setMode2('completo');mxGo('troca')}};
 top.querySelectorAll('[data-mxmode]').forEach(b=>b.onclick=()=>{setMode2(b.dataset.mxmode);mxGo(MX.mode==='completo'?MX.comp:MX.mode)});
 nav.querySelectorAll('[data-mxc]').forEach(b=>b.onclick=()=>mxGo(b.dataset.mxc));
@@ -254,18 +255,15 @@ function inPage(host,fn){const _m=window.modal;window.modal=function(title,html)
 /* ---------- 6. NOVA ALOCAÇÃO: uma tela ---------- */
 {const _ms=mkScatter;mkScatter=function(R,idx){let s=_ms.apply(this,arguments);if(idx==='all')s=s.replace(/<polyline[^>]*stroke="#f47230"[^>]*><title>Curva do Tesouro[^<]*<\/title><\/polyline>/,'');return s}}
 function nvS(){const S=lsGet(KEY_NV,null)||{amt:100000,yrs:'',pct:null};return S}
-function novoPage(){mkCSS();const S=nvS();MK.idx='all';MK.amt=S.amt;if(S.yrs!==''&&S.yrs!=null)MK.f.yMax=String(S.yrs).replace('.',',');
+function novoPage(){mkCSS();const S=nvS();MK.idx='all';MK.amt=S.amt;
  page.innerHTML='<section class="mx-ask"><span class="t">O QUE O CLIENTE QUER</span>'+
   '<label>Valor a aplicar<input type="text" inputmode="decimal" id="nvA" value="'+esc(money(S.amt).replace(/,00$/,''))+'"></label>'+
-  '<label>Prazo até (anos)<input type="number" min="0" step="0.5" id="nvY" placeholder="qualquer" value="'+esc(MK.f.yMax?String(MK.f.yMax).replace(',','.'):'')+'"></label>'+
-  '<label>Comparar contra (% do CDI)<input type="number" min="1" step="1" id="nvC" value="'+cdiLinePct()+'"></label>'+
-  '<label class="ck"><input type="checkbox" id="nvF"'+(model.params.scope==='fgc'?' checked':'')+'>Só FGC e Tesouro</label>'+
-  '<label class="ck"><input type="checkbox" id="nvG"'+(model.params.qualified===false?' checked':'')+'>Cliente não qualificado</label>'+
-  '<span class="nt">Tudo aqui mexe nos mesmos filtros do topo.</span></section><div id="nvQuick"></div><div id="nvBody"></div>';
+  '<label>Comparar com (% do CDI)<input type="number" min="1" step="1" id="nvC" value="'+cdiLinePct()+'"></label>'+
+  '<span class="nt">Prazo, garantia e público ficam no painel de filtros, à esquerda. O % do CDI é o mesmo das Premissas.</span></section><div id="nvQuick"></div><div id="nvBody"></div>';
  const ch=()=>{const S=nvS(),a=numberBR($('nvA').value);if(a>0){S.amt=a;MK.amt=a;$('nvA').value=money(a).replace(/,00$/,'')}
-  const y=$('nvY').value;S.yrs=y;MK.f.yMax=y?String(y).replace('.',','):'';const c=+$('nvC').value;if(c>0){model.params.cdiLinePct=c;model.params.cdiLine=true}
-  model.params.scope=$('nvF').checked?'fgc':'all';model.params.qualified=!$('nvG').checked;syncFilters();syncPtoMK();lsSet(KEY_NV,S);save();mxPanelMk();novoRender();mxFsum()};
- ['nvA','nvY','nvC','nvF','nvG'].forEach(id=>$(id).onchange=ch);
+  const c=+$('nvC').value;if(c>0){model.params.cdiLinePct=c;model.params.cdiLine=true}
+  syncFilters();syncPtoMK();lsSet(KEY_NV,S);save();mxPanelMk();novoRender();mxFsum()};
+ ['nvA','nvC'].forEach(id=>$(id).onchange=ch);
  novoRender()}
 function novoRender(){const box=$('nvBody');if(!box)return;const P=MK.P=params(),L=model.offers.length?mkRows(P):[];{const qb=$('nvQuick');if(qb){qb.innerHTML=L.length?quickHTML():'';quickBind(qb)}}
  if(!L.length){box.innerHTML='<div class="mx-empty"><p><b>Ainda não há planilhas do dia.</b> Importe Crédito Privado, Emissão Bancária e Títulos Públicos.</p><button type="button" class="mx-btn y" id="nvImp">Importar planilhas</button></div>';$('nvImp').onclick=()=>openWizard(2);return}
@@ -335,6 +333,27 @@ function quickOk(k,x){if(k==='rt')return ['LCI','LCA','LCD'].includes(x.tipo)&&x
 function quickHTML(){const q=MK.f.quick||[],L=model.offers.length?mkRows(MK.P||params()):[],B=mkFilter(L,'all','quick');
  return '<div class="mx-quick"><span class="t">FILTROS RÁPIDOS</span>'+QUICK.map(([k,lb,tip])=>{const n=B.filter(x=>quickOk(k,x)).length;return '<button type="button" class="mx-qb" data-quick="'+k+'" aria-pressed="'+q.includes(k)+'" title="'+esc(tip)+'">'+esc(lb)+' <small>'+n+'</small></button>'}).join('')+'<span class="nt">Passe o mouse para ver a regra. Valem junto com os filtros da esquerda.</span></div>'}
 function quickBind(root){root.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{const q=MK.f.quick=MK.f.quick||[],k=b.dataset.quick,i=q.indexOf(k);if(i<0)q.push(k);else q.splice(i,1);mxPanelMk();novoRender();mxFsum()})}
+/* ---------- 6e. CONSOLIDAÇÃO (2.4): cada controle num lugar só ---------- */
+// taxa dos títulos com cupom: deixa claro que só muda a TAXA mostrada; ganhos e trocas sempre usam a premissa
+{const _fa=mkFacetAHTML;mkFacetAHTML=function(L){let h=_fa.apply(this,arguments);
+ h=h.replace('<span class="mk-lb">Taxa</span>','<span class="mk-lb">Taxa mostrada</span>');
+ h=h.replace('<span class="mk-lb">Cupons</span>','<span class="mk-lb">Títulos com cupom</span>');
+ h=h.replace('>Como taxa da planilha</button>','>Taxa como na planilha</button>').replace(/>Reinvestidos a ([^<]*)<\/button>/,'>Taxa com cupons reaplicados a $1</button>');
+ h=h.replace(/(<div class="segs" role="group" aria-label="Reinvestimento dos cupons">[\s\S]*?<\/div>)/,'$1<span class="mk-note mx-reinvnote" style="margin:0">Só muda a taxa mostrada no gráfico, na lista e nas faixas. Ganho sobre o CDI, trocas e gráficos acumulados <b>sempre</b> reaplicam os cupons a '+esc(cdiPct(MK.P||params()))+' (Premissas).</span>');
+ return h}}
+// Premissas: % do CDI de comparação (único lugar fora da Nova alocação) e explicação do reinvestimento
+function premExtras(){const f=$('settings');if(!f||f.querySelector('#mxCdiPct'))return;const rs=f.querySelector('select[name="reinvType"]');const lab=rs&&rs.closest('label');if(!lab)return;
+ const hint=document.createElement('span');hint.className='hint';hint.textContent='Vale para todas as trocas, o ganho sobre o CDI (cartões e tabelas) e os gráficos acumulados. No Mercado, a taxa dos títulos com cupom só usa isso se você escolher "Taxa com cupons reaplicados" no painel de filtros.';lab.appendChild(hint);
+ const L2=document.createElement('label');L2.innerHTML='Comparar com (% do CDI)<input id="mxCdiPct" type="number" min="1" step="1"><span class="hint">A linha tracejada de todos os gráficos e o "Ganho sobre x% do CDI". É o mesmo campo do topo da Nova alocação.</span>';
+ const host=lab.nextElementSibling||lab;host.after(L2);const rl=$('reinvLbl');if(rl&&/^% do CDI$|^Taxa do reinvestimento$/.test(rl.textContent.trim()))rl.textContent='Reinvestir a (% do CDI)';const i=L2.querySelector('input');i.value=cdiLinePct();
+ i.onchange=()=>{const v=Number(i.value);if(v>0){model.params.cdiLinePct=v;model.params.cdiLine=true;save();setTimeout(()=>{try{MX.go(MX.page)}catch(e){}},0)}}}
+{const _op=openPrem;openPrem=function(){_op.apply(this,arguments);setTimeout(()=>{premExtras();const i=$('mxCdiPct');if(i)i.value=cdiLinePct()},0)}}
+// Troca: a data de comparação é escolhida em Premissas; aqui só aparece qual está valendo
+{const _er=evalRender;evalRender=function(a,focus,P){_er.apply(this,arguments);try{const box=document.querySelector('main .evalbox');if(!box)return;let ln=box.querySelector('.mx-evline');
+ if(!ln){ln=document.createElement('div');ln.className='mx-evline';box.prepend(ln)}
+ const m=['first','last'].includes(P.evalMode)?P.evalMode:'pos',lb={pos:'no vencimento do título atual',first:'no primeiro vencimento (o que vencer antes)',last:'no último vencimento (o que vencer depois)'}[m];
+ ln.innerHTML='<b>Comparando '+lb+'</b> <button type="button" class="mx-link" data-mxprem>mudar em Premissas</button><span class="mx-note" style="margin:0 0 0 8px">As tabelas mostram as duas datas: "Dif. no venc. atual" e "Dif. no venc. novo".</span>';
+ ln.querySelector('[data-mxprem]').onclick=()=>openPrem()}catch(e){console.error(e)}}}
 /* ---------- 7. REALOCAÇÃO: uma tela (carteira à esquerda, troca à direita) ---------- */
 let RLI=null;
 function rlPage(keep){if(!model.positions.length){page.innerHTML='<div class="mx-empty"><p><b>Esta análise ainda não tem carteira.</b> Cole a carteira da plataforma e importe as planilhas do dia.</p><button type="button" class="mx-btn y" id="rlImp">Importar carteira e planilhas</button></div>';$('rlImp').onclick=()=>openWizard(1);return}
