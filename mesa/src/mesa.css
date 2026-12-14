@@ -462,3 +462,27 @@ table th[data-srt]:not([data-srt=""])::after{content:' ' attr(data-srt)}
 .mk-grp.on .mx-hit{fill:rgba(240,194,67,.25)}
 .mx-grpf{background:#FFF4D6;border:1px solid #F0C243;border-radius:999px;padding:2px 10px;margin-right:6px}
 .mk-grp:hover .mx-hit{fill:rgba(240,194,67,.10)}
+
+/* tela inicial: importação + premissas */
+#mxOv.mx-entry .ovh{gap:14px}
+#mxOv .ovh .brand{display:flex;align-items:center;gap:8px;margin-right:12px}#mxOv .ovh .brand i{font-style:normal;font-weight:800;background:var(--mx-y);color:#1a1a1a;border-radius:8px;padding:3px 6px;font-size:12px}
+.mx-step{display:flex;align-items:center;gap:8px;color:#bdbdb4;font-size:13.5px}.mx-step i{width:22px;height:22px;border-radius:50%;border:1px solid #6b6b66;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px}
+.mx-step.on{color:#fff;font-weight:700}.mx-step.on i{background:var(--mx-y);color:#1a1a1a;border-color:var(--mx-y)}.mx-sdash{color:#6b6b66}
+.mx-ew{max-width:1440px;margin:0 auto;padding:24px 28px 60px;display:flex;flex-direction:column;gap:18px}
+.mx-ew h1{margin:0;font-size:26px;letter-spacing:-.02em}.mx-ew p{margin:6px 0 0}
+.mx-eg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.mx-ec{background:#fff;border:1px solid var(--mx-line);border-radius:14px;padding:18px;min-width:0}
+.mx-ec h2{margin:0 0 4px;font-size:17px}.mx-ec>p.muted{margin:0 0 12px}
+#mxOv .mx-ec #srcView{max-width:none!important;margin:0!important;padding:0!important}
+#mxEImp .dv{display:flex;flex-direction:column;gap:12px}
+#mxEForm #settings .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#mxERt #rtPrem{margin:0 0 14px}
+.mx-emodes{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap}
+.mx-emode{flex:1 1 300px;text-align:left;display:flex;gap:12px;border:1px solid var(--mx-line);background:#fff;border-radius:12px;padding:14px;font:inherit;cursor:pointer}
+.mx-emode i{width:18px;height:18px;border-radius:50%;border:2px solid #1a1a1a;flex-shrink:0;margin-top:2px;box-sizing:border-box}
+.mx-emode.on{border-color:#1a1a1a;box-shadow:0 0 0 1px #1a1a1a}.mx-emode.on i{border-width:6px}
+.mx-emode b{display:block;font-size:15px}.mx-emode small{color:var(--mx-sub)}
+.mx-ego{align-self:center;font:700 15px XPF,sans-serif;border:0;background:var(--mx-y);color:#1a1a1a;border-radius:999px;padding:12px 22px;cursor:pointer}
+#mxOv.mx-entry .ovh>*{flex-shrink:0;white-space:nowrap}
+#mxERt #rtPrem{position:relative}
+#mxEImp{padding:6px}#mxEImp #srcView>*:first-child{margin-top:0}
