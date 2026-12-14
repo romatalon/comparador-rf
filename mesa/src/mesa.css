@@ -441,3 +441,18 @@ body[data-mxpage=mercado] #mkCharts .mk-t td:nth-child(2),body[data-mxpage=merca
 .mx-qb[aria-pressed=true]{background:#F0C243;border-color:#F0C243;color:#111}
 .mx-qb[aria-pressed=true] small{color:#333}
 .mx-gainchk{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:#FFF8E1;font-size:13px;line-height:1.5}
+/* v2.4: cada controle num lugar só */
+#mkFilt label:has(select[data-mkf=rtMin]),#mkFilt label:has(select[data-mkf=fgc]),#mkFilt label:has(select[data-mkf=pub]){display:none!important}
+body.mx label.cdipct{display:none!important}
+body.mx main .evalbox .evalhead,body.mx main .evalbox .seg{display:none!important}
+.mx-evline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.mx-link{background:none;border:0;padding:0;color:#0a58ca;text-decoration:underline;cursor:pointer;font:inherit}
+.mx-reinvnote{display:block;max-width:100%}
+.rlctl{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;margin:4px 0 8px;font-size:12px}
+.rlctl label{display:flex;flex-direction:column;gap:2px;color:#666}
+.rlctl select,.rlctl input{font:inherit;padding:4px 6px;border:1px solid var(--mx-line,#ddd);border-radius:8px;background:#fff}
+.rlctl input{width:64px}
+.mx-curvebn{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#FFF8E1;border:1px solid #F0C243;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px}
+#mxSideCar .mx-curvebn{flex-direction:column;align-items:flex-start;gap:8px}
+dialog>.mx-dlgx{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid var(--mx-line,#ddd);background:#fff;font-size:22px;line-height:1;cursor:pointer;z-index:5;display:flex;align-items:center;justify-content:center;padding:0;color:#222}
+dialog>.mx-dlgx:hover{background:#F0C243;border-color:#F0C243}
