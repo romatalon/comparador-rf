@@ -1,69 +1,50 @@
-/* ======================= Mesa RF 1.0: o mesmo motor do Comparador RF (v57), reorganizado =======================
-   Um menu só (Cliente · Mercado · Base) nos três modos; o modo só escolhe por onde começa.
-   Premissas, importação, cliente e filtros sempre no topo. Um painel de filtros único (Mercado, trocas e Nova alocação).
-   Nada do motor foi refeito: as telas antigas são reaproveitadas e mostradas em páginas e abas. */
+/* ======================= Mesa RF 2.0: o mesmo motor do Comparador RF (v57), em 3 usos =======================
+   Nova alocação (1 tela) · Realocação (1 tela) · Completo (todas as análises, uma tela por assunto, sem abas).
+   Comum aos três: barra do topo com busca, premissas, importação, cliente e um painel de filtros único.
+   Premissas e importação abrem por cima da tela e fecham no mesmo lugar. */
 (function(){
 'use strict';
-const MX=window.MX={page:null,sub:{carteira:'resumo',troca:'resumo'},filtOpen:false,booted:false};
-const KEY_MODE='mesarf.mesa.modo.v1',KEY_COLS='mesarf.mesa.colunas.v1',KEY_FILT='mesarf.mesa.filtros.v1';
-const MODES=[['novo','Nova alocação'],['realoc','Realocação'],['completo','Completo']];
-const START={novo:['novo'],realoc:['trocas'],completo:['carteira','resumo']};
+const MX=window.MX={page:null,comp:'carteira',filtOpen:false,rl:null};
+const KEY_MODE='mesarf.mesa.modo.v1',KEY_COLS='mesarf.mesa.colunas.v1',KEY_FILT='mesarf.mesa.filtros.v1',KEY_NV='mesarf.mesa.novo.v1';
+const MODES=[['novo','Nova alocação','olhar o mercado para aplicar'],['realoc','Realocação','trocar títulos da carteira'],['completo','Completo','todas as análises']];
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
-MX.mode=lsGet(KEY_MODE,'realoc');if(!START[MX.mode])MX.mode='realoc';
+MX.mode=lsGet(KEY_MODE,'realoc');if(!MODES.some(m=>m[0]===MX.mode))MX.mode='realoc';
 const ico=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const IC={
  carteira:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
- trocas:'<path d="M7 7h13l-3-3"/><path d="M17 17H4l3 3"/>',
- proposta:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+ troca:'<path d="M7 7h13l-3-3"/><path d="M17 17H4l3 3"/>',
+ mapa:'<circle cx="7" cy="15" r="3"/><circle cx="16" cy="8" r="4"/><circle cx="18" cy="18" r="2"/><path d="M3 21h18"/>',
+ conc:'<path d="M12 3v9h9"/><path d="M21 12a9 9 0 1 1-9-9"/>',
  mercado:'<path d="M3 3v18h18"/><circle cx="8" cy="14" r="1.6"/><circle cx="12" cy="9" r="1.6"/><circle cx="16" cy="12" r="1.6"/><circle cx="19" cy="6" r="1.6"/>',
- novo:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
  simulador:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>',
- premissas:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
- importacao:'<path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
- clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/>',
- versoes:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ proposta:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'};
-const NAV=[['CLIENTE',[['carteira','Carteira'],['trocas','Trocas'],['proposta','Proposta']]],['MERCADO',[['mercado','Mercado do dia'],['novo','Nova alocação'],['simulador','Simulador']]],['BASE',[['premissas','Premissas'],['importacao','Importação e origens'],['clientes','Clientes'],['versoes','Versões']]]];
-const TITLE={carteira:['Cliente','Carteira'],trocas:['Cliente','Trocas'],proposta:['Cliente','Proposta'],mercado:['Mercado','Mercado do dia'],novo:['Mercado','Nova alocação'],simulador:['Mercado','Simulador'],premissas:['Base','Premissas'],importacao:['Base','Importação e origens']};
-const TABS={
- carteira:[['resumo','Resumo'],['mapa','Mapa'],['conc','Concentração'],['juros','Risco de juros'],['saida','Saída e preço'],['escada','Escada de vencimentos']],
- trocas:[['resumo','Resumo'],['tempo','No tempo'],['alt','Alternativas'],['cen','Cenários'],['val','Valores e IR'],['saida','Saída e preço']]};
-const MOTOR={
- carteira:'Premissas do topo · filtros do painel · melhor alternativa de cada posição pelo ganho a.a. (ou a escolhida na troca) · os mesmos números da troca e da proposta',
- trocas:'Premissas do topo · filtros do painel · IR por fluxo · reinvestimento pela premissa · mesmos números do Resumo e da proposta',
- proposta:'A mesma alternativa e os mesmos ganhos (no vencimento e a valor presente) do Resumo da carteira',
- mercado:'Mesmo painel de filtros das trocas · gross-up/gross-down pela tabela regressiva no prazo de cada título · taxas comparadas no mesmo indexador',
- novo:'Mesmo painel de filtros e mesmo motor do Mercado do dia · FGC projetado até o vencimento',
- simulador:'COE e títulos entram na carteira e nas trocas com as mesmas premissas',
- premissas:'Tudo o que está aqui entra nos números de todas as telas e dos três modos',
- importacao:'A carteira e as planilhas importadas aqui valem para todas as telas'};
+const COMP=[['carteira','Carteira'],['troca','Troca'],['mapa','Mapa'],['conc','Concentração e risco'],['mercado','Mercado do dia'],['simulador','Simulador'],['proposta','Proposta']];
+const COMPT={carteira:'Resumo da carteira',troca:'Troca',mapa:'Mapa da carteira',conc:'Concentração, risco de juros e saída',mercado:'Mercado do dia',simulador:'Simulador de COE e títulos',proposta:'Proposta para o cliente'};
 
 /* ---------- 0. desfaz a tela de escolha e os modos antigos ---------- */
 function undoOld(){document.body.classList.remove('smode','nmode');const s=$('simple');if(s)s.hidden=true;const n=$('novo');if(n)n.hidden=true;if($('modal')?.open&&$('modalBody')?.querySelector('.s-grid3,.s-choose'))$('modal').close()}
 undoOld();
-isNovo=function(){return MX.page==='novo'};NV_APPLIED=true;
-document.title='Mesa RF';
-document.body.classList.add('mx');
+isNovo=function(){return false};NV_APPLIED=true;
+document.title='Mesa RF';document.body.classList.add('mx');
 
-/* ---------- 1. casca ---------- */
-const nav=document.createElement('nav');nav.id='mxNav';nav.setAttribute('aria-label','Menu');
-nav.innerHTML='<div class="b"><i>RF</i><div><b>Mesa RF</b><small>motor do Comparador RF v57</small></div></div>'+
- NAV.map(([g,items])=>'<div class="g">'+g+'</div>'+items.map(([k,t])=>'<button type="button" data-mxgo="'+k+'">'+ico(IC[k])+'<span>'+t+'</span></button>').join('')).join('')+
- '<div class="sp"></div><div class="ft">O modo só muda por onde o app começa. As telas, os filtros e os números são os mesmos.</div>';
+/* ---------- 1. casca: topo comum + menu curto do Completo ---------- */
+const nav=document.createElement('nav');nav.id='mxNav';nav.setAttribute('aria-label','Análises do modo Completo');
+nav.innerHTML='<div class="g">COMPLETO</div>'+COMP.map(([k,t])=>'<button type="button" data-mxc="'+k+'">'+ico(IC[k]||IC.carteira)+'<span>'+t+'</span></button>').join('')+'<div class="sp"></div><div class="ft">Para quem analisa a fundo: cada item é uma tela inteira.</div>';
 document.body.prepend(nav);
 const top=document.createElement('div');top.id='mxTop';
-top.innerHTML='<div class="r1"><div class="srch">'+ico(IC.search)+'<input id="mxQ" type="search" placeholder="Buscar título ou código" autocomplete="off" aria-label="Buscar título ou código"><div class="dd" id="mxQdd" hidden></div></div>'+
- '<button type="button" class="mx-chip" id="mxChPrem" title="Abrir Premissas"></button><button type="button" class="mx-chip scn" id="mxChScn" hidden title="Cenário de juros ligado: abrir a troca em Cenários"></button>'+
- '<button type="button" class="mx-chip" id="mxChImp" title="Abrir Importação e origens"></button><button type="button" class="mx-chip" id="mxChCli" title="Trocar de cliente ou criar nova análise"></button>'+
- '<span class="sp"></span><div class="mx-mode" role="group" aria-label="Modo">'+MODES.map(([k,t])=>'<button type="button" data-mxmode="'+k+'">'+t+'</button>').join('')+'</div></div>'+
+top.innerHTML='<div class="r1"><div class="brand"><i>RF</i><b>Mesa RF</b></div>'+
+ '<div class="mx-mode" role="group" aria-label="Uso">'+MODES.map(([k,t,s])=>'<button type="button" data-mxmode="'+k+'" title="'+s+'"><b>'+t+'</b><small>'+s+'</small></button>').join('')+'</div>'+
+ '<div class="srch">'+ico(IC.search)+'<input id="mxQ" type="search" placeholder="Buscar título ou código" autocomplete="off" aria-label="Buscar título ou código"><div class="dd" id="mxQdd" hidden></div></div></div>'+
+ '<div class="r2"><button type="button" class="mx-chip" id="mxChPrem" title="Abrir as premissas"></button><button type="button" class="mx-chip scn" id="mxChScn" hidden title="Cenário de juros ligado"></button>'+
+ '<button type="button" class="mx-chip" id="mxChImp" title="Abrir importação e origens"></button><button type="button" class="mx-chip" id="mxChCli" title="Trocar de cliente ou criar nova análise"></button></div>'+
  '<div id="mxFilt"><div class="sum" id="mxFsum"></div><div class="body" id="mxFbody" hidden></div></div>';
 nav.after(top);
 const head=document.createElement('div');head.id='mxHead';top.after(head);
-const page=document.createElement('div');page.id='mxPage';page.hidden=true;
-const motor=document.createElement('div');motor.id='mxMotor';
-{const ref=$('overview');ref.before(page)}
-document.body.appendChild(motor);motor.style.cssText='max-width:1400px;margin:0 auto;padding:0 24px 40px;box-sizing:border-box';
+const page=document.createElement('div');page.id='mxPage';page.hidden=true;$('overview').before(page);
+const ov=document.createElement('div');ov.id='mxOv';ov.hidden=true;ov.innerHTML='<div class="ovh"><b>Importação e origens</b><span class="muted">vale para os três usos</span><span style="flex:1"></span><button type="button" id="mxOvX">Fechar e voltar ✕</button></div><div class="ovb" id="mxOvB"></div>';
+document.body.appendChild(ov);$('mxOvB').appendChild($('srcView'));
 
 /* ---------- 2. filtros: um painel só ---------- */
 // risco (trocas) — os mesmos campos da barra antiga, movidos para o painel (ids e eventos preservados)
@@ -94,7 +75,8 @@ function mxPanelMk(){const box=$('mkFilt');if(!box)return;const L=model.offers.l
  if(!MK.idx||!L.some(x=>x.ik===MK.idx)&&MK.idx!=='all')MK.idx=mkDefIdx(L);
  box.innerHTML=mkFilterHTML(L);mkBindFilters(box)}
 mkRender=function(){mxP();if($('mkBody')&&!$('mkCharts'))$('mkBody').innerHTML='<div class="mk"><div id="mkCharts"></div></div>';mxPanelMk();mkRedraw()};
-mkRedraw=function(){const ch=$('mkCharts');if(ch&&MK.P){const y=window.scrollY;ch.innerHTML=mkChartsHTML(MK.P);mkBindCharts(ch);window.scrollTo(0,y)}mxAfterFilter(false)};
+mkRedraw=function(){const ch=$('mkCharts');if(MX.page==='mercado'&&ch&&MK.P){const y=window.scrollY;ch.innerHTML=mkChartsHTML(MK.P);mkBindCharts(ch);window.scrollTo(0,y)}if(MX.page!=='mercado')mxAfterFilter(false)};
+{const _pk=mkPick;mkPick=function(u){if(MX.page==='novo'){MK.sel=u;novoRender();return}return _pk.apply(this,arguments)}}
 // os filtros de título valem nas trocas (menos a busca, que só acha posições)
 let OKC={k:null,ok:null,known:null};
 function mxOkSet(){const P=mxP(),f=MK.f,k=(MK.reinv?1:0)+'|'+(+P.base)+'|'+model.offers.length+'|'+JSON.stringify({...f,q:''})+'|'+model.params.scope;
@@ -121,157 +103,237 @@ function mxClearAll(){Object.assign(model.params,{scope:'all',minRating:'',maxEx
 let afT=null;
 function mxAfterFilter(now){mxFsum();clearTimeout(afT);afT=setTimeout(()=>{
  const pg=MX.page;try{
-  if(pg==='carteira'){if(MX.sub.carteira==='resumo')renderOverview();else if(MX.sub.carteira==='mapa')carteiraSub('mapa')}
-  else if(pg==='trocas'){limit=10;render();trocaTabRender()}
+  if(pg==='novo')novoRender();
+  else if(pg==='realoc')rlPage(true);
+  else if(pg==='carteira')renderOverview();
+  else if(pg==='troca'){limit=10;render()}
+  else if(pg==='mapa')mapaPage();
+  else if(pg==='conc')concPage();
   else if(pg==='proposta')propostaPage();
-  else if(pg==='novo'){try{nvCartRender()}catch(_){}}
  }catch(e){console.error(e)}},now?0:200)}
 
+
 /* ---------- 3. topo: premissas, cenário, importação, cliente ---------- */
-const EVL={pos:'venc. do título',first:'1º vencimento',last:'último vencimento'};
+const EVL={pos:'venc. do título atual',first:'1º vencimento',last:'último vencimento'};
 function mxChips(){const P=params();let src='';
  try{src=(focusIsOn(P)?'Focus '+String(FOCUS.data).slice(0,5):'projeção editada')}catch(_){src='projeção'}
- $('mxChPrem').innerHTML='<i></i>Premissas: <b>'+esc(src)+'</b> · reinv. '+esc(cdiPct(P))+' · '+esc(EVL[P.evalMode]||EVL.pos);
+ $('mxChPrem').innerHTML='<i></i>Premissas: <b>'+esc(src)+'</b> · reinv. '+esc(cdiPct(P))+' · compara no '+esc(EVL[P.evalMode]||EVL.pos);
  const sc=$('mxChScn');sc.hidden=!scnOn();if(scnOn())sc.innerHTML='<i></i>⚑ Cenário: '+esc(scnLabel());
  const all=allSources(),on=all.filter(sourceAllowed),no=model.offers.filter(o=>sourceAllowed(o.source)).length;
- const ci=$('mxChImp');ci.classList.toggle('warn',!model.positions.length||!on.length);
- ci.innerHTML='<i></i>Importação: <b>'+(model.positions.length?model.positions.length+' posições':'sem carteira')+'</b> · '+(on.length?on.length+' de '+all.length+' origens · '+no.toLocaleString('pt-BR')+' títulos':'sem planilhas');
- $('mxChCli').innerHTML='Cliente: <b>'+esc(model.clientName||'nenhum')+'</b> ▾';
+ const ci=$('mxChImp');ci.classList.toggle('warn',(MX.mode!=='novo'&&!model.positions.length)||!on.length);
+ ci.innerHTML='<i></i>Importação: '+(MX.mode==='novo'?'':'<b>'+(model.positions.length?model.positions.length+' posições':'sem carteira')+'</b> · ')+(on.length?'<b>'+no.toLocaleString('pt-BR')+' títulos</b> de '+on.length+' planilha'+(on.length>1?'s':''):'sem planilhas');
+ $('mxChCli').hidden=MX.mode==='novo';$('mxChCli').innerHTML='Cliente: <b>'+esc(model.clientName||'nenhum')+'</b> ▾';
  top.querySelectorAll('[data-mxmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mxmode===MX.mode)))}
-$('mxChPrem').onclick=()=>mxGo('premissas');$('mxChImp').onclick=()=>mxGo('importacao');$('mxChCli').onclick=()=>clientsModal();
-$('mxChScn').onclick=()=>{if(model.positions.length)mxGo('trocas','cen')};
-top.querySelectorAll('[data-mxmode]').forEach(b=>b.onclick=()=>{MX.mode=b.dataset.mxmode;lsSet(KEY_MODE,MX.mode);const [p,s]=START[MX.mode];mxGo(p,s);message('Modo '+MODES.find(m=>m[0]===MX.mode)[1]+': mesmo menu, mesmos números; só muda por onde começa.')});
-nav.querySelectorAll('[data-mxgo]').forEach(b=>b.onclick=()=>mxGo(b.dataset.mxgo));
+$('mxChPrem').onclick=openPrem;$('mxChImp').onclick=()=>openWizard();$('mxChCli').onclick=()=>clientsModal();
+$('mxChScn').onclick=()=>{if(model.positions.length){setMode2('completo');mxGo('troca')}};
+top.querySelectorAll('[data-mxmode]').forEach(b=>b.onclick=()=>{setMode2(b.dataset.mxmode);mxGo(MX.mode==='completo'?MX.comp:MX.mode)});
+nav.querySelectorAll('[data-mxc]').forEach(b=>b.onclick=()=>mxGo(b.dataset.mxc));
+function setMode2(m){MX.mode=m;lsSet(KEY_MODE,m);document.body.classList.toggle('mx-comp',m==='completo')}
+// premissas: janela por cima (a mesma de sempre) + data de comparação
+function openPrem(){document.querySelector('[data-open="config"]').onclick();setTimeout(()=>{try{rtPremRender()}catch(_){}},0)}
+{const f=$('settings'),box=document.createElement('div');box.className='mx-evbox';
+ box.innerHTML='<b>Data de comparação</b> <small class="muted">vale para todas as trocas, o resumo e a proposta</small><div class="mx-evalseg" role="radiogroup" aria-label="Data de comparação"><button type="button" role="radio" data-eval="pos"><b>No vencimento do título atual</b><small>padrão</small></button><button type="button" role="radio" data-eval="first"><b>No primeiro vencimento</b><small>o que vencer antes</small></button><button type="button" role="radio" data-eval="last"><b>No último vencimento</b><small>o que vencer depois</small></button></div>';
+ f.prepend(box);
+ const sync=()=>{const m=['first','last'].includes(model.params.evalMode)?model.params.evalMode:'pos';box.querySelectorAll('[data-eval]').forEach(x=>x.setAttribute('aria-checked',String(x.dataset.eval===m)))};
+ box.querySelectorAll('[data-eval]').forEach(b=>b.onclick=()=>{model.params.evalMode=b.dataset.eval;save();sync();try{resetView()}catch(_){}mxRefresh();message('Data de comparação alterada para todas as trocas.')});
+ $('config').addEventListener('close',()=>setTimeout(()=>{mxChips();mxRefresh()},0));
+ document.addEventListener('click',e=>{if(e.target.closest('[data-open="config"]'))setTimeout(sync,0)});sync()}
+// importação: por cima da tela atual
+const _src=showSources;
+showSources=function(){const st=VIEWS.map(v=>[v,$(v)?.hidden]),mh=document.querySelector('main')?.hidden;_src.apply(this,arguments);st.forEach(([v,h])=>{if($(v))$(v).hidden=h});const m=document.querySelector('main');if(m)m.hidden=mh;$('srcView').hidden=false;ov.hidden=false;document.body.classList.add('mx-ovopen')};
+function closeOv(){if(ov.hidden)return;ov.hidden=true;document.body.classList.remove('mx-ovopen');mxRefresh(true)}
+$('mxOvX').onclick=closeOv;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden&&!document.querySelector('dialog[open]'))closeOv()});
 
 /* ---------- 4. busca do topo ---------- */
 {const q=$('mxQ'),dd=$('mxQdd');let t=null;
  const run=()=>{const v=q.value.trim(),n=norm(v);MK.f.q=v;mxFsum();
-  if(MX.page==='mercado'||MX.page==='novo'){mxPanelMk();mkRedraw()}
+  if(MX.page==='novo')novoRender();else if(MX.page==='mercado'){mxPanelMk();mkRedraw()}else if(MX.page==='realoc')rlList();
   if(!n){dd.hidden=true;return}
-  const pos=model.positions.map((a,i)=>({a,i})).filter(({a})=>norm(a.name+' '+(a.code||'')).includes(n)).slice(0,6);
-  let mk=[];try{if(model.offers.length)mk=mkFilter(mkRows(mxP()),'all').slice(0,6)}catch(_){}
-  dd.innerHTML=(pos.length?'<small>NA CARTEIRA</small>'+pos.map(({a,i})=>'<button type="button" data-qpos="'+i+'">'+esc(a.name.split(' -')[0])+' <span class="muted">'+esc(a.code||'')+'</span></button>').join(''):'')+
-   (mk.length?'<small>NO MERCADO DO DIA</small>'+mk.map(x=>'<button type="button" data-qmk="'+esc(x.o.uid)+'">'+esc(mkShort(x.o.label,44))+' <span class="muted">'+esc(x.o.code||'')+'</span></button>').join(''):'')+
-   (!pos.length&&!mk.length?'<small>NADA ENCONTRADO</small>':'');
+  const pos=MX.mode==='novo'?[]:model.positions.map((a,i)=>({a,i})).filter(({a})=>norm(a.name+' '+(a.code||'')).includes(n)).slice(0,6);
+  let mk=[];try{if(model.offers.length)mk=mkFilter(mkRows(mxP()),'all').slice(0,8)}catch(_){}
+  const mkLab=MX.mode==='realoc'?(MX.rl!=null&&model.positions[MX.rl]?'NO MERCADO · clique para comparar com '+esc(short0(model.positions[MX.rl].name)):'NO MERCADO DO DIA'):'NO MERCADO DO DIA';
+  dd.innerHTML=(pos.length?'<small>NA CARTEIRA</small>'+pos.map(({a,i})=>'<button type="button" data-qpos="'+i+'">'+esc(short0(a.name))+' <span class="muted">'+esc(a.code||'')+'</span></button>').join(''):'')+
+   (mk.length?'<small>'+mkLab+'</small>'+mk.map(x=>'<button type="button" data-qmk="'+esc(x.o.uid)+'"><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i>'+esc(mkShort(x.o.label,44))+' <span class="muted">'+esc(x.o.code||'')+' · '+fd(x.mat)+'</span></button>').join(''):'')+
+   (!pos.length&&!mk.length?'<small>NADA ENCONTRADO COM OS FILTROS ATUAIS</small>':'');
   dd.hidden=false;
-  dd.querySelectorAll('[data-qpos]').forEach(b=>b.onclick=()=>{dd.hidden=true;q.value='';MK.f.q='';mxFsum();index=+b.dataset.qpos;mxGo('trocas','resumo')});
-  dd.querySelectorAll('[data-qmk]').forEach(b=>b.onclick=()=>{dd.hidden=true;const u=b.dataset.qmk;mxGo(MX.page==='novo'?'novo':'mercado');setTimeout(()=>mkPick(u),60)})};
+  const clearQ=()=>{dd.hidden=true;q.value='';MK.f.q='';mxFsum()};
+  dd.querySelectorAll('[data-qpos]').forEach(b=>b.onclick=()=>{clearQ();const i=+b.dataset.qpos;if(MX.mode==='completo'){index=i;focused=null;mxGo('troca')}else{MX.rl=i;mxGo('realoc')}});
+  dd.querySelectorAll('[data-qmk]').forEach(b=>b.onclick=()=>{const u=b.dataset.qmk;clearQ();
+   if(MX.mode==='realoc'&&MX.rl!=null&&model.positions[MX.rl]){const id=String(model.positions[MX.rl].id);model.sPick=model.sPick||{};model.sPick[id]=u;save();clientStoreLater();mxGo('realoc');message('Comparando a posição com o título escolhido.')}
+   else if(MX.mode==='completo'){mxGo('mercado');setTimeout(()=>mkPick(u),60)}else{MX.nvSel=u;MK.sel=u;mxGo('novo')}})};
  q.oninput=()=>{clearTimeout(t);t=setTimeout(run,220)};q.onfocus=()=>{if(q.value.trim())run()};
  q.onkeydown=e=>{if(e.key==='Escape'){dd.hidden=true;q.blur()}if(e.key==='ArrowDown'){const f=dd.querySelector('button');if(f){e.preventDefault();f.focus()}}};
  document.addEventListener('click',e=>{if(!e.target.closest('.srch'))dd.hidden=true})}
 
 /* ---------- 5. roteador ---------- */
-const VIEWS=['overview','simView','srcView','novo','mxPage'];
+const VIEWS=['overview','simView','novo','mxPage'];
 function showOnly(id){VIEWS.forEach(v=>{const e=$(v);if(e)e.hidden=v!==id});const m=document.querySelector('main');if(m)m.hidden=id!=='main';overviewVisible=id==='overview'}
-function closeConfig(){const c=$('config');if(c&&c.open&&c.closest('#mxPage')){MX.closingCfg=true;c.close();MX.closingCfg=false}}
-function mxGo(pg,sub){
- if($('modal')?.open&&!MX.keepModal)$('modal').close();
- if(pg==='clientes'){clientsModal();return}
- if(pg==='versoes'){$('logButton').click();return}
- if(pg!=='premissas')closeConfig();
- MX.page=pg;document.body.dataset.mxpage=pg;page.dataset.sub='';page.className='';
- if(!['trocas'].includes(pg))document.querySelector('main')?.removeAttribute('data-mxt');
- try{
- switch(pg){
-  case 'carteira':{MX.sub.carteira=sub||MX.sub.carteira||'resumo';if(!model.positions.length){showOnly('overview');_so();break}
-   if(MX.sub.carteira==='resumo'){showOnly('overview');renderOverview()}else{showOnly('mxPage');carteiraSub(MX.sub.carteira)}break}
-  case 'trocas':{if(!model.positions.length){MX.page='carteira';showOnly('overview');_so();break}
-   if(sub)MX.sub.troca=sub;showOnly('main');$('home').hidden=false;render();trocaTabRender();break}
-  case 'proposta':showOnly('mxPage');propostaPage();break;
+function mxGo(pg){
+ if($('modal')?.open)$('modal').close();
+ if(['carteira','troca','mapa','conc','mercado','simulador','proposta'].includes(pg)){if(MX.mode!=='completo')setMode2('completo');MX.comp=pg}
+ else if(pg==='novo'||pg==='realoc'){if(MX.mode!==pg)setMode2(pg)}
+ if(MX.autoF&&pg!=='mercado'){MX.autoF=false;mxFilt(false)}
+ MX.page=pg;document.body.dataset.mxpage=pg;page.className='';
+ try{switch(pg){
+  case 'novo':showOnly('mxPage');novoPage();break;
+  case 'realoc':showOnly('mxPage');rlPage();break;
+  case 'carteira':if(!model.positions.length){showOnly('overview');_so();break}showOnly('overview');renderOverview();break;
+  case 'troca':if(!model.positions.length){MX.page='carteira';showOnly('overview');_so();break}showOnly('main');$('home').hidden=false;render();trocaExtras();break;
+  case 'mapa':showOnly('mxPage');mapaPage();break;
+  case 'conc':showOnly('mxPage');concPage();break;
   case 'mercado':showOnly('mxPage');mercadoPage();break;
-  case 'novo':showOnly('novo');MX.page='novo';if(!MX.nvIdx){MX.nvIdx=1;MK.idx='all'}nvRender();break;
   case 'simulador':_ss();showOnly('simView');break;
-  case 'premissas':showOnly('mxPage');premissasPage();break;
-  case 'importacao':_src();showOnly('srcView');break;
+  case 'proposta':showOnly('mxPage');propostaPage();break;
  }}catch(e){console.error(e)}
  mxChrome();window.scrollTo(0,0)}
 MX.go=mxGo;
+function mxRefresh(soft){const pg=MX.page;try{
+ if(pg==='novo')novoRender();else if(pg==='realoc')rlPage(true);else if(pg==='carteira')renderOverview();else if(pg==='troca'){render();trocaExtras()}
+ else if(pg==='mapa')mapaPage();else if(pg==='conc')concPage();else if(pg==='mercado')mercadoPage();else if(pg==='proposta')propostaPage()}catch(e){console.error(e)}mxChips()}
 function mxChrome(){const pg=MX.page;
- nav.querySelectorAll('[data-mxgo]').forEach(b=>{if(b.dataset.mxgo===pg)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
- const [g,t]=TITLE[pg]||['',''];let extra='',tabs=TABS[pg],cur=pg==='carteira'?MX.sub.carteira:pg==='trocas'?MX.sub.troca:null;
- if(pg==='carteira'&&model.positions.length){let tot=0;try{tot=model.positions.reduce((s,a)=>s+(+a.curve||0),0)}catch(_){}extra='<small>'+esc(kMoney(tot))+' na curva · '+model.positions.length+' posições</small>'}
- if(pg==='trocas'&&model.positions.length){const n=model.positions.length,a=model.positions[index]||{};
-  extra='<small>'+esc((a.name||'').split(' -')[0])+(lastFocus?.o?' → '+esc(mkShort(lastFocus.o.label,40)):'')+'</small><span class="sp"></span><select id="mxPosSel" aria-label="Posição">'+model.positions.map((p,i)=>'<option value="'+i+'"'+(i===index?' selected':'')+'>'+(i+1)+'. '+esc(p.name.split(' -')[0])+'</option>').join('')+'</select>'+
-  '<button type="button" id="mxPrev"'+(index<=0?' disabled':'')+'>‹ anterior</button><span class="muted" style="font-size:13px">posição '+(index+1)+' de '+n+'</span><button type="button" id="mxNext"'+(index>=n-1?' disabled':'')+'>próxima ›</button>'}
- if(pg==='mercado'||pg==='novo'){tabs=[['mkc1','Gráficos'],['mkc3','Vértices do Tesouro'],['mkc4','Lista'],['mkTlBox','Fluxo do título']];cur=null}
- head.innerHTML=pg?'<div class="cr">'+esc(g)+' / '+esc(t)+(pg==='trocas'&&model.positions[index]?' / '+esc(model.positions[index].name.split(' -')[0]):'')+'</div><div class="tt"><h1>'+esc(pg==='novo'?'Nova alocação':t)+'</h1>'+extra+'</div>'+
-  (tabs?'<div class="mx-tabs" role="tablist">'+tabs.map(([k,l])=>'<button type="button" role="tab" data-mxtab="'+k+'" aria-selected="'+(k===cur)+'">'+l+'</button>').join('')+'</div>':''):'';
- head.querySelectorAll('[data-mxtab]').forEach(b=>b.onclick=()=>{const k=b.dataset.mxtab;
-  if(pg==='carteira')mxGo('carteira',k);else if(pg==='trocas'){MX.sub.troca=k;trocaTabRender();mxChrome()}
-  else{const el=k==='mkTlBox'?$('mkTlBox'):document.querySelectorAll('#mkCharts .mk-card')[{mkc1:0,mkc3:2,mkc4:3}[k]];if(el)el.scrollIntoView({behavior:'smooth',block:'start'});if(k==='mkTlBox'&&!MK.sel)message('Clique num ponto do gráfico ou numa linha da Lista para ver o fluxo do título.')}});
- if($('mxPosSel')){$('mxPosSel').onchange=e=>{index=+e.target.value;limit=10;focused=null;mxGo('trocas')};$('mxPrev').onclick=()=>{index=Math.max(0,index-1);focused=null;mxGo('trocas')};$('mxNext').onclick=()=>{index=Math.min(model.positions.length-1,index+1);focused=null;mxGo('trocas')}}
- motor.innerHTML=MOTOR[pg]?'<div class="mx-motor"><b>No motor:</b> '+esc(MOTOR[pg])+'</div>':'';
- mxChips();mxFsum();if(MX.filtOpen)mxPanelMk();
- requestAnimationFrame(decorate)}
-MX.chrome=mxChrome;
+ nav.querySelectorAll('[data-mxc]').forEach(b=>{if(b.dataset.mxc===pg)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ let h='';
+ if(MX.mode==='completo'){let extra='';
+  if(pg==='carteira'&&model.positions.length){let tot=0;try{tot=model.positions.reduce((s,a)=>s+(+a.curve||0),0)}catch(_){}extra='<small>'+esc(kMoney(tot))+' na curva · '+model.positions.length+' posições</small>'}
+  if(pg==='troca'&&model.positions.length){const n=model.positions.length;
+   extra='<span class="sp"></span><select id="mxPosSel" aria-label="Posição">'+model.positions.map((p,i)=>'<option value="'+i+'"'+(i===index?' selected':'')+'>'+(i+1)+'. '+esc(short0(p.name))+'</option>').join('')+'</select>'+
+   '<button type="button" id="mxPrev"'+(index<=0?' disabled':'')+'>‹ anterior</button><span class="muted" style="font-size:13px">'+(index+1)+' de '+n+'</span><button type="button" id="mxNext"'+(index>=n-1?' disabled':'')+'>próxima ›</button>'}
+  h='<div class="tt"><h1>'+esc(COMPT[pg]||'')+'</h1>'+extra+'</div>'}
+ head.innerHTML=h;head.hidden=!h;
+ if($('mxPosSel')){$('mxPosSel').onchange=e=>{index=+e.target.value;limit=10;focused=null;mxGo('troca')};$('mxPrev').onclick=()=>{index=Math.max(0,index-1);focused=null;mxGo('troca')};$('mxNext').onclick=()=>{index=Math.min(model.positions.length-1,index+1);focused=null;mxGo('troca')}}
+ document.body.classList.toggle('mx-comp',MX.mode==='completo');
+ mxChips();mxFsum();if(MX.filtOpen)mxPanelMk();requestAnimationFrame(decorate)}
 
 // as funções antigas de navegação passam pelo roteador
-const _so=showOverview,_ss=showSim,_src=showSources,_op=openPosition;
-showOverview=function(){if(MX.inGo)return _so.apply(this,arguments);MX.inGo=true;try{mxGo('carteira','resumo')}finally{MX.inGo=false}};
-showSim=function(){_ss.apply(this,arguments);MX.page='simulador';document.body.dataset.mxpage='simulador';showOnly('simView');mxChrome()};
-showSources=function(){_src.apply(this,arguments);MX.page='importacao';document.body.dataset.mxpage='importacao';closeConfig();showOnly('srcView');mxChrome()};
-openPosition=function(i,uid){_op.apply(this,arguments);MX.page='trocas';document.body.dataset.mxpage='trocas';page.hidden=true;$('novo').hidden=true;closeConfig();trocaTabRender();mxChrome()};
-fullMap=function(){mxGo('carteira','mapa')};
-fullConc=function(){mxGo('carteira','conc')};
-fullMkt=function(){mxGo('mercado')};
-{const _ex=exitSim;exitSim=function(i){if(i!=null&&i!=='')EXS.i=+i;if(MX.inPage)return _ex.apply(this,arguments);if(MX.page==='trocas'){MX.sub.troca='saida';trocaTabRender();mxChrome()}else mxGo('carteira','saida')};MX._ex=_ex}
-// modal() desenhando numa página em vez da janela
-function inPage(host,fn){const _m=window.modal;MX.inPage=true;window.modal=function(title,html){host.innerHTML='<h2 class="mx-h2" style="display:none">'+title+'</h2>'+html;return host};try{fn()}finally{window.modal=_m;MX.inPage=false}}
-// cliente trocado / importação: atualiza a tela atual
-{const _co=clientOpen;clientOpen=function(){const r=_co.apply(this,arguments);undoOld();setTimeout(()=>mxGo(MX.page||'carteira'),0);return r}}
+const _so=showOverview,_ss=showSim,_op=openPosition;
+showOverview=function(){closeOv();if(MX.inGo)return _so.apply(this,arguments);MX.inGo=true;try{mxGo(MX.mode==='completo'?'carteira':MX.mode)}finally{MX.inGo=false}};
+showSim=function(){_ss.apply(this,arguments);if(MX.mode!=='completo')setMode2('completo');MX.page=MX.comp='simulador';document.body.dataset.mxpage='simulador';showOnly('simView');mxChrome()};
+openPosition=function(i,uid){if(MX.mode!=='completo'){MX.rl=i;if(uid){const id=String(model.positions[i].id);model.sPick=model.sPick||{};model.sPick[id]=uid;save()}mxGo('realoc');return}
+ _op.apply(this,arguments);MX.page=MX.comp='troca';document.body.dataset.mxpage='troca';page.hidden=true;trocaExtras();mxChrome()};
+fullMap=function(){mxGo('mapa')};fullConc=function(){mxGo('conc')};fullMkt=function(){mxGo(MX.mode==='novo'?'novo':'mercado')};
+{const _ex=exitSim;exitSim=function(i){if(i!=null&&i!=='')EXS.i=+i;return _ex.apply(this,arguments)}}
+{const _co=clientOpen;clientOpen=function(){const r=_co.apply(this,arguments);undoOld();MX.rl=null;setTimeout(()=>mxGo(MX.page||MX.mode),0);return r}}
 {const _sv=saveNow;saveNow=function(){const r=_sv.apply(this,arguments);try{mxChips()}catch(_){}return r}}
-// setMode antigo (botões de modo dentro de telas antigas) vira o modo novo
-setMode=function(m){const k=m==='novo'?'novo':m==='simple'?'realoc':'completo';MX.mode=k;lsSet(KEY_MODE,k);undoOld();const [p,s]=START[k];mxGo(p,s)};
+setMode=function(m){const k=m==='novo'?'novo':m==='simple'?'realoc':'completo';setMode2(k);undoOld();mxGo(k==='completo'?MX.comp:k)};
 chooseScreen=function(){};
+function inPage(host,fn){const _m=window.modal;window.modal=function(title,html){host.innerHTML='<h2 class="mx-h2" style="display:none">'+title+'</h2>'+html;return host};try{fn()}finally{window.modal=_m}}
 
-/* ---------- 6. Carteira: Resumo · Mapa · Concentração · Risco de juros · Saída e preço · Escada ---------- */
-function concTag(root){root.querySelectorAll('.cc-card').forEach(c=>{const h=(c.querySelector('h3')?.textContent||'').toLowerCase();c.dataset.mxsub=/escada/.test(h)?'escada':/taxas mudarem|duration|convexidade/.test(h)?'juros':'conc'});
- root.querySelectorAll('.cc-sec,.cc-kpis,.cc-lead,.cc-top,.cc-miss').forEach(e=>{if(!e.dataset.mxsub)e.dataset.mxsub='conc'});
- // posições e resumo técnico: concentração e risco de juros
- [...root.querySelectorAll('.cc-sec')].forEach(s=>{if(/Posições/.test(s.textContent)){let n=s;s.dataset.mxsub='juros';while((n=n.nextElementSibling)&&!n.classList.contains('cc-sec')&&!n.classList.contains('cc-card')){n.dataset.mxsub='juros'}}})}
-function carteiraSub(k){page.dataset.sub=k;
- if(k==='mapa'){mapCSS();let sel=MX.mapSel??(assetProblems(currentPosition(),params()).length?'all':String(index));
-  page.innerHTML='<div class="mx-card mx-mapcard"><div class="mx-acts" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">Mapa da carteira</h3><span id="mxMapPick"></span></div><div id="mxMapBody"></div></div>';
-  const draw=()=>{$('mxMapPick').innerHTML=mapPicker(sel);$('mxMapBody').innerHTML=sel==='all'?mapSVG(mapData()):posMapSVG(+sel);
-   $('mxMapPick').querySelector('#mapSel').onchange=e=>{sel=MX.mapSel=e.target.value;draw()};
-   page.querySelectorAll('[data-pos],[data-mapalt]').forEach(g=>{const go=()=>{if(g.dataset.mapalt)openPosition(+sel,g.dataset.mapalt);else openPosition(+g.dataset.pos,g.dataset.uid||undefined)};g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
-   try{page.querySelectorAll('[data-mapy]').forEach(()=>{})}catch(_){}requestAnimationFrame(decorate)};
-  draw();return}
- if(k==='saida'){page.innerHTML='<div class="mx-card"><div id="mxExs"></div></div>';inPage($('mxExs'),()=>MX._ex(EXS.i??index));return}
- concCSS();page.innerHTML='<div class="mx-card" id="concBody"></div>';const el=$('concBody');el.innerHTML=concHTML();concBind(el);concTag(el);
- if(k==='juros'&&!el.querySelector('[data-mxsub=juros]'))el.insertAdjacentHTML('afterbegin','<p class="mx-note">Sem dados de duration para esta carteira.</p>')}
-
-/* ---------- 7. Troca: Resumo · No tempo · Alternativas · Cenários · Valores e IR · Saída e preço ---------- */
-const mainEl=document.querySelector('main');
-{const sec=mainEl.querySelector(':scope>div>section'),alt=mainEl.querySelector(':scope>div>section+section'),foot=mainEl.querySelector('footer');
- const tag=(el,t)=>{if(el)el.setAttribute('data-mxt-of',t)};
- tag($('issue'),'resumo');tag($('scnBox'),'cen');tag($('kpis'),'resumo');tag($('split'),'tempo');
- tag($('evChips')?.closest('.line'),'tempo');tag(sec.querySelector('.evalbox'),'tempo');tag($('evalModeSel')?.closest('.line'),'tempo');
- tag($('plot'),'tempo');tag($('legend'),'tempo');tag($('chartNotes'),'tempo');tag($('areaBox'),'tempo');
- tag($('valuesButton')?.closest('.line'),'tempo val');tag($('audit')?.closest('details'),'val');tag(alt,'alt');tag(foot,'val');
- const ex=document.createElement('div');ex.id='mxExitBoxes';ex.setAttribute('data-mxt-of','resumo');$('kpis').after(ex);
- const pk=document.createElement('div');pk.id='mxPick';pk.setAttribute('data-mxt-of','resumo');ex.after(pk);
- const eq=document.createElement('div');eq.id='mxEq';eq.setAttribute('data-mxt-of','cen');$('scnBox').after(eq);
- const xs=document.createElement('div');xs.id='mxTrExs';xs.setAttribute('data-mxt-of','saida');sec.appendChild(xs);
- const ad=$('audit')?.closest('details');if(ad)ad.open=true;
- // gráfico da troca num cartão com Tela cheia
- const card=document.createElement('div');card.className='mx-card';card.id='mxPlotCard';card.setAttribute('data-mxt-of','tempo');
- $('evChips').closest('.line').before(card);[$('evChips').closest('.line'),$('plot'),$('legend'),$('chartNotes')].forEach(e=>e&&card.appendChild(e));
- ['evChips','plot','legend','chartNotes'].forEach(id=>{const e=$(id);if(e&&e!==card)e.removeAttribute('data-mxt-of')});card.querySelector('.line')?.removeAttribute('data-mxt-of');}
-function trocaTabRender(){const t=MX.sub.troca||'resumo';mainEl.dataset.mxt=t;if(MX.page!=='trocas'||!model.positions.length)return;
- const a=currentPosition(),z=lastFocus;
- // resumo: quanto custa sair + riscos e prazos (antes só na Realocação) e a alternativa usada no Resumo/proposta
- if(t==='resumo'){let h='';try{if(z&&z.R&&z.R.ok)h=sCompareBoxes(a,z)}catch(e){console.error(e)}$('mxExitBoxes').innerHTML=h;pickRender(a,z)}
- if(t==='cen')eqRender();
- if(t==='saida'){const el=$('mxTrExs');el.innerHTML='<div class="mx-card"><div id="mxExs2"></div></div>';inPage($('mxExs2'),()=>MX._ex(index))}
+/* ---------- 6. NOVA ALOCAÇÃO: uma tela ---------- */
+{const _ms=mkScatter;mkScatter=function(R,idx){let s=_ms.apply(this,arguments);if(idx==='all')s=s.replace(/<polyline[^>]*stroke="#f47230"[^>]*><title>Curva do Tesouro[^<]*<\/title><\/polyline>/,'');return s}}
+function nvS(){const S=lsGet(KEY_NV,null)||{amt:100000,yrs:'',pct:null};return S}
+function novoPage(){mkCSS();const S=nvS();MK.idx='all';MK.amt=S.amt;if(S.yrs!==''&&S.yrs!=null)MK.f.yMax=String(S.yrs).replace('.',',');
+ page.innerHTML='<section class="mx-ask"><span class="t">O QUE O CLIENTE QUER</span>'+
+  '<label>Valor a aplicar<input type="text" inputmode="decimal" id="nvA" value="'+esc(money(S.amt).replace(/,00$/,''))+'"></label>'+
+  '<label>Prazo até (anos)<input type="number" min="0" step="0.5" id="nvY" placeholder="qualquer" value="'+esc(MK.f.yMax?String(MK.f.yMax).replace(',','.'):'')+'"></label>'+
+  '<label>Comparar contra (% do CDI)<input type="number" min="1" step="1" id="nvC" value="'+cdiLinePct()+'"></label>'+
+  '<label class="ck"><input type="checkbox" id="nvF"'+(model.params.scope==='fgc'?' checked':'')+'>Só FGC e Tesouro</label>'+
+  '<label class="ck"><input type="checkbox" id="nvG"'+(model.params.qualified===false?' checked':'')+'>Cliente não qualificado</label>'+
+  '<span class="nt">Tudo aqui mexe nos mesmos filtros do topo.</span></section><div id="nvBody"></div>';
+ const ch=()=>{const S=nvS(),a=numberBR($('nvA').value);if(a>0){S.amt=a;MK.amt=a;$('nvA').value=money(a).replace(/,00$/,'')}
+  const y=$('nvY').value;S.yrs=y;MK.f.yMax=y?String(y).replace('.',','):'';const c=+$('nvC').value;if(c>0){model.params.cdiLinePct=c;model.params.cdiLine=true}
+  model.params.scope=$('nvF').checked?'fgc':'all';model.params.qualified=!$('nvG').checked;syncFilters();syncPtoMK();lsSet(KEY_NV,S);save();mxPanelMk();novoRender();mxFsum()};
+ ['nvA','nvY','nvC','nvF','nvG'].forEach(id=>$(id).onchange=ch);
+ novoRender()}
+function novoRender(){const box=$('nvBody');if(!box)return;const P=MK.P=params(),L=model.offers.length?mkRows(P):[];
+ if(!L.length){box.innerHTML='<div class="mx-empty"><p><b>Ainda não há planilhas do dia.</b> Importe Crédito Privado, Emissão Bancária e Títulos Públicos.</p><button type="button" class="mx-btn y" id="nvImp">Importar planilhas</button></div>';$('nvImp').onclick=()=>openWizard(2);return}
+ MK.idx='all';const R=mkFilter(L,'all'),S=nvS(),amt=S.amt||100000,pct=cdiLinePct();
+ const C=R.map(x=>({x,e:nvExcess(x,P),g:nvGain(x,amt,P),la:Math.pow(Math.max(x.nF,1e-9),1/Math.max(x.yrs,.08))-1})).filter(c=>Number.isFinite(c.e)).sort((a,b)=>b.e-a.e);
+ if(MK.sel&&!R.some(x=>x.o.uid===MK.sel))MK.sel=null;if(!MK.sel&&C.length)MK.sel=C[0].x.o.uid;
+ const sel=C.find(c=>c.x.o.uid===MK.sel),win=C.filter(c=>c.e>0).length,top=C.slice(0,12);
+ const row=c=>{const x=c.x;return '<tr data-nvp="'+esc(x.o.uid)+'" class="'+(x.o.uid===MK.sel?'on':'')+'"><td><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i><b>'+esc(mkShort(x.o.label,40))+'</b></td><td>'+fd(x.mat)+'</td><td>'+esc(rateLabel(x.rr))+(x.ex?' <small class="mx-tag">isento</small>':'')+'</td><td class="r">'+pctF(c.la*100)+'</td><td class="r '+(c.g>=0?'mx-pos':'mx-neg')+'">'+signed(c.g)+'</td></tr>'};
+ let h='<div class="mx-kp"><div><small>Títulos nos filtros</small><b>'+R.length+'</b><i>de '+L.length+' no dia</i></div><div><small>Rendem mais que '+pct+'% do CDI</small><b>'+win+'</b><i>líquido de IR, até o vencimento</i></div>'+
+  (C[0]?'<div><small>Maior ganho sobre '+pct+'% do CDI</small><b class="mx-pos">'+signed(C[0].g)+'</b><i>'+esc(mkShort(C[0].x.o.label,30))+'</i></div>':'')+'<div><small>Valor do pedido</small><b>'+esc(kMoney(amt))+'</b><i>'+(MK.f.yMax?'até '+esc(MK.f.yMax)+' anos':'qualquer prazo')+'</i></div></div>';
+ h+='<div class="mx-nvgrid"><div class="mx-card"><div class="mk-hd"><h3>Todos os títulos: prazo × taxa</h3>'+mkCdiCtl()+'</div><div class="mk-leg">'+MK_CAT.filter(([c])=>R.some(x=>x.cat===c)).map(([c,col])=>'<span><i style="background:'+col+';border-radius:50%"></i>'+c+'</span>').join('')+'<span><i class="ring" style="border:2.5px solid #777"></i>isento</span></div>'+mkScatter(R,'all',P)+'<p class="mx-note">Taxas de indexadores diferentes convertidas em % a.a. pela projeção das premissas, '+mkYTag()+'. Clique num ponto para ver o título.</p></div>'+
+  '<div class="mx-card"><h3>Melhores para '+esc(kMoney(amt))+' <small class="muted">ganho líquido sobre '+pct+'% do CDI, no prazo de cada título</small></h3><table class="mx-t"><thead><tr><th>Título</th><th>Venc.</th><th>Taxa</th><th class="r">Líq. a.a.</th><th class="r">Ganho × CDI</th></tr></thead><tbody>'+top.map(row).join('')+'</tbody></table>'+(C.length>12?'<p class="mx-note">Mostrando 12 de '+C.length+'. Os demais estão na lista completa abaixo.</p>':'')+'</div></div>';
+ if(sel){const x=sel.x;h+='<div class="mx-card mx-det"><div class="mk-hd"><h3><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i>'+esc(x.o.label)+'</h3><span class="muted">'+esc([x.o.code,x.em,x.tipo].filter(Boolean).join(' · '))+'</span></div>'+
+  '<div class="mx-kp"><div><small>Taxa da planilha</small><b>'+esc(rateLabel(x.rr))+'</b><i>vence '+fd(x.mat)+' · '+x.yrs.toLocaleString('pt-BR',{maximumFractionDigits:1})+' anos</i></div><div><small>Líquido de IR a.a.</small><b>'+pctF(sel.la*100)+'</b><i>'+(x.ex?'isento':'IR '+irPct(x.ir)+' no prazo')+'</i></div>'+
+  '<div><small>'+(x.ex?'Bruto equivalente (gross-up)':'Taxa como na planilha')+'</small><b>'+esc(mkFmt(mkVal(x,'all'),'all'))+'</b><i>'+(x.ex?'quanto um tributado precisaria pagar':'tributado: sem ajuste')+'</i></div>'+
+  '<div><small>Ganho sobre '+pct+'% do CDI</small><b class="'+(sel.g>=0?'mx-pos':'mx-neg')+'">'+signed(sel.g)+'</b><i>em '+esc(kMoney(amt))+', líquido dos dois lados</i></div>'+
+  '<div><small>Garantia</small><b>'+(x.fgc?'FGC':x.cat==='Público'?'Tesouro':'Sem FGC')+'</b><i>'+esc(x.rating?'rating '+x.rating:x.cat==='Público'?'risco soberano':'sem rating')+'</i></div></div>'+
+  (x.fgc&&amt>250000?'<p class="mx-warn">Acima de R$ 250 mil por instituição: o que passar do limite fica sem cobertura do FGC.</p>':'')+
+  '<div id="mkTlBox">'+mkTimeline(P)+'</div></div>'}
+ const rows=[...R].sort((a,b)=>(mkVal(b,'all')||-1e9)-(mkVal(a,'all')||-1e9));
+ h+='<details class="mx-card mx-all"><summary><b>Lista completa</b> <span class="muted">'+R.length+' títulos nos filtros · clique para escolher</span></summary><div class="tablewrap mk-tw" style="max-height:520px"><table class="mk-t"><thead><tr><th>Título</th><th>Origem</th><th>Emissor</th><th>Vencimento</th><th>Taxa da planilha</th><th class="r">% a.a. ('+esc(MK.y==='gross'?'bruta equiv.':MK.y==='net'?'líquida':'planilha')+')</th><th>IR</th><th>Rating</th><th>FGC</th></tr></thead><tbody>'+
+  rows.slice(0,400).map(x=>'<tr data-nvp="'+esc(x.o.uid)+'" class="'+(x.o.uid===MK.sel?'on':'')+'"><td><b>'+esc(mkShort(x.o.label,44))+'</b></td><td><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i>'+esc(x.cat+' · '+x.tipo)+'</td><td>'+esc(mkShort(x.em,24))+'</td><td>'+fd(x.mat)+'</td><td>'+esc(rateLabel(x.rr))+'</td><td class="r"><b>'+esc(mkFmt(mkVal(x,'all'),'all'))+'</b></td><td>'+(x.ex?'Isento':'Tributado')+'</td><td>'+esc(x.rating||(x.cat==='Público'?'Soberano':'—'))+'</td><td>'+(x.fgc?'Sim':'—')+'</td></tr>').join('')+'</tbody></table></div></details>';
+ const op=box.querySelector('.mx-all')?.open;box.innerHTML=h;if(op)box.querySelector('.mx-all').open=true;
+ mkBindCharts(box);box.querySelectorAll('[data-nvp]').forEach(r=>r.onclick=()=>{MK.sel=r.dataset.nvp;novoRender();setTimeout(()=>box.querySelector('.mx-det')?.scrollIntoView({behavior:'smooth',block:'nearest'}),40)});
  requestAnimationFrame(decorate)}
+const pctF=v=>Number.isFinite(v)?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—';
+
+/* ---------- 7. REALOCAÇÃO: uma tela (carteira à esquerda, troca à direita) ---------- */
+let RLI=null;
+function rlPage(keep){if(!model.positions.length){page.innerHTML='<div class="mx-empty"><p><b>Esta análise ainda não tem carteira.</b> Cole a carteira da plataforma e importe as planilhas do dia.</p><button type="button" class="mx-btn y" id="rlImp">Importar carteira e planilhas</button></div>';$('rlImp').onclick=()=>openWizard(1);return}
+ RLI=sItems();const it=RLI;if(MX.rl==null||!model.positions[MX.rl]){let b=0,v=-Infinity;it.forEach((x,i)=>{const d=x.best?.R?.pvDiff;if(Number.isFinite(d)&&d>v){v=d;b=x.i??i}});MX.rl=b}
+ const w=it.filter(x=>x.best&&x.best.R.diff>.005),gain=w.reduce((s,x)=>s+x.best.R.diff,0),gpv=w.reduce((s,x)=>s+x.best.R.pvDiff,0),pend=it.filter(x=>!x.best).length;
+ page.innerHTML='<div class="mx-kp mx-rlk"><div><small>Posições com troca que ganha</small><b>'+w.length+' de '+it.length+'</b><i>'+(pend?pend+' sem dado para calcular':'todas calculadas')+'</i></div><div><small>Ganho somado na data de cada troca</small><b class="mx-pos">'+signed(gain)+'</b><i>líquido de IR</i></div><div><small>Ganho somado a valor presente</small><b class="mx-pos">'+signed(gpv)+'</b><i>trazido a hoje pelo CDI</i></div>'+
+  '<div class="acts"><button type="button" class="mx-btn y" data-pex="pdf">Proposta em PDF</button><button type="button" class="mx-btn" data-pex="png">Imagem</button></div></div>'+
+  '<div class="mx-rl"><aside class="mx-rl-l"><div class="lh"><b>Carteira</b><span class="muted">'+it.length+' posições · ordem: maior ganho</span></div><div id="rlList"></div></aside><div class="mx-rl-d" id="rlDet"></div></div>';
+ page.querySelectorAll('[data-pex]').forEach(b=>b.onclick=()=>propExport(b.dataset.pex));
+ rlList();rlDet()}
+function rlList(){const el=$('rlList');if(!el||!RLI)return;const q=norm(MK.f.q||'');
+ const L=RLI.map((x,k)=>({...x,i:x.i??k})).filter(x=>!q||norm(x.a.name+' '+(x.a.code||'')).includes(q)).sort((a,b)=>(b.best?.R.pvDiff??-1e12)-(a.best?.R.pvDiff??-1e12));
+ el.innerHTML=L.map(x=>{const R=x.best?.R,g=R?R.diff:null,st=!x.best?'falta':g>.005?'ganha':'manter';
+  return '<button type="button" class="rli '+st+(x.i===MX.rl?' on':'')+'" data-rl="'+x.i+'"><span class="n"><b>'+esc(short0(x.a.name))+'</b><small>'+esc(rateText(x.a.rateBuy||x.a.rateSell||{}).replace(/\.$/,''))+' · vence '+fd(x.a.maturity)+'</small></span><span class="g">'+(st==='falta'?'<em>falta dado</em>':st==='ganha'?'<b>'+signed(g)+'</b><small>'+esc(mkShort(x.best.o.label,22))+'</small>':'<em>manter</em><small>'+signed(g)+'</small>')+'</span></button>'}).join('')||'<p class="mx-note" style="padding:10px">Nenhuma posição com essa busca.</p>';
+ el.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{MX.rl=+b.dataset.rl;el.querySelectorAll('.rli').forEach(x=>x.classList.toggle('on',x===b));rlDet();if(window.scrollY>200)window.scrollTo({top:0,behavior:'smooth'})})}
+function rlDet(){const el=$('rlDet');if(!el)return;const i=MX.rl,x=(RLI||[]).find((y,k)=>(y.i??k)===i);if(!x){el.innerHTML='';return}
+ const a=x.a,P=params(),z=x.best;
+ if(!z){el.innerHTML='<div class="mx-card"><h2 class="mx-h">'+esc(short0(a.name))+'</h2><p class="mx-warn">Falta um dado para calcular: '+esc(x.reason||'')+'</p><button type="button" class="mx-btn y" id="rlFix">Completar agora</button></div>';$('rlFix').onclick=()=>{index=i;focused=null;$('revise').click()};return}
+ const R=z.R,alts=sAlts(i),pk=(model.sPick||{})[String(a.id)],need=needsFor(a,z,P),tdy=t=>((+t-+R.t0)/864e5/365.25).toLocaleString('pt-BR',{maximumFractionDigits:1});
+ let h='<div class="mx-card mx-sw"><div class="mx-swr"><div class="a"><small>SAIR DE</small><b>'+esc(short0(a.name))+'</b><span>'+esc(rateText(R.rateOrig||a.rateBuy).replace(/\.$/,''))+' · vence '+fd(R.TP)+'</span></div><div class="arw">→</div><div class="b"><small>'+(pk?'COMPRAR (escolhido por você)':'COMPRAR (maior ganho a.a.)')+'</small><b>'+esc(z.o.label)+'</b><span>'+esc(rateLabel(z.rr))+(z.o.exempt?' · isento':'')+' · vence '+fd(dateISO(z.o.maturity))+'</span></div></div>'+
+  '<div class="mx-kp"><div><small>Manter até '+fd(R.T1)+'</small><b>'+money(R.holdAtEval)+'</b><i>líquido de IR</i></div><div><small>Trocar hoje</small><b>'+money(R.swapAtEval)+'</b><i>líquido de IR, na mesma data</i></div>'+
+  '<div><small>Diferença na data</small><b class="'+(R.diff>=0?'mx-pos':'mx-neg')+'">'+signed(R.diff)+'</b><i>'+(R.bps>0?'+':'')+Math.round(R.bps)+' bps ao ano</i></div><div><small>A valor presente</small><b class="'+(R.pvDiff>=0?'mx-pos':'mx-neg')+'">'+signed(R.pvDiff)+'</b><i>trazido a hoje pelo CDI</i></div>'+
+  '<div><small>Precisa de</small><b style="font-size:15px">'+(need?esc(need.text):'—')+'</b><i>empate da troca</i></div></div></div>';
+ h+='<div class="mx-card mx-chart">'+sChart(R)+'</div>';
+ try{h+=sCompareBoxes(a,z)}catch(e){console.error(e)}
+ const AL=alts.slice(0,8);
+ h+='<div class="mx-card"><div class="mk-hd"><h3>Outras opções para esta posição <small class="muted">'+alts.length+' títulos nos filtros · clique para comparar</small></h3>'+(pk?'<button type="button" class="mx-btn" id="rlBest">Voltar para a de maior ganho</button>':'')+'</div><table class="mx-t"><thead><tr><th>Título</th><th>Venc.</th><th>Taxa</th><th class="r">Ganho a.a.</th><th class="r">Na data</th><th class="r">Valor presente</th><th>Precisa de</th></tr></thead><tbody>'+
+  AL.map(y=>{const Y=y.R,n=needsFor(a,y,P);return '<tr data-rla="'+esc(y.o.uid)+'" class="'+(y.o.uid===z.o.uid?'on':'')+'"><td><b>'+esc(mkShort(y.o.label,40))+'</b></td><td>'+fd(dateISO(y.o.maturity))+'</td><td>'+esc(rateLabel(y.rr))+(y.o.exempt?' <small>isento</small>':'')+'</td><td class="r">'+(Y.bps>0?'+':'')+Math.round(Y.bps)+' bps</td><td class="r '+(Y.diff>=0?'mx-pos':'mx-neg')+'">'+signed(Y.diff)+'</td><td class="r '+(Y.pvDiff>=0?'mx-pos':'mx-neg')+'">'+signed(Y.pvDiff)+'</td><td>'+(n?esc(n.text):'—')+'</td></tr>'}).join('')+'</tbody></table>'+
+  (alts.length>8?'<p class="mx-note">As outras '+(alts.length-8)+' estão na busca do topo (digite o nome) ou no modo Completo.</p>':'')+'</div>';
+ h+='<p class="mx-more"><button type="button" class="mx-btn" id="rlComp">Analisar a fundo no Completo →</button> <span class="muted">cenários, equilíbrio pelo Focus, valores e IR, saída antecipada</span></p>';
+ el.innerHTML=h;
+ el.querySelectorAll('[data-rla]').forEach(r=>r.onclick=()=>{const id=String(a.id);model.sPick=model.sPick||{};const best=alts[0];if(best&&best.o.uid===r.dataset.rla)delete model.sPick[id];else model.sPick[id]=r.dataset.rla;save();clientStoreLater();rlPage(true)});
+ const bb=$('rlBest');if(bb)bb.onclick=()=>{delete model.sPick[String(a.id)];save();clientStoreLater();rlPage(true)};
+ $('rlComp').onclick=()=>{index=i;focused=null;model.selection[String(model.positions[i].id)]=[z.o.uid];setMode2('completo');mxGo('troca')};
+ requestAnimationFrame(decorate)}
+
+/* ---------- 8. COMPLETO ---------- */
+const mainEl=document.querySelector('main');
+{const sec=mainEl.querySelector(':scope>div>section');
+ const ex=document.createElement('div');ex.id='mxExitBoxes';$('kpis').after(ex);
+ const pk=document.createElement('div');pk.id='mxPick';ex.after(pk);
+ const eq=document.createElement('div');eq.id='mxEq';const sb=$('scnBox'),rs=$('ranking')?.closest('section');const wrap=document.createElement('div');wrap.id='mxScnEq';wrap.innerHTML='<h2 class="mx-h" style="margin-top:22px">Cenários de juros e equilíbrio pelo Focus</h2>';if(rs){rs.after(wrap);wrap.append(sb,eq)}else sb.after(eq);
+ const ad=$('audit')?.closest('details');
+ const card=document.createElement('div');card.className='mx-card';card.id='mxPlotCard';
+ $('evChips').closest('.line').before(card);[$('evChips').closest('.line'),$('plot'),$('legend'),$('chartNotes')].forEach(e=>e&&card.appendChild(e))}
+function trocaExtras(){if(MX.page!=='troca'||!model.positions.length)return;const a=currentPosition(),z=lastFocus;
+ let h='';try{if(z&&z.R&&z.R.ok)h=sCompareBoxes(a,z)}catch(e){console.error(e)}$('mxExitBoxes').innerHTML=h;pickRender(a,z);eqRender();requestAnimationFrame(decorate)}
 function pickRender(a,z){const el=$('mxPick');if(!el)return;if(!z||!z.o){el.innerHTML='';return}
  const id=String(model.positions[index].id),pk=(model.sPick||{})[id],isPk=pk===z.o.uid,R=z.R;let best=null;try{(ranked||[]).forEach(y=>{if(y.R&&y.R.ok&&(!best||y.R.bps>best.R.bps))best=y})}catch(_){}const isBest=best&&best.o.uid===z.o.uid;
- const nums=R&&R.ok?'<div class="mx-pick" style="gap:18px"><span>Ganho na data ('+fd(R.T1)+'): <b class="'+(R.diff>=0?'mx-pos':'mx-neg')+'">'+signed(R.diff)+'</b></span><span>A valor presente: <b class="'+(R.pvDiff>=0?'mx-pos':'mx-neg')+'">'+signed(R.pvDiff)+'</b></span><span>Ganho a.a.: <b>'+(R.bps>0?'+':'')+Math.round(R.bps)+' bps</b></span><span class="muted">os mesmos números do Resumo da carteira e da proposta</span></div>':'';
- el.innerHTML=nums+'<div class="mx-pick"><span>Alternativa em foco: <b>'+esc(z.o.label)+'</b>.</span><span class="muted">'+(pk?(isPk?'É a escolhida para o Resumo e a proposta.':'O Resumo e a proposta usam outra, escolhida por você.'):isBest?'É a de maior ganho a.a., usada no Resumo e na proposta.':'O Resumo e a proposta usam a de maior ganho a.a.'+(best?' ('+esc(mkShort(best.o.label,34))+')':''))+'</span><span style="flex:1"></span>'+
-  (isPk?'<button type="button" data-mxpk="0">Voltar para a de maior ganho</button>':isBest&&!pk?'':'<button type="button" data-mxpk="1">Usar esta no Resumo e na proposta</button>')+'</div>';
- el.querySelectorAll('[data-mxpk]').forEach(b=>b.onclick=()=>{model.sPick=model.sPick||{};if(b.dataset.mxpk==='1')model.sPick[id]=z.o.uid;else delete model.sPick[id];save();clientStoreLater();pickRender(a,z);message(b.dataset.mxpk==='1'?'Escolhida: o Resumo da carteira e a proposta passam a usar esta alternativa.':'O Resumo e a proposta voltam a usar a de maior ganho a.a.')})}
-{const _r=render;render=function(){const r=_r.apply(this,arguments);if(MX.page==='trocas'){try{trocaTabRender();const s=head.querySelector('.tt small');if(s&&lastFocus?.o){const a=model.positions[index];s.textContent=(a.name||'').split(' -')[0]+' → '+mkShort(lastFocus.o.label,40)}}catch(e){console.error(e)}}return r}}
+ el.innerHTML=(R&&R.ok?'<div class="mx-pick" style="gap:18px"><span>Ganho na data ('+fd(R.T1)+'): <b class="'+(R.diff>=0?'mx-pos':'mx-neg')+'">'+signed(R.diff)+'</b></span><span>A valor presente: <b class="'+(R.pvDiff>=0?'mx-pos':'mx-neg')+'">'+signed(R.pvDiff)+'</b></span><span>Ganho a.a.: <b>'+(R.bps>0?'+':'')+Math.round(R.bps)+' bps</b></span></div>':'')+
+  '<div class="mx-pick"><span>Em foco: <b>'+esc(z.o.label)+'</b>.</span><span class="muted">'+(pk?(isPk?'É a escolhida para a Realocação, o resumo e a proposta.':'A Realocação e a proposta usam outra, escolhida por você.'):isBest?'É a de maior ganho a.a., a mesma da Realocação e da proposta.':'A Realocação e a proposta usam a de maior ganho a.a.')+'</span><span style="flex:1"></span>'+
+  (isPk?'<button type="button" data-mxpk="0">Voltar para a de maior ganho</button>':isBest&&!pk?'':'<button type="button" data-mxpk="1">Usar esta na Realocação e na proposta</button>')+'</div>';
+ el.querySelectorAll('[data-mxpk]').forEach(b=>b.onclick=()=>{model.sPick=model.sPick||{};if(b.dataset.mxpk==='1')model.sPick[id]=z.o.uid;else delete model.sPick[id];save();clientStoreLater();pickRender(a,z)})}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);if(MX.page==='troca'){try{trocaExtras()}catch(e){console.error(e)}}return r}}
+function mapaPage(){mapCSS();let sel=MX.mapSel??(model.positions.length&&assetProblems(currentPosition(),params()).length?'all':String(index));
+ if(!model.positions.length){page.innerHTML='<div class="mx-empty">Importe a carteira primeiro.</div>';return}
+ page.innerHTML='<div class="mx-card mx-mapcard"><div class="mx-acts" style="justify-content:flex-end;margin-bottom:6px"><span id="mxMapPick"></span></div><div id="mxMapBody"></div></div>';
+ const draw=()=>{$('mxMapPick').innerHTML=mapPicker(sel);$('mxMapBody').innerHTML=sel==='all'?mapSVG(mapData()):posMapSVG(+sel);
+  $('mxMapPick').querySelector('#mapSel').onchange=e=>{sel=MX.mapSel=e.target.value;draw()};
+  page.querySelectorAll('[data-pos],[data-mapalt]').forEach(g=>{const go=()=>{if(g.dataset.mapalt)openPosition(+sel,g.dataset.mapalt);else openPosition(+g.dataset.pos,g.dataset.uid||undefined)};g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});requestAnimationFrame(decorate)};
+ draw()}
+function concPage(){if(!model.positions.length){page.innerHTML='<div class="mx-empty">Importe a carteira primeiro.</div>';return}
+ concCSS();page.innerHTML='<div class="mx-card" id="concBody"></div>';const el=$('concBody');el.innerHTML=concHTML();concBind(el)}
+function propostaPage(){let h=null;try{h=propHTML()}catch(e){console.error(e)}
+ page.innerHTML='<div class="mx-acts" style="margin-bottom:12px"><b>Proposta (1 página)</b><button type="button" class="p" data-pex="pdf">PDF</button><button type="button" data-pex="png">Imagem</button><span style="flex:1"></span><b>Todas as trocas</b><button type="button" data-pall="pdf">PDF</button><button type="button" data-pall="png">Imagem</button></div>'+
+  (h?'<div class="mx-proposal">'+h+'</div>':'<div class="mx-empty">Importe a carteira para montar a proposta.</div>');
+ page.querySelectorAll('[data-pex]').forEach(b=>b.onclick=()=>propExport(b.dataset.pex));page.querySelectorAll('[data-pall]').forEach(b=>b.onclick=()=>$(b.dataset.pall==='pdf'?'expAllPdf':'expAllPng').click())}
+function mercadoPage(){mkCSS();const P=MK.P=params(),L=model.offers.length?mkRows(P):[];
+ if(!L.length){page.innerHTML='<div class="mx-empty"><p><b>Ainda não há planilhas do dia.</b></p><button type="button" class="mx-btn y" id="mxImpGo">Importar planilhas</button></div>';$('mxImpGo').onclick=()=>openWizard(2);return}
+ if(!MK.idx||!L.some(x=>x.ik===MK.idx)&&MK.idx!=='all')MK.idx=mkDefIdx(L);
+ if(!MK.vx){const has=k=>L.some(x=>x.cat==='Público'&&(k==='pos'?x.ik==='cdimais':x.ik===k));MK.vx=['ipca','pre','pos'].find(has)||'ipca'}
+ if(MK.sel&&!L.some(x=>x.o.uid===MK.sel))MK.sel=null;
+ page.innerHTML='<p class="mx-note" style="margin:0 0 8px">'+L.length.toLocaleString('pt-BR')+' títulos das planilhas · data-base '+fd(P.base)+' · indexador, taxa e cupons ficam no painel de filtros, aberto acima.</p><div id="mkBody"><div class="mk"><div id="mkCharts"></div></div></div>';
+ if(!MX.filtOpen){MX.autoF=true;mxFilt(true)}mkRender(false)}
 
 /* ---------- 8. Equilíbrio: deslocamento da curva das premissas (Focus), por indexador ---------- */
 // choque em janela [from,to) somado à projeção (só daqui para frente), sem mexer em model.params
@@ -326,27 +388,7 @@ function eqRender(){mkCSS();const el=$('mxEq');if(!el)return;const z=lastFocus;i
 {const _sb=scnBreak;scnBreak=function(R,kind){const r=_sb.apply(this,arguments);if(r&&Number.isFinite(r.lvl)&&Number.isFinite(r.base)){const lab=kind==='cdi'?'CDI':'IPCA';let src='projeção';try{src=focusIsOn(R.P||params())?'Focus':'projeção'}catch(_){}
   r.txt='A troca compensa enquanto o '+lab+' ficar '+(r.up?'acima':'abaixo')+' de '+src+' '+ppf(r.lvl-r.base)+' em todo o prazo até '+fd(R.T1)+' (deslocamento da curva inteira; o detalhe está no quadro de equilíbrio abaixo).'}return r}}
 
-/* ---------- 9. Proposta, Mercado, Premissas ---------- */
-function propostaPage(){page.dataset.sub='';let h=null;try{h=propHTML()}catch(e){console.error(e)}
- page.innerHTML='<div class="mx-acts" style="margin-bottom:12px"><b>Proposta para o cliente (1 página)</b><button type="button" class="p" data-pex="pdf">PDF</button><button type="button" data-pex="png">Imagem</button><span style="flex:1"></span><b>Todas as trocas</b><button type="button" data-pall="pdf">PDF</button><button type="button" data-pall="png">Imagem</button></div>'+
-  (h?'<div class="mx-proposal">'+h+'</div>':'<div class="mx-empty">Importe a carteira para montar a proposta.</div>');
- page.querySelectorAll('[data-pex]').forEach(b=>b.onclick=()=>propExport(b.dataset.pex));page.querySelectorAll('[data-pall]').forEach(b=>b.onclick=()=>$(b.dataset.pall==='pdf'?'expAllPdf':'expAllPng').click())}
-function mercadoPage(){mkCSS();const P=MK.P=params(),L=model.offers.length?mkRows(P):[];page.dataset.sub='';
- if(!L.length){page.innerHTML='<div class="mx-empty"><p><b>Ainda não há planilhas do dia.</b></p><button type="button" class="primary" id="mxImpGo">Importar planilhas</button></div>';$('mxImpGo').onclick=()=>mxGo('importacao');return}
- if(!MK.idx||!L.some(x=>x.ik===MK.idx)&&MK.idx!=='all')MK.idx=mkDefIdx(L);
- if(!MK.vx){const has=k=>L.some(x=>x.cat==='Público'&&(k==='pos'?x.ik==='cdimais':x.ik===k));MK.vx=['ipca','pre','pos'].find(has)||'ipca'}
- if(MK.sel&&!L.some(x=>x.o.uid===MK.sel))MK.sel=null;
- page.innerHTML='<p class="mx-note" style="margin:0 0 8px">'+L.length.toLocaleString('pt-BR')+' títulos das planilhas · data-base '+fd(P.base)+' · indexador, taxa e cupons ficam no painel de filtros (topo).</p><div id="mkBody"><div class="mk"><div id="mkCharts"></div></div></div>';
- if(!MX.filtOpen)mxFilt(true);mkRender(false)}
-function premissasPage(){page.dataset.sub='';const c=$('config');
- page.innerHTML='<div class="mx-card"><h3>Data de comparação</h3><p class="mx-note" style="margin-top:0">Em que data o app compara manter × trocar (vale para todas as trocas, o Resumo e a proposta). Também dá para mudar no gráfico da troca.</p><div class="mx-evalseg" role="radiogroup" aria-label="Data de comparação"><button type="button" role="radio" data-eval="pos"><b>No vencimento do título atual</b><small>padrão</small></button><button type="button" role="radio" data-eval="first"><b>No primeiro vencimento</b><small>o que vencer antes</small></button><button type="button" role="radio" data-eval="last"><b>No último vencimento</b><small>o que vencer depois</small></button></div></div><div id="mxCfgHost"></div>';
- const m=['first','last'].includes(model.params.evalMode)?model.params.evalMode:'pos';
- page.querySelectorAll('[data-eval]').forEach(b=>{b.setAttribute('aria-checked',String(b.dataset.eval===m));b.onclick=()=>{model.params.evalMode=b.dataset.eval;save();page.querySelectorAll('[data-eval]').forEach(x=>x.setAttribute('aria-checked',String(x===b)));try{resetView()}catch(_){}mxChips();message('Data de comparação alterada para todas as trocas.')}});
- $('mxCfgHost').appendChild(c);if(c.open)c.close();
- document.querySelector('[data-open="config"]').onclick();const d=$('copomBox')?.closest('details');if(d)d.open=true;}
-{const c=$('config'),proto=HTMLDialogElement.prototype;
- c.showModal=function(){if(MX.page!=='premissas'||!this.closest('#mxPage')){mxGo('premissas');return}proto.show.call(this);try{rtPremRender()}catch(_){}requestAnimationFrame(decorate)};
- c.addEventListener('close',()=>{if(MX.closingCfg)return;setTimeout(()=>{if(MX.page==='premissas'){document.querySelector('[data-open="config"]').onclick();mxChips()}},0)});}
+
 
 /* ---------- 10. Tela cheia em todo gráfico + colunas das tabelas ---------- */
 function fsBtn(el){if(!el||el.querySelector(':scope>.mx-fsb'))return;const b=document.createElement('button');b.type='button';b.className='mx-fsb';b.textContent='Tela cheia';b.title='Ver em tela cheia (Esc fecha)';
@@ -363,15 +405,17 @@ function colsFor(table,id,where){if(!table)return;const ths=[...(table.tHead?.ro
  bar.innerHTML='<details class="mx-cols"'+(open?' open':'')+'><summary>Colunas ▾</summary><div>'+ths.map((th,i)=>i?'<label><input type="checkbox" data-c="'+esc(colKey(th))+'"'+(hid.has(colKey(th))?'':' checked')+'> '+esc(colKey(th))+'</label>':'').join('')+'<small class="muted">Colunas escondidas continuam no motor e nas exportações.</small></div></details>';
  bar.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{const S=lsGet(KEY_COLS,{}),H=new Set(S[id]||COLDEF[id]||[]);if(c.checked)H.delete(c.dataset.c);else H.add(c.dataset.c);S[id]=[...H];lsSet(KEY_COLS,S);colsFor(table,id,where)})}
 function decorate(){try{
- document.querySelectorAll('#mxPage .mk-card,#mxPage .cc-card,#novo .mk-card,#mxPlotCard,#mxPage .mx-mapcard,#mxEq .mx-card .mx-card,#rtPrem,#areaBox:not(:empty),#mxExs .mx-card,#coePayoff:not(:empty)').forEach(el=>{if(el.querySelector('svg,canvas'))fsBtn(el)});
+ document.querySelectorAll('#mxPage .mk-card,#mxPage .cc-card,#mxPage .mx-card,#mxPlotCard,#mxPage .mx-mapcard,#mxEq .mx-card .mx-card,#rtPrem,#areaBox:not(:empty),#mxExs .mx-card,#coePayoff:not(:empty)').forEach(el=>{if(el.querySelector('svg,canvas'))fsBtn(el)});
  const ov=$('overallRows')?.closest('table');if(ov)colsFor(ov,'over',ov.closest('section'));
  const rt=$('ranking')?.closest('table');if(rt)colsFor(rt,'rank',rt.closest('section'));
- document.querySelectorAll('#mxPage .cc-t').forEach(t=>colsFor(t,'cc',t.parentElement));document.querySelectorAll('#mxPage .mk-t,#novo .mk-t').forEach(t=>{const c=t.closest('.mk-card');if(c)colsFor(t,'mk',c)})}catch(e){console.error(e)}}
+ document.querySelectorAll('#mxPage .cc-t').forEach(t=>colsFor(t,'cc',t.parentElement));document.querySelectorAll('#mxPage .mk-t').forEach(t=>{const c=t.closest('.mk-card,.mx-card');if(c)colsFor(t,'mk',c)})}catch(e){console.error(e)}}
 new MutationObserver(()=>{clearTimeout(MX.decT);MX.decT=setTimeout(decorate,120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.fullscreenElement)document.exitFullscreen()});
 
+
+
 /* ---------- 11. início ---------- */
-$('appVer').textContent='Mesa RF 1.0';
-function boot(){undoOld();MX.booted=true;const [p,s]=START[MX.mode];if(p==='trocas')try{const it=sItems();let b=-1,v=-Infinity;it.forEach((x,i)=>{const d=x.best?.R?.pvDiff;if(Number.isFinite(d)&&d>v){v=d;b=x.i??i}});if(b>=0){index=b;focused=null}}catch(_){}mxFilt(false);mxGo(p,s)}
+$('appVer').textContent='Mesa RF 2.0';
+function boot(){undoOld();setMode2(MX.mode);mxFilt(false);mxGo(MX.mode==='completo'?MX.comp:MX.mode)}
 if(document.readyState==='complete')setTimeout(boot,0);else window.addEventListener('load',()=>setTimeout(boot,0));
 })();
