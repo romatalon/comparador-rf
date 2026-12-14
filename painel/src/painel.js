@@ -59,12 +59,13 @@ const CAT=[
  {t:'mkvert',g:'Mercado',n:'Vértices do Tesouro',d:'Spread de cada título contra a curva interpolada do Tesouro.',w:12,kind:'mk',slot:'vert',need:hasMk,calc:null},
  {t:'mklista',g:'Mercado',n:'Lista do dia',d:'Todos os títulos filtrados, ordenados pela taxa do eixo.',w:12,kind:'mk',slot:'lista',need:hasMk,calc:null},
  // ----- premissas e ferramentas
+ {t:'equilibrio',g:'Troca',n:'Equilíbrio da troca',d:'Quanto o CDI e/ou o IPCA podem andar sobre o Focus até a troca empatar; choques no prazo todo, só no começo e só no fim.',w:12,kind:'html',need:hasPos,html:()=>'<div id="mxEq"></div>',bind:()=>{try{const e=$('mxEq');if(e)delete e.dataset.k;eqRender()}catch(e){console.error(e)}},calc:'Parte da projeção das premissas (Focus). No empate, desloca a curva inteira do indexador pelo mesmo valor, só de hoje em diante, até manter e trocar darem o mesmo patrimônio líquido na data de comparação. Na tabela, o choque vale no trecho indicado (prazo todo, 1ª metade ou 2ª metade) e o resto segue a projeção. Um quadro por indexador da troca e um com os dois juntos; pré × pré não depende de juros.'},
  {t:'selic',g:'Premissas',n:'Selic, CDI e IPCA',d:'Histórico, Boletim Focus e a projeção que o app usa.',w:12,kind:'html',need:()=>true,html:()=>{try{return rtCardHTML(params0())}catch(e){return ''}},bind:el=>{try{cdiBind(el,()=>pnRefresh())}catch(_){}el.querySelectorAll('[data-focusapply]').forEach(b=>b.onclick=()=>{const t={...model.params};focusApply(t);model.params=t;save();try{COPC=null}catch(_){}pnRefreshAll()})},calc:'Selic: decisões do Copom (Banco Central). IPCA: IBGE. Projeções: mediana do Boletim Focus. A linha azul e os traços marrons são o que o app usa nas contas (premissas).'},
  {t:'sim',g:'Ferramentas',n:'Simulador de COE e títulos',d:'COE em 5 passos (DIE em PDF), saída antecipada e cadastro de título novo.',w:12,kind:'dom',nodes:()=>domOf(['simView']),need:()=>true,init:()=>{try{const f=$('coeForm');if(!f.dataset.ready){$('coePreset').innerHTML='<option value="">Escolha…</option>'+Object.entries(COE_PRESETS).map(([k,p])=>'<option value="'+k+'">'+H(p.label)+'</option>').join('');const cur=model.coes?.[model.coeIndex]||coeBlank();coeWrite(cur);coeSnap();f.dataset.ready=1}coeListRender();coeRender()}catch(e){console.error(e)}},calc:'Valor no vencimento = máx(aplicado × fator da remuneração + ajuste da estrutura; aplicado × capital garantido), no espírito do Caderno de Fórmulas de COE da B3.'}
 ];
 const CATM=Object.fromEntries(CAT.map(c=>[c.t,c]));
 const TEMPL={cart:[['mapa',12,{sel:'all'}],['resumo',12]],
- troca:[['trocagraf',8],['posicoes',4],['trocanum',12],['alternativas',12],['mapa',6],['explicar',6]],
+ troca:[['trocagraf',8],['posicoes',4],['trocanum',12],['alternativas',12],['equilibrio',12],['mapa',6],['explicar',6]],
  novo:[['mknum',12],['mkdisp',12],['mkfaixas',12],['mkfluxo',6],['mkvert',6],['mklista',12]]};
 const SIZES=[[3,'¼'],[4,'⅓'],[6,'½'],[8,'⅔'],[12,'Inteira']],HTS=[['a','Automática'],['c','Curta'],['m','Média'],['e','Esticada']];
 
@@ -84,7 +85,7 @@ let uidN=0;const nid=()=>'b'+Date.now().toString(36)+(uidN++);
 function fillSettings(){const rp=$('rtPrem');if(rp)rp.remove();try{for(const [k,v] of Object.entries(model.params)){const f=$('settings').elements.namedItem(k);if(f&&!Array.isArray(v)&&!(f instanceof RadioNodeList))f.value=v??''}const F=$('settings').elements;if(!model.params.reinvType)F.reinvType.value='cdi';reinvUI()}catch(_){}try{curveEditor('cdi');curveEditor('ipca')}catch(_){}}
 function entryRender(){const E=$('pnEntry');
  if(!E.dataset.ready){E.dataset.ready=1;
-  E.innerHTML='<div class="pn-eh"><b class="pn-brand"><i></i>Painel RF</b><span class="pn-sp"></span><span class="pn-step on"><i>1</i>Importação e premissas</span><span class="pn-dash">—</span><span class="pn-step"><i>2</i>Sua tela</span></div>'+
+  E.innerHTML='<div class="pn-eh"><b class="pn-brand"><i></i>Painel RF</b><button type="button" class="pn-ver" id="pnVer" title="Ver o que mudou em cada versão">'+PN_VER+'</button><span class="pn-sp"></span><span class="pn-step on"><i>1</i>Importação e premissas</span><span class="pn-dash">—</span><span class="pn-step"><i>2</i>Sua tela</span></div>'+
   '<div class="pn-ew"><div><h1>Antes de começar</h1><p class="pn-mut">Esta é a única tela igual para todos. Depois você monta a sua do jeito que quiser, e pode voltar aqui a qualquer momento pelo topo.</p></div>'+
   '<div class="pn-eg"><section class="pn-ec"><h2>'+IC.imp+' Importação</h2><div id="pnImp"></div></section><section class="pn-ec"><h2>'+IC.set+' Premissas</h2><p class="pn-mut">Valem para todas as contas, nos dois modos. Clique em <b>Salvar premissas</b> para aplicar.</p><div id="pnPrem"></div></section></div>'+
   '<section class="pn-ec"><h2>O que você vai fazer?</h2><div class="pn-modes"><button type="button" class="pn-mode" data-pnmode="cart"><i></i><span><b>Carteira</b><small>Analisar a carteira de um cliente: trocas, concentração, FGC, juros, vencimentos e proposta.</small></span></button><button type="button" class="pn-mode" data-pnmode="novo"><i></i><span><b>Nova alocação</b><small>Dinheiro novo, sem carteira: olhar os títulos do dia e escolher onde aplicar.</small></span></button><button type="button" class="pn-b y big" id="pnGo">Ir para a minha tela '+IC.arr+'</button></div></section></div>';
@@ -109,9 +110,10 @@ function cockShell(){const C=$('pnCock');if(C.dataset.ready)return;C.dataset.rea
  '<button type="button" class="pn-b ghost" id="pnFiltB" aria-expanded="false">'+IC.filt+'Filtros</button><button type="button" class="pn-b ghost" id="pnEditB">Editar layout</button><button type="button" class="pn-b dark" id="pnAddB">'+IC.plus+'Adicionar</button></div>'+
  '<div id="pnFilt" hidden><div class="pn-fh"><b>Filtros dos títulos</b><span class="pn-mut">valem para todos os blocos: mercado, trocas, mapa e resumo. O indexador e a busca só mudam os blocos do mercado.</span></div><div id="pnFiltM"></div><div id="pnFiltTw"><div class="pn-fh"><b>Só nas trocas da carteira</b><span class="pn-mut">limites de cada troca em relação à posição atual</span></div><div id="pnFiltT"></div></div></div>'+
  '<div id="pnEditBar" hidden><span><b>Modo edição</b> · arraste o '+IC.grip+' para mover · puxe a borda direita ou a de baixo para mudar o tamanho (duplo clique na de baixo volta ao automático) · ✕ remove</span><span class="pn-sp"></span><button type="button" class="pn-b" id="pnTpl">Começar de um modelo</button><button type="button" class="pn-b" id="pnClr">Limpar a tela</button><button type="button" class="pn-b dark" id="pnEditOk">Concluir edição</button></div>'+
- '<div id="pnGrid"></div>';
+ '<div id="pnQuick"></div><div id="pnGrid"></div>';
  C.querySelectorAll('[data-pnm]').forEach(b=>b.onclick=()=>{if(ST.modo===b.dataset.pnm)return;ST.modo=b.dataset.pnm;lsSet(K.modo,ST.modo);cockRender()});
  C.querySelectorAll('[data-pns]').forEach(b=>b.onclick=()=>subGo(b.dataset.pns));
+ $('pnVer').onclick=verOpen;
  $('pnPremB').onclick=()=>go('entrada');$('pnImpB').onclick=()=>go('entrada');
  $('pnFiltB').onclick=()=>{ST.filt=!ST.filt;filtRender()};
  $('pnEditB').onclick=()=>{ST.edit=!ST.edit;editRender()};$('pnEditOk').onclick=()=>{ST.edit=false;editRender()};
@@ -170,7 +172,9 @@ function rzStart(e,el,b,mode){if(e.button!==0)return;e.preventDefault();const m=
   try{fillOne(el)}catch(_){}};
  addEventListener('pointermove',mv);addEventListener('pointerup',up)}
 addEventListener('resize',()=>{if(ST.edit)gridShow(false)});
-function gridRender(){const G=$('pnGrid');
+// filtros rápidos (Resgate trabalhado, Liquidez diária): sempre à vista na Nova alocação e no painel de filtros
+function quickRender(){const Q=$('pnQuick');if(!Q)return;if(ST.modo!=='novo'||!hasMk()){Q.innerHTML='';return}try{Q.innerHTML=quickHTML();Q.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{const q=MK.f.quick=MK.f.quick||[],k=b.dataset.quick,i=q.indexOf(k);if(i<0)q.push(k);else q.splice(i,1);try{mkFacetsRefresh()}catch(_){}mkRedraw();quickRender()})}catch(e){console.error(e)}}
+function gridRender(){quickRender();const G=$('pnGrid');
  // devolve ao estacionamento tudo que é do motor
  G.querySelectorAll('[data-borrowed]').forEach(n=>{n.removeAttribute('data-borrowed');park.appendChild(n)});
  G.innerHTML='';
@@ -219,7 +223,7 @@ function pnOkSet(){const P=MK.P||params(),f=MK.f,k=(MK.reinv?1:0)+'|'+(+P.base)+
  OKC={k,ok:new Set(R.map(x=>x.o.uid)),known:new Set(L.map(x=>x.o.uid))};return OKC}
 {const _oa=offerAllowed;offerAllowed=function(a,o,P){if(!_oa(a,o,P))return false;if(!o||!o.uid||o.fii||o.coe)return true;try{const S=pnOkSet();return !S.known.has(o.uid)||S.ok.has(o.uid)}catch(e){return true}}}
 let pnRT=0;function pnTrocaRefresh(){if(ST.tela!=='cock'||ST.modo!=='cart'||!model.positions?.length)return;if(!LAY.some(b=>CATM[b.t].kind!=='mk'&&CATM[b.t].need===hasPos))return;clearTimeout(pnRT);pnRT=setTimeout(()=>{const y=scrollY;try{render()}catch(e){console.error(e)}fillAll();scrollTo(0,y)},250)}
-window.mkRedraw=mkRedraw=function(){if(!$('mkCharts'))return;const y=scrollY;_mkRedraw();mkDistribute();scrollTo(0,y);pnTrocaRefresh()};
+window.mkRedraw=mkRedraw=function(){if(!$('mkCharts'))return;const y=scrollY;_mkRedraw();mkDistribute();scrollTo(0,y);pnTrocaRefresh();if(!quickRender.busy){quickRender.busy=1;try{quickRender()}finally{quickRender.busy=0}}};
 window.mkRender=mkRender=function(keep){const y=scrollY;const fm=$('mkFilt');const outside=fm&&!mkHidden.contains(fm);
  if(outside){fm.innerHTML=mkFilterHTML(mkRows(MK.P));mkBindFilters(fm.parentNode);_mkRedraw()}else _mkRender(keep);
  if(ST.filt){const mf=$('mkFilt');if(mf&&mf.parentNode!==$('pnFiltM')){$('pnFiltM').appendChild(mf);mkBindFilters($('pnFiltM'))}}
@@ -234,7 +238,7 @@ openPosition=function(i,uid){index=i;try{$('winners').checked=false}catch(_){}li
  else{render()}
  const el=document.querySelector('.pn-blk[data-t="trocagraf"],.pn-blk[data-t="trocanum"]');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})};
 const _render=render;
-render=function(){const r=_render.apply(this,arguments);try{document.querySelectorAll('.pn-blk').forEach(el=>{const t=el.dataset.t;if(['mapa','explicar'].includes(t))fillOne(el);else if(['trocanum','trocagraf','alternativas','trocaarea'].includes(t)){const b=LAY.find(x=>x.id===el.dataset.id);if(b){colsApply(el,b);footRender(el,b)}}})}catch(e){console.error(e)}return r};
+render=function(){const r=_render.apply(this,arguments);try{document.querySelectorAll('.pn-blk').forEach(el=>{const t=el.dataset.t;if(['mapa','explicar','equilibrio'].includes(t))fillOne(el);else if(['trocanum','trocagraf','alternativas','trocaarea'].includes(t)){const b=LAY.find(x=>x.id===el.dataset.id);if(b){colsApply(el,b);footRender(el,b)}}})}catch(e){console.error(e)}return r};
 // telas antigas do motor não devem aparecer
 for(const fn of ['showOverview','showSources','showSim']){const o=window[fn];if(typeof o!=='function')continue;window[fn]=function(){try{if(fn==='showOverview'&&ST.tela==='entrada'){go('cock');return}if(fn==='showSources'){go('entrada');return}if(fn==='showSim'){if(!LAY.some(b=>b.t==='sim'))addBlock('sim');else fillAll();return}renderOverview()}catch(e){console.error(e)}}}
 try{showOverview=window.showOverview;showSources=window.showSources;showSim=window.showSim}catch(_){}
@@ -309,6 +313,11 @@ function defaultCalc(c){if(c.kind==='mk')return 'Títulos das planilhas do dia, 
 /* ---------- 11. catálogo "+ Adicionar" ---------- */
 // quebra um nome em até 2 linhas de n letras (a 2ª só leva … se ainda sobrar)
 window.pnWrap2=pnWrap2;function pnWrap2(s,n){s=String(s||'');if(s.length<=n)return [s];const w=s.split(' ');let a='';while(w.length&&(a+(a?' ':'')+w[0]).length<=n)a+=(a?' ':'')+w.shift();if(!a){a=s.slice(0,n);w.splice(0,w.length,s.slice(n))}let r=w.join(' ');if(r.length>n)r=r.slice(0,n-1)+'…';return [a,r]}
+// log de versões, aberto com o código "xp"
+function verOpen(){const body=modal('Painel RF '+PN_VER+' · o que mudou','<form class="pn-verf"><label>Código <input name="code" autocomplete="off" style="width:90px"></label> <button type="submit" class="pn-b dark">Ver log</button></form><div class="pn-verb"></div>');
+ const f=body.querySelector('form'),out=body.querySelector('.pn-verb');setTimeout(()=>f.elements.code.focus(),30);
+ f.onsubmit=e=>{e.preventDefault();const k=f.elements.code.value.trim().toLowerCase();if(k!=='xp'){out.innerHTML='<p class="pn-mut">Código incorreto.</p>';return}
+  const b=Uint8Array.from(atob(PN_LOG),ch=>ch.charCodeAt(0)).map((x,i)=>x^k.charCodeAt(i%2));out.innerHTML=new TextDecoder().decode(b);f.hidden=true}}
 /* ---------- miniaturas do catálogo ---------- */
 const PV=(()=>{const W=240,Hh=110,K='#14171C',G='#C9CDD3',L='#EEF0F2',B='#2F6FE0',BL='#DCE7FB',Y='#E0B43A',O='#f47230',Gr='#00b894',P='#6a4ce2',R='#D9534F';
  const sv=s=>'<svg viewBox="0 0 '+W+' '+Hh+'" class="pn-pv" aria-hidden="true">'+s+'</svg>';
