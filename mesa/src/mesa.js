@@ -610,8 +610,31 @@ function dlgX(d){if(!d||d.querySelector(':scope>.mx-dlgx'))return;const b=docume
  b.onclick=()=>{if(d.id==='modal'&&typeof modalClose==='function'){try{modalClose();return}catch(_){}}d.close()};d.prepend(b)}
 document.querySelectorAll('dialog').forEach(dlgX);
 new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){if(n.tagName==='DIALOG')dlgX(n);n.querySelectorAll?.('dialog').forEach(dlgX)}}).observe(document.body,{childList:true,subtree:true});
+/* ---------- 10b. tela inicial: importação + premissas (como no Painel) ---------- */
+const _srcV=$('srcView');ov.classList.add('mx-entry');
+ov.innerHTML='<div class="ovh"><div class="brand"><i>RF</i><b>Mesa RF</b></div><span class="mx-step on"><i>1</i>Importação e premissas</span><span class="mx-sdash">—</span><span class="mx-step"><i>2</i>Análise</span><span style="flex:1"></span><button type="button" id="mxOvX">Ir para a análise →</button></div>'+
+ '<div class="mx-ew"><div><h1>Antes de começar</h1><p class="muted">Suba a carteira do cliente e as planilhas de títulos do dia, e confira a projeção de juros que todas as contas usam. Você volta aqui quando quiser pelos botões <b>Premissas</b> e <b>Importação</b> no topo.</p></div>'+
+ '<div class="mx-eg"><section class="mx-ec" id="mxEImp"><div id="mxOvB"></div></section>'+
+ '<section class="mx-ec" id="mxEPrem"><h2>Premissas e juros futuros</h2><p class="muted">O gráfico mostra a Selic e o IPCA históricos e a projeção aplicada (Boletim Focus, a menos que você edite). Valem para os dois usos. Clique em <b>Salvar premissas</b> para refazer as contas.</p><div id="mxERt"></div><div id="mxEForm"></div></section></div>'+
+ '<section class="mx-ec"><h2>O que você vai fazer?</h2><div class="mx-emodes">'+MODES.map(([k,tt,s])=>'<button type="button" class="mx-emode" data-emode="'+k+'"><i></i><span><b>'+tt+'</b><small>'+s+'</small></span></button>').join('')+'<button type="button" class="mx-ego" id="mxEGo">Ir para a análise →</button></div></section></div>';
+$('mxOvB').appendChild(_srcV);
+{const f=$('settings');$('mxEForm').appendChild(f);f.querySelectorAll('[data-close]').forEach(b=>b.remove());const sb=f.querySelector('button.primary');if(sb)sb.textContent='Salvar premissas';
+ f.addEventListener('submit',()=>setTimeout(()=>{try{entryPrem();mxChips();message('Premissas salvas. Todas as contas foram refeitas.')}catch(e){console.error(e)}},0))}
+function entryModes(){ov.querySelectorAll('[data-emode]').forEach(b=>b.classList.toggle('on',b.dataset.emode===MX.mode))}
+ov.querySelectorAll('[data-emode]').forEach(b=>b.onclick=()=>{setMode2(b.dataset.emode);entryModes()});
+function entryGo(){try{flushSaves()}catch(_){}closeOv();mxGo(MX.mode==='completo'?MX.comp:MX.mode)}
+$('mxOvX').onclick=entryGo;$('mxEGo').onclick=entryGo;
+function entryPrem(){const F=$('settings').elements;
+ for(const [k,v] of Object.entries(model.params)){const f=F.namedItem(k);if(f&&!Array.isArray(v)&&!(f instanceof RadioNodeList))f.value=v??''}
+ try{if(!model.params.reinvType)F.reinvType.value='cdi';reinvUI()}catch(_){}try{curveEditor('cdi');curveEditor('ipca')}catch(_){}
+ try{rtPremRender()}catch(e){console.error(e)}const rp=$('rtPrem');if(rp&&rp.parentNode!==$('mxERt'))$('mxERt').appendChild(rp)}
+function openEntry(sec){showSources();entryPrem();entryModes();
+ setTimeout(()=>{const el=sec==='prem'?$('mxEPrem'):sec==='imp'?$('mxEImp'):null;if(el)ov.scrollTo({top:el.offsetTop-80,behavior:'smooth'});else ov.scrollTo(0,0)},60)}
+openPrem=function(){openEntry('prem')};
+$('mxChPrem').onclick=()=>openEntry('prem');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open="config"]');if(b&&!b.closest('#mxEPrem')){e.preventDefault();e.stopImmediatePropagation();openEntry('prem')}},true);
 /* ---------- 11. início ---------- */
-$('appVer').textContent='Mesa RF 2.0';
-function boot(){undoOld();setMode2(MX.mode);mxFilt(lsGet('mesarf.mesa.trilho.v1',true)!==false);mxGo(MX.mode==='completo'?MX.comp:MX.mode)}
+$('appVer').textContent='Mesa RF 2.6';
+function boot(){undoOld();setMode2(MX.mode);mxFilt(lsGet('mesarf.mesa.trilho.v1',true)!==false);mxGo(MX.mode==='completo'?MX.comp:MX.mode);openEntry()}
 if(document.readyState==='complete')setTimeout(boot,0);else window.addEventListener('load',()=>setTimeout(boot,0));
 })();

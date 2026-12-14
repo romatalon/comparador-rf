@@ -4841,6 +4841,30 @@ table th[data-srt]:not([data-srt=""])::after{content:' ' attr(data-srt)}
 .mk-grp.on .mx-hit{fill:rgba(240,194,67,.25)}
 .mx-grpf{background:#FFF4D6;border:1px solid #F0C243;border-radius:999px;padding:2px 10px;margin-right:6px}
 .mk-grp:hover .mx-hit{fill:rgba(240,194,67,.10)}
+
+/* tela inicial: importação + premissas */
+#mxOv.mx-entry .ovh{gap:14px}
+#mxOv .ovh .brand{display:flex;align-items:center;gap:8px;margin-right:12px}#mxOv .ovh .brand i{font-style:normal;font-weight:800;background:var(--mx-y);color:#1a1a1a;border-radius:8px;padding:3px 6px;font-size:12px}
+.mx-step{display:flex;align-items:center;gap:8px;color:#bdbdb4;font-size:13.5px}.mx-step i{width:22px;height:22px;border-radius:50%;border:1px solid #6b6b66;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px}
+.mx-step.on{color:#fff;font-weight:700}.mx-step.on i{background:var(--mx-y);color:#1a1a1a;border-color:var(--mx-y)}.mx-sdash{color:#6b6b66}
+.mx-ew{max-width:1440px;margin:0 auto;padding:24px 28px 60px;display:flex;flex-direction:column;gap:18px}
+.mx-ew h1{margin:0;font-size:26px;letter-spacing:-.02em}.mx-ew p{margin:6px 0 0}
+.mx-eg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.mx-ec{background:#fff;border:1px solid var(--mx-line);border-radius:14px;padding:18px;min-width:0}
+.mx-ec h2{margin:0 0 4px;font-size:17px}.mx-ec>p.muted{margin:0 0 12px}
+#mxOv .mx-ec #srcView{max-width:none!important;margin:0!important;padding:0!important}
+#mxEImp .dv{display:flex;flex-direction:column;gap:12px}
+#mxEForm #settings .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#mxERt #rtPrem{margin:0 0 14px}
+.mx-emodes{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap}
+.mx-emode{flex:1 1 300px;text-align:left;display:flex;gap:12px;border:1px solid var(--mx-line);background:#fff;border-radius:12px;padding:14px;font:inherit;cursor:pointer}
+.mx-emode i{width:18px;height:18px;border-radius:50%;border:2px solid #1a1a1a;flex-shrink:0;margin-top:2px;box-sizing:border-box}
+.mx-emode.on{border-color:#1a1a1a;box-shadow:0 0 0 1px #1a1a1a}.mx-emode.on i{border-width:6px}
+.mx-emode b{display:block;font-size:15px}.mx-emode small{color:var(--mx-sub)}
+.mx-ego{align-self:center;font:700 15px XPF,sans-serif;border:0;background:var(--mx-y);color:#1a1a1a;border-radius:999px;padding:12px 22px;cursor:pointer}
+#mxOv.mx-entry .ovh>*{flex-shrink:0;white-space:nowrap}
+#mxERt #rtPrem{position:relative}
+#mxEImp{padding:6px}#mxEImp #srcView>*:first-child{margin-top:0}
 </style><script id="mesaJs">/* ======================= Mesa RF 2.0: o mesmo motor do Comparador RF (v57), em 3 usos =======================
    Nova alocação (1 tela) · Realocação (1 tela) · Completo (todas as análises, uma tela por assunto, sem abas).
    Comum aos três: barra do topo com busca, premissas, importação, cliente e um painel de filtros único.
@@ -5453,9 +5477,32 @@ function dlgX(d){if(!d||d.querySelector(':scope>.mx-dlgx'))return;const b=docume
  b.onclick=()=>{if(d.id==='modal'&&typeof modalClose==='function'){try{modalClose();return}catch(_){}}d.close()};d.prepend(b)}
 document.querySelectorAll('dialog').forEach(dlgX);
 new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){if(n.tagName==='DIALOG')dlgX(n);n.querySelectorAll?.('dialog').forEach(dlgX)}}).observe(document.body,{childList:true,subtree:true});
+/* ---------- 10b. tela inicial: importação + premissas (como no Painel) ---------- */
+const _srcV=$('srcView');ov.classList.add('mx-entry');
+ov.innerHTML='<div class="ovh"><div class="brand"><i>RF</i><b>Mesa RF</b></div><span class="mx-step on"><i>1</i>Importação e premissas</span><span class="mx-sdash">—</span><span class="mx-step"><i>2</i>Análise</span><span style="flex:1"></span><button type="button" id="mxOvX">Ir para a análise →</button></div>'+
+ '<div class="mx-ew"><div><h1>Antes de começar</h1><p class="muted">Suba a carteira do cliente e as planilhas de títulos do dia, e confira a projeção de juros que todas as contas usam. Você volta aqui quando quiser pelos botões <b>Premissas</b> e <b>Importação</b> no topo.</p></div>'+
+ '<div class="mx-eg"><section class="mx-ec" id="mxEImp"><div id="mxOvB"></div></section>'+
+ '<section class="mx-ec" id="mxEPrem"><h2>Premissas e juros futuros</h2><p class="muted">O gráfico mostra a Selic e o IPCA históricos e a projeção aplicada (Boletim Focus, a menos que você edite). Valem para os dois usos. Clique em <b>Salvar premissas</b> para refazer as contas.</p><div id="mxERt"></div><div id="mxEForm"></div></section></div>'+
+ '<section class="mx-ec"><h2>O que você vai fazer?</h2><div class="mx-emodes">'+MODES.map(([k,tt,s])=>'<button type="button" class="mx-emode" data-emode="'+k+'"><i></i><span><b>'+tt+'</b><small>'+s+'</small></span></button>').join('')+'<button type="button" class="mx-ego" id="mxEGo">Ir para a análise →</button></div></section></div>';
+$('mxOvB').appendChild(_srcV);
+{const f=$('settings');$('mxEForm').appendChild(f);f.querySelectorAll('[data-close]').forEach(b=>b.remove());const sb=f.querySelector('button.primary');if(sb)sb.textContent='Salvar premissas';
+ f.addEventListener('submit',()=>setTimeout(()=>{try{entryPrem();mxChips();message('Premissas salvas. Todas as contas foram refeitas.')}catch(e){console.error(e)}},0))}
+function entryModes(){ov.querySelectorAll('[data-emode]').forEach(b=>b.classList.toggle('on',b.dataset.emode===MX.mode))}
+ov.querySelectorAll('[data-emode]').forEach(b=>b.onclick=()=>{setMode2(b.dataset.emode);entryModes()});
+function entryGo(){try{flushSaves()}catch(_){}closeOv();mxGo(MX.mode==='completo'?MX.comp:MX.mode)}
+$('mxOvX').onclick=entryGo;$('mxEGo').onclick=entryGo;
+function entryPrem(){const F=$('settings').elements;
+ for(const [k,v] of Object.entries(model.params)){const f=F.namedItem(k);if(f&&!Array.isArray(v)&&!(f instanceof RadioNodeList))f.value=v??''}
+ try{if(!model.params.reinvType)F.reinvType.value='cdi';reinvUI()}catch(_){}try{curveEditor('cdi');curveEditor('ipca')}catch(_){}
+ try{rtPremRender()}catch(e){console.error(e)}const rp=$('rtPrem');if(rp&&rp.parentNode!==$('mxERt'))$('mxERt').appendChild(rp)}
+function openEntry(sec){showSources();entryPrem();entryModes();
+ setTimeout(()=>{const el=sec==='prem'?$('mxEPrem'):sec==='imp'?$('mxEImp'):null;if(el)ov.scrollTo({top:el.offsetTop-80,behavior:'smooth'});else ov.scrollTo(0,0)},60)}
+openPrem=function(){openEntry('prem')};
+$('mxChPrem').onclick=()=>openEntry('prem');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open="config"]');if(b&&!b.closest('#mxEPrem')){e.preventDefault();e.stopImmediatePropagation();openEntry('prem')}},true);
 /* ---------- 11. início ---------- */
-$('appVer').textContent='Mesa RF 2.0';
-function boot(){undoOld();setMode2(MX.mode);mxFilt(lsGet('mesarf.mesa.trilho.v1',true)!==false);mxGo(MX.mode==='completo'?MX.comp:MX.mode)}
+$('appVer').textContent='Mesa RF 2.6';
+function boot(){undoOld();setMode2(MX.mode);mxFilt(lsGet('mesarf.mesa.trilho.v1',true)!==false);mxGo(MX.mode==='completo'?MX.comp:MX.mode);openEntry()}
 if(document.readyState==='complete')setTimeout(boot,0);else window.addEventListener('load',()=>setTimeout(boot,0));
 })();
 </script><!-- MESA:FIM --></html>
