@@ -432,3 +432,12 @@ body[data-mxpage=carteira] #overallRows td:nth-child(1),body[data-mxpage=carteir
 /* v2.3: coluna Liquidez na Lista do Mercado sem rolagem lateral */
 body[data-mxpage=mercado] #mkCharts .mk-t td:first-child,body[data-mxpage=mercado] #mkCharts .mk-t th:first-child{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body[data-mxpage=mercado] #mkCharts .mk-t td:nth-child(2),body[data-mxpage=mercado] #mkCharts .mk-t td:nth-child(3){max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v2.3: filtros rápidos da Nova alocação */
+.mx-quick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 0}
+.mx-quick .t{font-size:11px;font-weight:800;letter-spacing:.08em;color:#777;margin-right:4px}
+.mx-quick .nt{font-size:12px;color:#888}
+.mx-qb{border:1.5px solid var(--mx-line,#ddd);background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+.mx-qb small{font-weight:600;color:#888;margin-left:4px}
+.mx-qb[aria-pressed=true]{background:#F0C243;border-color:#F0C243;color:#111}
+.mx-qb[aria-pressed=true] small{color:#333}
+.mx-gainchk{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:#FFF8E1;font-size:13px;line-height:1.5}
