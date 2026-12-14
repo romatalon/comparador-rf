@@ -92,7 +92,7 @@ function fActive(){const P=model.params,f=MK.f,t=[];
  if(P.scope==='fgc')t.push('Só FGC e Tesouro');if(P.minRating)t.push('Rating ≥ '+P.minRating);if(P.qualified===false)t.push('Não qualificado');
  if(Number.isFinite(P.maxExtra))t.push('Até '+String(P.maxExtra).replace('.',',')+' ano(s) além');if(P.sameIdx)t.push('Mesmo indexador');if($('winners')?.checked)t.push('Só ganhos positivos');
  if(f.cats.length)t.push('Origem: '+f.cats.join(', '));if(f.kinds.length)t.push('Tipo: '+f.kinds.join(', '));if(f.setores.length)t.push('Setor: '+f.setores.slice(0,3).join(', ')+(f.setores.length>3?'…':''));
- if(f.em.length)t.push((f.emMode==='excl'?'Sem ':'Só ')+f.em.length+' emissor(es)');if(f.cup&&f.cup.length)t.push('Juros: '+f.cup.join(', '));
+ if(f.em.length)t.push((f.emMode==='excl'?'Sem ':'Só ')+f.em.length+' emissor(es)');if(f.cup&&f.cup.length)t.push('Juros: '+f.cup.join(', '));if(f.liq&&f.liq.length)t.push('Liquidez: '+f.liq.join(', '));
  if(f.yMin||f.yMax)t.push('Prazo '+(f.yMin?'de '+f.yMin+' ':'')+(f.yMax?'até '+f.yMax+' anos':'anos'));if(f.riskMax)t.push('Risco ≤ '+f.riskMax);
  if(f.ex!=='all')t.push(f.ex==='ex'?'Só isentos':'Só tributados');if(f.fgc!=='all')t.push(f.fgc==='sim'?'Com FGC':'Sem FGC');if(!f.noRt&&P.minRating)t.push('Sem "sem rating"');
  return t}
@@ -224,8 +224,8 @@ chooseScreen=function(){};
 function inPage(host,fn){const _m=window.modal;window.modal=function(title,html){host.innerHTML='<h2 class="mx-h2" style="display:none">'+title+'</h2>'+html;return host};try{fn()}finally{window.modal=_m}}
 
 {const _mc=mkChartsHTML;mkChartsHTML=function(){let s=_mc.apply(this,arguments);const U=new Map(model.offers.map(o=>[esc(o.uid),o]));
- s=s.replace('<th class="r">Risco</th><th>FGC</th></tr></thead>','<th class="r">Risco</th><th class="r">ROA</th><th>FGC</th></tr></thead>');
- s=s.replace(/(<tr data-mkrow="([^"]*)"[^>]*>(?:(?!<\/tr>)[\s\S])*?)(<td>(?:Sim|—)<\/td><\/tr>)/g,(m,a,u,b)=>a+'<td class="r">'+roaF(U.get(u))+'</td>'+b);return s}}
+ s=s.replace('<th class="r">Risco</th><th>FGC</th></tr></thead>','<th class="r">Risco</th><th class="r" title="'+esc(LIQ_TIP)+'">Liquidez</th><th class="r">ROA</th><th>FGC</th></tr></thead>');const X=new Map((MK.P?mkRows(MK.P):[]).map(x=>[esc(x.o.uid),x]));
+ s=s.replace(/(<tr data-mkrow="([^"]*)"[^>]*>(?:(?!<\/tr>)[\s\S])*?)(<td>(?:Sim|—)<\/td><\/tr>)/g,(m,a,u,b)=>{const x=X.get(u);return a+'<td class="r"'+(x?' title="'+esc(liqBucket(x))+'"':'')+'>'+(x?liqTxt(x):'—')+'</td><td class="r">'+roaF(U.get(u))+'</td>'+b});return s}}
 // linha do tempo do título: valor da cota na curva (bruto), que acumula juros e cai a cada cupom ou amortização
 {const _tl=mkTimeline;mkTimeline=function(P){let h=_tl.apply(this,arguments);if(!h)return h;try{
  const L=mkRows(P),x=L.find(z=>z.o.uid===MK.sel);if(!x)return h;const amt=MK.amt>0?MK.amt:10000,{leg,ev}=mkFlow(x,P,amt);if(!leg||!leg.gross)return h;
@@ -292,14 +292,30 @@ function novoRender(){const box=$('nvBody');if(!box)return;const P=MK.P=params()
 // a mesma tabela de títulos do Completo (Lista do Mercado do dia), com ganho sobre o CDI e ROA
 const roaF=o=>{const v=roaVal(o);return Number.isFinite(v)?v.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%':'—'};
 function nvTable(C,amt,pct){const S=MX.nvSort||['g',-1],k=S[0],d=S[1];
- const G={t:c=>c.x.o.label,em:c=>c.x.em,mat:c=>+c.x.mat,eixo:c=>mkVal(c.x,MK.idx||'all'),la:c=>c.la,g:c=>c.g,roa:c=>roaVal(c.x.o),rt:c=>c.x.rating||'',risk:c=>c.x.risk};
+ const G={t:c=>c.x.o.label,em:c=>c.x.em,mat:c=>+c.x.mat,eixo:c=>mkVal(c.x,MK.idx||'all'),la:c=>c.la,g:c=>c.g,roa:c=>roaVal(c.x.o),rt:c=>c.x.rating||'',risk:c=>c.x.risk,liq:c=>{const d=liqDays(c.x);return d==null?1e9:d}};
  const get=G[k]||G.g,rows=[...C].sort((a,b)=>{const va=get(a),vb=get(b);if(typeof va==='string'||typeof vb==='string')return d*String(vb??'').localeCompare(String(va??''));return d*((Number.isFinite(va)?va:-1e15)-(Number.isFinite(vb)?vb:-1e15))});
  const th=(key,lab,r)=>'<th'+(r?' class="r"':'')+' data-nvs="'+key+'" style="cursor:pointer" title="Ordenar">'+lab+(k===key?(d<0?' ▾':' ▴'):'')+'</th>';
  return '<div class="mk-card mx-card"><div class="mk-hd"><h3>Títulos para '+esc(kMoney(amt))+'</h3><span class="mk-note" style="margin:0">'+C.length+' títulos nos filtros · clique no cabeçalho para ordenar · ganho líquido sobre '+pct+'% do CDI no prazo de cada título</span></div><div class="tablewrap mk-tw" style="max-height:560px"><table class="mk-t" data-mxid="nv"><thead><tr>'+
-  th('t','Título')+'<th>Origem</th>'+th('em','Emissor')+th('mat','Vencimento')+'<th>Taxa da planilha</th>'+th('eixo',esc(MK.y==='gross'?'Bruta equiv.':MK.y==='net'?'Líquida':'Eixo'),1)+th('la','Líq. a.a.',1)+th('g','Ganho × CDI',1)+th('roa','ROA',1)+'<th>IR</th>'+th('rt','Rating')+th('risk','Risco',1)+'<th>FGC</th></tr></thead><tbody>'+
-  rows.slice(0,400).map(c=>{const x=c.x;return '<tr data-nvp="'+esc(x.o.uid)+'" class="'+(x.o.uid===MK.sel?'on':'')+'"><td><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i><b>'+esc(mkShort(x.o.label,40))+'</b>'+(x.o.code?' <small>'+esc(x.o.code)+'</small>':'')+'</td><td>'+esc(x.cat+' · '+x.tipo)+'</td><td>'+esc(mkShort(x.em,24))+'</td><td>'+fd(x.mat)+'</td><td>'+esc(rateLabel(x.rr))+'</td><td class="r"><b>'+esc(mkFmt(mkVal(x,MK.idx||'all'),MK.idx||'all'))+'</b></td><td class="r">'+pctF(c.la*100)+'</td><td class="r '+(c.g>=0?'mx-pos':'mx-neg')+'"><b>'+signed(c.g)+'</b></td><td class="r">'+roaF(x.o)+'</td><td>'+(x.ex?'Isento':'Tributado')+'</td><td>'+esc(x.rating||(x.cat==='Público'?'Soberano':'—'))+'</td><td class="r">'+(Number.isFinite(x.risk)?x.risk:'—')+'</td><td>'+(x.fgc?'Sim':'—')+'</td></tr>'}).join('')+'</tbody></table></div></div>'}
+  th('t','Título')+'<th>Origem</th>'+th('em','Emissor')+th('mat','Vencimento')+th('liq','Liquidez',1)+'<th>Taxa da planilha</th>'+th('eixo',esc(MK.y==='gross'?'Bruta equiv.':MK.y==='net'?'Líquida':'Eixo'),1)+th('la','Líq. a.a.',1)+th('g','Ganho × CDI',1)+th('roa','ROA',1)+'<th>IR</th>'+th('rt','Rating')+th('risk','Risco',1)+'<th>FGC</th></tr></thead><tbody>'+
+  rows.slice(0,400).map(c=>{const x=c.x;return '<tr data-nvp="'+esc(x.o.uid)+'" class="'+(x.o.uid===MK.sel?'on':'')+'"><td><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i><b>'+esc(mkShort(x.o.label,40))+'</b>'+(x.o.code?' <small>'+esc(x.o.code)+'</small>':'')+'</td><td>'+esc(x.cat+' · '+x.tipo)+'</td><td>'+esc(mkShort(x.em,24))+'</td><td>'+fd(x.mat)+'</td><td class="r" title="'+esc(liqBucket(x))+'">'+liqTxt(x)+'</td><td>'+esc(rateLabel(x.rr))+'</td><td class="r"><b>'+esc(mkFmt(mkVal(x,MK.idx||'all'),MK.idx||'all'))+'</b></td><td class="r">'+pctF(c.la*100)+'</td><td class="r '+(c.g>=0?'mx-pos':'mx-neg')+'"><b>'+signed(c.g)+'</b></td><td class="r">'+roaF(x.o)+'</td><td>'+(x.ex?'Isento':'Tributado')+'</td><td>'+esc(x.rating||(x.cat==='Público'?'Soberano':'—'))+'</td><td class="r">'+(Number.isFinite(x.risk)?x.risk:'—')+'</td><td>'+(x.fgc?'Sim':'—')+'</td></tr>'}).join('')+'</tbody></table></div></div>'}
 const pctF=v=>Number.isFinite(v)?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—';
 
+/* ---------- 6b. LIQUIDEZ: carência restante (ou já passada) ---------- */
+const LIQ_ORD=['Já tem liquidez','Até 30 dias','31 a 90 dias','91 a 180 dias','181 dias a 1 ano','Mais de 1 ano','Sem carência informada'];
+const LIQ_TIP='Dias até poder resgatar antes do vencimento, contados da data-base. Carência em dias conta a partir da data de emissão (se a planilha trouxer) ou de hoje; carência em data vale como está. Tesouro Direto tem liquidez diária. Sem carência na planilha: o título só sai no vencimento ou vendendo no mercado.';
+function liqDays(x){if(x.liqD!==undefined)return x.liqD;const o=x.o||{},P=MK.P||params(),base=P.base;let r=null;
+ if(x.cat==='Público')r=0;else{const c=String(o.carencia||'').trim();
+  if(c){let end=o.carenciaDate?new Date(o.carenciaDate):(dateBR(c)||null);
+   if(!end){const n=numberBR(c);if(Number.isFinite(n)){if(n<=0)end=new Date(+base);else{const st=o.emissao?new Date(o.emissao):new Date(+base);end=new Date(+st+n*DAY)}}}
+   if(end&&Number.isFinite(+end))r=Math.max(0,Math.ceil((+end-+base)/DAY))}}
+ return x.liqD=r}
+function liqBucket(x){const d=liqDays(x);return d==null?LIQ_ORD[6]:d<=0?LIQ_ORD[0]:d<=30?LIQ_ORD[1]:d<=90?LIQ_ORD[2]:d<=180?LIQ_ORD[3]:d<=365?LIQ_ORD[4]:LIQ_ORD[5]}
+function liqTxt(x){const d=liqDays(x);return d==null?'só no venc.':d<=0?'já':'em '+d+' d'}
+{const _mf=mkFilter;mkFilter=function(L,idx,skip){const R=_mf(L,idx,skip),f=MK.f.liq||[];return skip!=='liq'&&f.length?R.filter(x=>f.includes(liqBucket(x))):R}}
+{const _fa=mkFacetAHTML;mkFacetAHTML=function(L){const f=MK.f.liq||[];
+ const ch=mkFacetVals(L,'liq',liqBucket,f,LIQ_ORD).map(([v,n])=>{const h=mkChip('data-mkliq',v,f.includes(v),v+' ('+n+')');return n?h:h.replace('class="chip"','class="chip zero"')}).join('');
+ return _fa.apply(this,arguments)+'<div class="mk-row"><span class="mk-lb" title="'+esc(LIQ_TIP)+'">Liquidez <span class="mx-q">?</span></span><div class="chips">'+ch+'</div></div>'}}
+{const _bf=mkBindFilters;mkBindFilters=function(root){_bf.apply(this,arguments);root.querySelectorAll('[data-mkliq]').forEach(b=>b.onclick=()=>{const f=MK.f.liq=MK.f.liq||[],v=b.dataset.mkliq,i=f.indexOf(v);if(i<0)f.push(v);else f.splice(i,1);mkFacetsRefresh();mkRedraw()})}}
 /* ---------- 7. REALOCAÇÃO: uma tela (carteira à esquerda, troca à direita) ---------- */
 let RLI=null;
 function rlPage(keep){if(!model.positions.length){page.innerHTML='<div class="mx-empty"><p><b>Esta análise ainda não tem carteira.</b> Cole a carteira da plataforma e importe as planilhas do dia.</p><button type="button" class="mx-btn y" id="rlImp">Importar carteira e planilhas</button></div>';$('rlImp').onclick=()=>openWizard(1);return}

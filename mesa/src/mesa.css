@@ -429,3 +429,6 @@ body[data-mxpage=carteira] #overHead th *{max-width:100%;box-sizing:border-box}
 body[data-mxpage=carteira] #overallRows td:nth-child(2),body[data-mxpage=carteira] #overHead th:nth-child(2){max-width:92px!important;width:92px!important}
 body[data-mxpage=carteira] #overHead th:nth-child(2) input{width:80px!important}
 body[data-mxpage=carteira] #overallRows td:nth-child(1),body[data-mxpage=carteira] #overHead th:nth-child(1){max-width:150px!important;width:150px!important}
+/* v2.3: coluna Liquidez na Lista do Mercado sem rolagem lateral */
+body[data-mxpage=mercado] #mkCharts .mk-t td:first-child,body[data-mxpage=mercado] #mkCharts .mk-t th:first-child{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-mxpage=mercado] #mkCharts .mk-t td:nth-child(2),body[data-mxpage=mercado] #mkCharts .mk-t td:nth-child(3){max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
