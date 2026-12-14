@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 const MX=window.MX={page:null,comp:'carteira',filtOpen:false,rl:null};
-const KEY_MODE='mesarf.mesa.modo.v1',KEY_COLS='mesarf.mesa.colunas.v1',KEY_FILT='mesarf.mesa.filtros.v1',KEY_NV='mesarf.mesa.novo.v1';
+const KEY_MODE='mesarf.mesa.modo.v1',KEY_COLS='mesarf.mesa.colunas.v2',KEY_FILT='mesarf.mesa.filtros.v1',KEY_NV='mesarf.mesa.novo.v1';
 const MODES=[['novo','Nova alocação','olhar o mercado para aplicar'],['realoc','Realocação','trocar títulos da carteira'],['completo','Completo','todas as análises']];
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
@@ -178,7 +178,7 @@ function mxGo(pg){
   case 'novo':showOnly('mxPage');novoPage();break;
   case 'realoc':showOnly('mxPage');rlPage();break;
   case 'carteira':if(!model.positions.length){showOnly('overview');_so();break}showOnly('overview');renderOverview();break;
-  case 'troca':if(!model.positions.length){MX.page='carteira';showOnly('overview');_so();break}showOnly('main');$('home').hidden=false;render();trocaExtras();break;
+  case 'troca':rankHome();if(!model.positions.length){MX.page='carteira';showOnly('overview');_so();break}showOnly('main');$('home').hidden=false;render();trocaExtras();break;
   case 'mapa':showOnly('mxPage');mapaPage();break;
   case 'conc':showOnly('mxPage');concPage();break;
   case 'mercado':showOnly('mxPage');mercadoPage();break;
@@ -218,6 +218,9 @@ setMode=function(m){const k=m==='novo'?'novo':m==='simple'?'realoc':'completo';s
 chooseScreen=function(){};
 function inPage(host,fn){const _m=window.modal;window.modal=function(title,html){host.innerHTML='<h2 class="mx-h2" style="display:none">'+title+'</h2>'+html;return host};try{fn()}finally{window.modal=_m}}
 
+{const _mc=mkChartsHTML;mkChartsHTML=function(){let s=_mc.apply(this,arguments);const U=new Map(model.offers.map(o=>[esc(o.uid),o]));
+ s=s.replace('<th class="r">Risco</th><th>FGC</th></tr></thead>','<th class="r">Risco</th><th class="r">ROA</th><th>FGC</th></tr></thead>');
+ s=s.replace(/(<tr data-mkrow="([^"]*)"[^>]*>(?:(?!<\/tr>)[\s\S])*?)(<td>(?:Sim|—)<\/td><\/tr>)/g,(m,a,u,b)=>a+'<td class="r">'+roaF(U.get(u))+'</td>'+b);return s}}
 /* ---------- 6. NOVA ALOCAÇÃO: uma tela ---------- */
 {const _ms=mkScatter;mkScatter=function(R,idx){let s=_ms.apply(this,arguments);if(idx==='all')s=s.replace(/<polyline[^>]*stroke="#f47230"[^>]*><title>Curva do Tesouro[^<]*<\/title><\/polyline>/,'');return s}}
 function nvS(){const S=lsGet(KEY_NV,null)||{amt:100000,yrs:'',pct:null};return S}
@@ -240,11 +243,11 @@ function novoRender(){const box=$('nvBody');if(!box)return;const P=MK.P=params()
  const C=R.map(x=>({x,e:nvExcess(x,P),g:nvGain(x,amt,P),la:Math.pow(Math.max(x.nF,1e-9),1/Math.max(x.yrs,.08))-1})).filter(c=>Number.isFinite(c.e)).sort((a,b)=>b.e-a.e);
  if(MK.sel&&!R.some(x=>x.o.uid===MK.sel))MK.sel=null;if(!MK.sel&&C.length)MK.sel=C[0].x.o.uid;
  const sel=C.find(c=>c.x.o.uid===MK.sel),win=C.filter(c=>c.e>0).length,top=C.slice(0,12);
- const row=c=>{const x=c.x;return '<tr data-nvp="'+esc(x.o.uid)+'" class="'+(x.o.uid===MK.sel?'on':'')+'"><td><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i><b>'+esc(mkShort(x.o.label,40))+'</b></td><td>'+fd(x.mat)+'</td><td>'+esc(rateLabel(x.rr))+(x.ex?' <small class="mx-tag">isento</small>':'')+'</td><td class="r">'+pctF(c.la*100)+'</td><td class="r '+(c.g>=0?'mx-pos':'mx-neg')+'">'+signed(c.g)+'</td></tr>'};
+ const _unused=c=>{const x=c.x;return '<tr data-nvp="'+esc(x.o.uid)+'" class="'+(x.o.uid===MK.sel?'on':'')+'"><td><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i><b>'+esc(mkShort(x.o.label,40))+'</b></td><td>'+fd(x.mat)+'</td><td>'+esc(rateLabel(x.rr))+(x.ex?' <small class="mx-tag">isento</small>':'')+'</td><td class="r">'+pctF(c.la*100)+'</td><td class="r '+(c.g>=0?'mx-pos':'mx-neg')+'">'+signed(c.g)+'</td></tr>'};
  let h='<div class="mx-kp"><div><small>Títulos nos filtros</small><b>'+R.length+'</b><i>de '+L.length+' no dia</i></div><div><small>Rendem mais que '+pct+'% do CDI</small><b>'+win+'</b><i>líquido de IR, até o vencimento</i></div>'+
   (C[0]?'<div><small>Maior ganho sobre '+pct+'% do CDI</small><b class="mx-pos">'+signed(C[0].g)+'</b><i>'+esc(mkShort(C[0].x.o.label,30))+'</i></div>':'')+'<div><small>Valor do pedido</small><b>'+esc(kMoney(amt))+'</b><i>'+(MK.f.yMax?'até '+esc(MK.f.yMax)+' anos':'qualquer prazo')+'</i></div></div>';
- h+='<div class="mx-nvgrid"><div class="mx-card"><div class="mk-hd"><h3>Todos os títulos: prazo × taxa</h3>'+mkCdiCtl()+'</div><div class="mk-leg">'+MK_CAT.filter(([c])=>R.some(x=>x.cat===c)).map(([c,col])=>'<span><i style="background:'+col+';border-radius:50%"></i>'+c+'</span>').join('')+'<span><i class="ring" style="border:2.5px solid #777"></i>isento</span></div>'+mkScatter(R,'all',P)+'<p class="mx-note">Taxas de indexadores diferentes convertidas em % a.a. pela projeção das premissas, '+mkYTag()+'. Clique num ponto para ver o título.</p></div>'+
-  '<div class="mx-card"><h3>Melhores para '+esc(kMoney(amt))+' <small class="muted">ganho líquido sobre '+pct+'% do CDI, no prazo de cada título</small></h3><table class="mx-t"><thead><tr><th>Título</th><th>Venc.</th><th>Taxa</th><th class="r">Líq. a.a.</th><th class="r">Ganho × CDI</th></tr></thead><tbody>'+top.map(row).join('')+'</tbody></table>'+(C.length>12?'<p class="mx-note">Mostrando 12 de '+C.length+'. Os demais estão na lista completa abaixo.</p>':'')+'</div></div>';
+ h+='<div class="mx-card"><div class="mk-hd"><h3>Todos os títulos: prazo × taxa</h3>'+mkCdiCtl()+'</div><div class="mk-leg">'+MK_CAT.filter(([c])=>R.some(x=>x.cat===c)).map(([c,col])=>'<span><i style="background:'+col+';border-radius:50%"></i>'+c+'</span>').join('')+'<span><i class="ring" style="border:2.5px solid #777"></i>isento</span></div>'+mkScatter(R,'all',P)+'<p class="mx-note">Taxas de indexadores diferentes convertidas em % a.a. pela projeção das premissas, '+mkYTag()+'. Clique num ponto ou numa linha da tabela para ver o título.</p></div>';
+ h+=nvTable(C,amt,pct);
  if(sel){const x=sel.x;h+='<div class="mx-card mx-det"><div class="mk-hd"><h3><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i>'+esc(x.o.label)+'</h3><span class="muted">'+esc([x.o.code,x.em,x.tipo].filter(Boolean).join(' · '))+'</span></div>'+
   '<div class="mx-kp"><div><small>Taxa da planilha</small><b>'+esc(rateLabel(x.rr))+'</b><i>vence '+fd(x.mat)+' · '+x.yrs.toLocaleString('pt-BR',{maximumFractionDigits:1})+' anos</i></div><div><small>Líquido de IR a.a.</small><b>'+pctF(sel.la*100)+'</b><i>'+(x.ex?'isento':'IR '+irPct(x.ir)+' no prazo')+'</i></div>'+
   '<div><small>'+(x.ex?'Bruto equivalente (gross-up)':'Taxa como na planilha')+'</small><b>'+esc(mkFmt(mkVal(x,'all'),'all'))+'</b><i>'+(x.ex?'quanto um tributado precisaria pagar':'tributado: sem ajuste')+'</i></div>'+
@@ -252,12 +255,19 @@ function novoRender(){const box=$('nvBody');if(!box)return;const P=MK.P=params()
   '<div><small>Garantia</small><b>'+(x.fgc?'FGC':x.cat==='Público'?'Tesouro':'Sem FGC')+'</b><i>'+esc(x.rating?'rating '+x.rating:x.cat==='Público'?'risco soberano':'sem rating')+'</i></div></div>'+
   (x.fgc&&amt>250000?'<p class="mx-warn">Acima de R$ 250 mil por instituição: o que passar do limite fica sem cobertura do FGC.</p>':'')+
   '<div id="mkTlBox">'+mkTimeline(P)+'</div></div>'}
- const rows=[...R].sort((a,b)=>(mkVal(b,'all')||-1e9)-(mkVal(a,'all')||-1e9));
- h+='<details class="mx-card mx-all"><summary><b>Lista completa</b> <span class="muted">'+R.length+' títulos nos filtros · clique para escolher</span></summary><div class="tablewrap mk-tw" style="max-height:520px"><table class="mk-t"><thead><tr><th>Título</th><th>Origem</th><th>Emissor</th><th>Vencimento</th><th>Taxa da planilha</th><th class="r">% a.a. ('+esc(MK.y==='gross'?'bruta equiv.':MK.y==='net'?'líquida':'planilha')+')</th><th>IR</th><th>Rating</th><th>FGC</th></tr></thead><tbody>'+
-  rows.slice(0,400).map(x=>'<tr data-nvp="'+esc(x.o.uid)+'" class="'+(x.o.uid===MK.sel?'on':'')+'"><td><b>'+esc(mkShort(x.o.label,44))+'</b></td><td><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i>'+esc(x.cat+' · '+x.tipo)+'</td><td>'+esc(mkShort(x.em,24))+'</td><td>'+fd(x.mat)+'</td><td>'+esc(rateLabel(x.rr))+'</td><td class="r"><b>'+esc(mkFmt(mkVal(x,'all'),'all'))+'</b></td><td>'+(x.ex?'Isento':'Tributado')+'</td><td>'+esc(x.rating||(x.cat==='Público'?'Soberano':'—'))+'</td><td>'+(x.fgc?'Sim':'—')+'</td></tr>').join('')+'</tbody></table></div></details>';
- const op=box.querySelector('.mx-all')?.open;box.innerHTML=h;if(op)box.querySelector('.mx-all').open=true;
+ const sy=box.querySelector('.mk-tw')?.scrollTop||0;box.innerHTML=h;const tw=box.querySelector('.mk-tw');if(tw)tw.scrollTop=sy;
+ box.querySelectorAll('[data-nvs]').forEach(th=>th.onclick=()=>{const k=th.dataset.nvs;MX.nvSort=MX.nvSort&&MX.nvSort[0]===k?[k,-MX.nvSort[1]]:[k,-1];novoRender()});
  mkBindCharts(box);box.querySelectorAll('[data-nvp]').forEach(r=>r.onclick=()=>{MK.sel=r.dataset.nvp;novoRender();setTimeout(()=>box.querySelector('.mx-det')?.scrollIntoView({behavior:'smooth',block:'nearest'}),40)});
  requestAnimationFrame(decorate)}
+// a mesma tabela de títulos do Completo (Lista do Mercado do dia), com ganho sobre o CDI e ROA
+const roaF=o=>{const v=roaVal(o);return Number.isFinite(v)?v.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%':'—'};
+function nvTable(C,amt,pct){const S=MX.nvSort||['g',-1],k=S[0],d=S[1];
+ const G={t:c=>c.x.o.label,em:c=>c.x.em,mat:c=>+c.x.mat,eixo:c=>mkVal(c.x,'all'),la:c=>c.la,g:c=>c.g,roa:c=>roaVal(c.x.o),rt:c=>c.x.rating||'',risk:c=>c.x.risk};
+ const get=G[k]||G.g,rows=[...C].sort((a,b)=>{const va=get(a),vb=get(b);if(typeof va==='string'||typeof vb==='string')return d*String(vb??'').localeCompare(String(va??''));return d*((Number.isFinite(va)?va:-1e15)-(Number.isFinite(vb)?vb:-1e15))});
+ const th=(key,lab,r)=>'<th'+(r?' class="r"':'')+' data-nvs="'+key+'" style="cursor:pointer" title="Ordenar">'+lab+(k===key?(d<0?' ▾':' ▴'):'')+'</th>';
+ return '<div class="mk-card mx-card"><div class="mk-hd"><h3>Títulos para '+esc(kMoney(amt))+'</h3><span class="mk-note" style="margin:0">'+C.length+' títulos nos filtros · clique no cabeçalho para ordenar · ganho líquido sobre '+pct+'% do CDI no prazo de cada título</span></div><div class="tablewrap mk-tw" style="max-height:560px"><table class="mk-t" data-mxid="nv"><thead><tr>'+
+  th('t','Título')+'<th>Origem</th>'+th('em','Emissor')+th('mat','Vencimento')+'<th>Taxa da planilha</th>'+th('eixo',esc(MK.y==='gross'?'Bruta equiv.':MK.y==='net'?'Líquida':'Eixo'),1)+th('la','Líq. a.a.',1)+th('g','Ganho × CDI',1)+th('roa','ROA',1)+'<th>IR</th>'+th('rt','Rating')+th('risk','Risco',1)+'<th>FGC</th></tr></thead><tbody>'+
+  rows.slice(0,400).map(c=>{const x=c.x;return '<tr data-nvp="'+esc(x.o.uid)+'" class="'+(x.o.uid===MK.sel?'on':'')+'"><td><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i><b>'+esc(mkShort(x.o.label,40))+'</b>'+(x.o.code?' <small>'+esc(x.o.code)+'</small>':'')+'</td><td>'+esc(x.cat+' · '+x.tipo)+'</td><td>'+esc(mkShort(x.em,24))+'</td><td>'+fd(x.mat)+'</td><td>'+esc(rateLabel(x.rr))+'</td><td class="r"><b>'+esc(mkFmt(mkVal(x,'all'),'all'))+'</b></td><td class="r">'+pctF(c.la*100)+'</td><td class="r '+(c.g>=0?'mx-pos':'mx-neg')+'"><b>'+signed(c.g)+'</b></td><td class="r">'+roaF(x.o)+'</td><td>'+(x.ex?'Isento':'Tributado')+'</td><td>'+esc(x.rating||(x.cat==='Público'?'Soberano':'—'))+'</td><td class="r">'+(Number.isFinite(x.risk)?x.risk:'—')+'</td><td>'+(x.fgc?'Sim':'—')+'</td></tr>'}).join('')+'</tbody></table></div></div>'}
 const pctF=v=>Number.isFinite(v)?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—';
 
 /* ---------- 7. REALOCAÇÃO: uma tela (carteira à esquerda, troca à direita) ---------- */
@@ -285,23 +295,30 @@ function rlDet(){const el=$('rlDet');if(!el)return;const i=MX.rl,x=(RLI||[]).fin
   '<div><small>Precisa de</small><b style="font-size:15px">'+(need?esc(need.text):'—')+'</b><i>empate da troca</i></div></div></div>';
  h+='<div class="mx-card mx-chart">'+sChart(R)+'</div>';
  try{h+=sCompareBoxes(a,z)}catch(e){console.error(e)}
- const AL=alts.slice(0,8);
- h+='<div class="mx-card"><div class="mk-hd"><h3>Outras opções para esta posição <small class="muted">'+alts.length+' títulos nos filtros · clique para comparar</small></h3>'+(pk?'<button type="button" class="mx-btn" id="rlBest">Voltar para a de maior ganho</button>':'')+'</div><table class="mx-t"><thead><tr><th>Título</th><th>Venc.</th><th>Taxa</th><th class="r">Ganho a.a.</th><th class="r">Na data</th><th class="r">Valor presente</th><th>Precisa de</th></tr></thead><tbody>'+
-  AL.map(y=>{const Y=y.R,n=needsFor(a,y,P);return '<tr data-rla="'+esc(y.o.uid)+'" class="'+(y.o.uid===z.o.uid?'on':'')+'"><td><b>'+esc(mkShort(y.o.label,40))+'</b></td><td>'+fd(dateISO(y.o.maturity))+'</td><td>'+esc(rateLabel(y.rr))+(y.o.exempt?' <small>isento</small>':'')+'</td><td class="r">'+(Y.bps>0?'+':'')+Math.round(Y.bps)+' bps</td><td class="r '+(Y.diff>=0?'mx-pos':'mx-neg')+'">'+signed(Y.diff)+'</td><td class="r '+(Y.pvDiff>=0?'mx-pos':'mx-neg')+'">'+signed(Y.pvDiff)+'</td><td>'+(n?esc(n.text):'—')+'</td></tr>'}).join('')+'</tbody></table>'+
-  (alts.length>8?'<p class="mx-note">As outras '+(alts.length-8)+' estão na busca do topo (digite o nome) ou no modo Completo.</p>':'')+'</div>';
+ h+='<div class="mx-card mx-rank"><div class="mk-hd"><h3>Todas as opções para esta posição <small class="muted">a mesma tabela do Completo · marque "Comparar" para trocar a escolha</small></h3>'+(pk?'<button type="button" class="mx-btn" id="rlBest">Voltar para a de maior ganho</button>':'')+'</div><div id="rlRank"></div></div>';
  h+='<p class="mx-more"><button type="button" class="mx-btn" id="rlComp">Analisar a fundo no Completo →</button> <span class="muted">cenários, equilíbrio pelo Focus, valores e IR, saída antecipada</span></p>';
- el.innerHTML=h;
- el.querySelectorAll('[data-rla]').forEach(r=>r.onclick=()=>{const id=String(a.id);model.sPick=model.sPick||{};const best=alts[0];if(best&&best.o.uid===r.dataset.rla)delete model.sPick[id];else model.sPick[id]=r.dataset.rla;save();clientStoreLater();rlPage(true)});
+ rankHome();el.innerHTML=h;rlRankMount(i,z.o.uid);
  const bb=$('rlBest');if(bb)bb.onclick=()=>{delete model.sPick[String(a.id)];save();clientStoreLater();rlPage(true)};
  $('rlComp').onclick=()=>{index=i;focused=null;model.selection[String(model.positions[i].id)]=[z.o.uid];setMode2('completo');mxGo('troca')};
  requestAnimationFrame(decorate)}
 
+// a seção de Alternativas do motor é emprestada para a Realocação e devolvida ao Completo
+const RANKSEC=$('ranking').closest('section'),RANKMARK=document.createComment('mx-rank');RANKSEC.after(RANKMARK);
+function rankHome(){if(RANKSEC.nextSibling!==RANKMARK)RANKMARK.before(RANKSEC)}
+function rlRankMount(i,uid){const box=$('rlRank');if(!box)return;MX.rlUid=uid;if(index!==i){index=i;limit=10}focused=null;
+ try{MX.inRl=true;render()}catch(e){console.error(e)}finally{MX.inRl=false}box.appendChild(RANKSEC);rlRankFix()}
+function rlRankFix(){if(MX.page!=='realoc')return;const th=$('rankHead')?.querySelector('th');if(th)th.textContent='Usar';
+ $('ranking').querySelectorAll('[data-pick]').forEach(c=>{const z=ranked[+c.dataset.pick];c.disabled=!z?.R?.ok;c.checked=!!z&&z.o.uid===MX.rlUid;c.closest('tr')?.classList.toggle('on',c.checked)})}
+RANKSEC.addEventListener('change',e=>{if(MX.page!=='realoc')return;const el=e.target;if(el.dataset.pick==null)return;e.stopImmediatePropagation();
+ const z=ranked[+el.dataset.pick],a=model.positions[MX.rl];if(!z||!a)return;const id=String(a.id);model.sPick=model.sPick||{};
+ let best=null;ranked.forEach(y=>{if(y.R&&y.R.ok&&(!best||y.R.bps>best.R.bps))best=y});
+ if(!el.checked||(best&&best.o.uid===z.o.uid))delete model.sPick[id];else model.sPick[id]=z.o.uid;save();clientStoreLater();rlPage(true)},true);
 /* ---------- 8. COMPLETO ---------- */
 const mainEl=document.querySelector('main');
 {const sec=mainEl.querySelector(':scope>div>section');
  const ex=document.createElement('div');ex.id='mxExitBoxes';$('kpis').after(ex);
  const pk=document.createElement('div');pk.id='mxPick';ex.after(pk);
- const eq=document.createElement('div');eq.id='mxEq';const sb=$('scnBox'),rs=$('ranking')?.closest('section');const wrap=document.createElement('div');wrap.id='mxScnEq';wrap.innerHTML='<h2 class="mx-h" style="margin-top:22px">Cenários de juros e equilíbrio pelo Focus</h2>';if(rs){rs.after(wrap);wrap.append(sb,eq)}else sb.after(eq);
+ const eq=document.createElement('div');eq.id='mxEq';const sb=$('scnBox'),rs=$('ranking')?.closest('section');const wrap=document.createElement('div');wrap.id='mxScnEq';wrap.innerHTML='<h2 class="mx-h" style="margin-top:22px">Cenários de juros e equilíbrio pelo Focus</h2>';if(rs){RANKMARK.after(wrap);wrap.append(sb,eq)}else sb.after(eq);
  const ad=$('audit')?.closest('details');
  const card=document.createElement('div');card.className='mx-card';card.id='mxPlotCard';
  $('evChips').closest('.line').before(card);[$('evChips').closest('.line'),$('plot'),$('legend'),$('chartNotes')].forEach(e=>e&&card.appendChild(e))}
@@ -313,7 +330,7 @@ function pickRender(a,z){const el=$('mxPick');if(!el)return;if(!z||!z.o){el.inne
   '<div class="mx-pick"><span>Em foco: <b>'+esc(z.o.label)+'</b>.</span><span class="muted">'+(pk?(isPk?'É a escolhida para a Realocação, o resumo e a proposta.':'A Realocação e a proposta usam outra, escolhida por você.'):isBest?'É a de maior ganho a.a., a mesma da Realocação e da proposta.':'A Realocação e a proposta usam a de maior ganho a.a.')+'</span><span style="flex:1"></span>'+
   (isPk?'<button type="button" data-mxpk="0">Voltar para a de maior ganho</button>':isBest&&!pk?'':'<button type="button" data-mxpk="1">Usar esta na Realocação e na proposta</button>')+'</div>';
  el.querySelectorAll('[data-mxpk]').forEach(b=>b.onclick=()=>{model.sPick=model.sPick||{};if(b.dataset.mxpk==='1')model.sPick[id]=z.o.uid;else delete model.sPick[id];save();clientStoreLater();pickRender(a,z)})}
-{const _r=render;render=function(){const r=_r.apply(this,arguments);if(MX.page==='troca'){try{trocaExtras()}catch(e){console.error(e)}}return r}}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);if(MX.page==='realoc'&&!MX.inRl)rlRankFix();if(MX.page==='troca'){try{trocaExtras()}catch(e){console.error(e)}}return r}}
 function mapaPage(){mapCSS();let sel=MX.mapSel??(model.positions.length&&assetProblems(currentPosition(),params()).length?'all':String(index));
  if(!model.positions.length){page.innerHTML='<div class="mx-empty">Importe a carteira primeiro.</div>';return}
  page.innerHTML='<div class="mx-card mx-mapcard"><div class="mx-acts" style="justify-content:flex-end;margin-bottom:6px"><span id="mxMapPick"></span></div><div id="mxMapBody"></div></div>';
@@ -394,7 +411,7 @@ function eqRender(){mkCSS();const el=$('mxEq');if(!el)return;const z=lastFocus;i
 function fsBtn(el){if(!el||el.querySelector(':scope>.mx-fsb'))return;const b=document.createElement('button');b.type='button';b.className='mx-fsb';b.textContent='Tela cheia';b.title='Ver em tela cheia (Esc fecha)';
  b.onclick=()=>{if(document.fullscreenElement){document.exitFullscreen();return}(el.requestFullscreen||el.webkitRequestFullscreen).call(el)};el.prepend(b)}
 document.addEventListener('fullscreenchange',()=>{document.querySelectorAll('.mx-fsb').forEach(b=>b.textContent=document.fullscreenElement&&b.parentElement===document.fullscreenElement?'Sair da tela cheia':'Tela cheia')});
-const COLDEF={cc:['Emissor','Tipo','FGC'],over:['Manter líquido','Trocar líquido','ROA da troca'],rank:['% via reinvest.','ROA da troca','Risco','Isento','Rating'],mk:['Origem','Risco']};
+const COLDEF={cc:['Emissor','Tipo','FGC'],over:['Manter líquido','Trocar líquido'],rank:['% via reinvest.','Risco','Isento'],mk:['Origem','Risco'],nv:['Origem','Risco'],rankrl:['% via reinvest.','Risco','Isento','Rating','Diferença (VP)']};
 function colKey(t){return (t.textContent||'').replace(/\?/g,'').replace(/\s+/g,' ').trim()}
 function colsFor(table,id,where){if(!table)return;const ths=[...(table.tHead?.rows[0]?.cells||[])];if(ths.length<6)return;
  const st=lsGet(KEY_COLS,{}),hid=new Set(st[id]||COLDEF[id]||[]);table.dataset.mxcols=id;
@@ -407,8 +424,8 @@ function colsFor(table,id,where){if(!table)return;const ths=[...(table.tHead?.ro
 function decorate(){try{
  document.querySelectorAll('#mxPage .mk-card,#mxPage .cc-card,#mxPage .mx-card,#mxPlotCard,#mxPage .mx-mapcard,#mxEq .mx-card .mx-card,#rtPrem,#areaBox:not(:empty),#mxExs .mx-card,#coePayoff:not(:empty)').forEach(el=>{if(el.querySelector('svg,canvas'))fsBtn(el)});
  const ov=$('overallRows')?.closest('table');if(ov)colsFor(ov,'over',ov.closest('section'));
- const rt=$('ranking')?.closest('table');if(rt)colsFor(rt,'rank',rt.closest('section'));
- document.querySelectorAll('#mxPage .cc-t').forEach(t=>colsFor(t,'cc',t.parentElement));document.querySelectorAll('#mxPage .mk-t').forEach(t=>{const c=t.closest('.mk-card,.mx-card');if(c)colsFor(t,'mk',c)})}catch(e){console.error(e)}}
+ const rt=$('ranking')?.closest('table');if(rt)colsFor(rt,MX.page==='realoc'?'rankrl':'rank',rt.closest('section'));
+ document.querySelectorAll('#mxPage .cc-t').forEach(t=>colsFor(t,'cc',t.parentElement));document.querySelectorAll('#mxPage .mk-t').forEach(t=>{const c=t.closest('.mk-card,.mx-card');if(c)colsFor(t,t.dataset.mxid||'mk',c)})}catch(e){console.error(e)}}
 new MutationObserver(()=>{clearTimeout(MX.decT);MX.decT=setTimeout(decorate,120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.fullscreenElement)document.exitFullscreen()});
 
