@@ -456,3 +456,9 @@ body.mx main .evalbox .evalhead,body.mx main .evalbox .seg{display:none!importan
 #mxSideCar .mx-curvebn{flex-direction:column;align-items:flex-start;gap:8px}
 dialog>.mx-dlgx{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid var(--mx-line,#ddd);background:#fff;font-size:22px;line-height:1;cursor:pointer;z-index:5;display:flex;align-items:center;justify-content:center;padding:0;color:#222}
 dialog>.mx-dlgx:hover{background:#F0C243;border-color:#F0C243}
+table th[data-srt]:not([data-srt=""])::after{content:' ' attr(data-srt)}
+.mx-frow th{padding:3px 4px!important;background:#fafafa}
+.mx-frow input{width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:11px;padding:3px 5px;border:1px solid var(--mx-line,#ddd);border-radius:6px}
+.mk-grp.on .mx-hit{fill:rgba(240,194,67,.25)}
+.mx-grpf{background:#FFF4D6;border:1px solid #F0C243;border-radius:999px;padding:2px 10px;margin-right:6px}
+.mk-grp:hover .mx-hit{fill:rgba(240,194,67,.10)}
