@@ -105,3 +105,6 @@ body.pn-hasfull{overflow:hidden}
 .pn-cg{font-size:10.5px;color:#5B6270;text-transform:uppercase;letter-spacing:.05em}
 .pn-ok{color:#0F8A5F;font-weight:600;font-size:12px}
 .pn-calc h3{font-size:13px;margin:14px 0 4px}
+
+.pn-pvw{background:#FAFAFB;border:1px solid #EEF0F2;border-radius:8px;margin:-2px 0 10px;padding:6px}
+.pn-pv{display:block;width:100%!important;height:auto!important;max-height:none!important}

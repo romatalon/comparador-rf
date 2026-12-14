@@ -264,6 +264,38 @@ function defaultCalc(c){if(c.kind==='mk')return 'Títulos das planilhas do dia, 
  return c.d}
 
 /* ---------- 11. catálogo "+ Adicionar" ---------- */
+/* ---------- miniaturas do catálogo ---------- */
+const PV=(()=>{const W=240,Hh=110,K='#14171C',G='#C9CDD3',L='#EEF0F2',B='#2F6FE0',BL='#DCE7FB',Y='#E0B43A',O='#f47230',Gr='#00b894',P='#6a4ce2',R='#D9534F';
+ const sv=s=>'<svg viewBox="0 0 '+W+' '+Hh+'" class="pn-pv" aria-hidden="true">'+s+'</svg>';
+ const r=(x,y,w,h,f,rx)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(rx||2)+'" fill="'+f+'"/>';
+ const ln=(x1,y1,x2,y2,c,w,d)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+(w||1)+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';
+ const pl=(pts,c,w,d,f)=>'<polyline points="'+pts+'" fill="'+(f||'none')+'" stroke="'+c+'" stroke-width="'+(w||1.6)+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';
+ const ci=(x,y,rr,f,st)=>'<circle cx="'+x+'" cy="'+y+'" r="'+rr+'" fill="'+(st?'#fff':f)+'"'+(st?' stroke="'+f+'" stroke-width="1.6"':'')+'/>';
+ const axes=()=>ln(18,8,18,96,G)+ln(18,96,232,96,G)+[30,52,74].map(y=>ln(18,y,232,y,L)).join('');
+ const table=(n,cols,hl)=>{let s=r(8,8,224,12,L);for(let c=0;c<cols;c++)s+=r(14+c*(214/cols),12,214/cols*.55,4,G);for(let i=0;i<n;i++){const y=26+i*14;s+=(i===hl?r(8,y-3,224,13,'#FFF6DC'):'')+ln(8,y+11,232,y+11,L);for(let c=0;c<cols;c++)s+=r(14+c*(214/cols),y+2,214/cols*(c?.4:.7),4,c===cols-1?(i%3?Gr:R):'#9AA0A8')}return s};
+ const kpi=(n)=>{let s='';const w=(224-(n-1)*6)/n;for(let i=0;i<n;i++){const x=8+i*(w+6);s+=r(x,14,w,46,'#fff',6).replace('/>',' stroke="#E6E8EB"/>')+r(x+8,22,w*.5,4,G)+r(x+8,32,w*.7,9,K)+r(x+8,47,w*.45,4,G)}return s};
+ return {
+ resumo:sv(table(5,5,1)),
+ posicoes:sv([0,1,2,3,4,5].map(i=>r(8,8+i*16,224,13,i===1?'#FFF6DC':'#F6F7F8',4)+r(14,12+i*16,70+((i*37)%50),5,K)+r(170,12+i*16,50,5,G)).join('')+r(8,8+16,3,13,Y)),
+ trocanum:sv(kpi(3)+r(8,70,224,8,L)+r(8,70,180,8,K)+r(8,84,224,8,L)+r(8,84,150,8,K)+r(158,84,8,8,Y)),
+ trocagraf:sv(axes()+'<path d="M18 86 L60 80 L100 68 L140 56 L180 44 L232 30 L232 52 L180 60 L140 68 L100 76 L60 84 L18 88Z" fill="#F4E2DF"/>'+pl('18,86 60,80 100,68 140,56 180,44 232,30',K,2)+pl('18,88 60,84 100,76 140,68 180,60 232,52',Y,2)+pl('18,90 232,58',B,1.4,'4 3')+ln(120,8,120,96,R,1,'2 2')+ln(200,8,200,96,G,1,'2 2')+r(112,4,16,7,R,3)+r(192,4,16,7,'#9AA0A8',3)),
+ trocaarea:sv(axes()+'<path d="M18 96 L232 96 L232 50 L18 60Z" fill="#E6E8EB"/><path d="M18 60 L232 50 L232 34 L18 54Z" fill="'+BL+'"/><path d="M18 54 L232 34 L232 26 L18 52Z" fill="#FCEFC7"/><path d="M18 52 L232 26 L232 22 L18 51Z" fill="#F4D3D0"/>'),
+ alternativas:sv(table(5,6,0)),
+ explicar:sv(r(8,10,108,88,'#F6F7F8',6)+[0,1,2,3,4,5].map(i=>r(16,20+i*12,i%3===2?60:86,4,'#9AA0A8')).join('')+r(124,10,108,88,'#fff',6).replace('/>',' stroke="#E6E8EB"/>')+[0,1,2,3,4,5].map(i=>r(132,20+i*12,40,4,G)+r(196,20+i*12,28,4,K)).join('')),
+ mapa:sv(axes()+[[50,70,6,Gr],[90,52,11,Gr],[140,40,15,Gr],[180,62,8,Gr],[120,80,5,G],[210,74,4,G]].map(([x,y,rr,c])=>'<circle cx="'+x+'" cy="'+y+'" r="'+rr+'" fill="'+c+'" fill-opacity=".35" stroke="'+c+'"/>').join('')+ci(40,86,4,K)+'<circle cx="40" cy="78" r="7" fill="none" stroke="'+K+'" stroke-dasharray="2 2"/>'+pl('18,88 232,70',B,1.4,'4 3')),
+ conc:sv([['#2F6FE0',.42],['#6a4ce2',.24],['#00b894',.18],['#f2a600',.1],['#C9CDD3',.06]].reduce((a,[c,p])=>{a.s+=r(8+a.x,12,224*p-2,14,c,3);a.x+=224*p;return a},{s:'',x:0}).s+[0,1,2,3].map(i=>r(8,38+i*15,60,5,'#9AA0A8')+r(76,37+i*15,140*(1-i*.22),7,i===0?R:B,3)).join('')+ln(170,34,170,98,R,1,'3 2')),
+ saida:sv(axes()+pl('18,40 70,48 120,58 170,70 232,84',K,2)+pl('18,30 232,30',Gr,1.4,'4 3')+ci(120,58,4,Y)+ln(120,58,120,96,Y,1,'2 2')+r(126,46,50,10,'#FFF6DC',3)),
+ proposta:sv(r(60,4,120,102,'#fff',4).replace('/>',' stroke="#E6E8EB"/>')+r(70,12,60,6,K)+r(70,24,100,3,G)+r(70,32,30,14,'#F6F7F8',3)+r(104,32,30,14,'#F6F7F8',3)+r(138,32,30,14,'#FFF6DC',3)+[0,1,2,3].map(i=>r(70,54+i*9,100,3,G)).join('')+r(70,92,44,6,Y,3)),
+ mknum:sv(kpi(4)+r(8,70,140,6,G)+r(8,82,90,6,L)),
+ mkdisp:sv(axes()+pl('18,30 50,44 90,58 140,66 232,72',B,1.4,'4 3')+pl('40,52 100,56 160,62 232,66','#F4A57A',1.6)+[[40,52,O],[100,56,O],[232,66,O],[60,40,Gr,1],[110,62,Gr],[70,22,P,1],[120,30,P,1],[150,26,P,1],[190,36,P,1],[175,48,P]].map(([x,y,c,s])=>ci(x,y,3.4,c,s)).join('')),
+ mkfaixas:sv(ln(18,96,232,96,G)+[30,52,74].map(y=>ln(18,y,232,y,L)).join('')+[[26,18,22,1],[66,28,34,1],[106,30,36,1],[146,44,70,0],[186,52,64,1]].map(([x,top,bot,one],i)=>r(x,top,30,bot-top+(one?2:0),BL,3)+r(x-2,top+(bot-top)*.5,34,4,B,2)+'<rect x="'+(x+12)+'" y="'+(top-3)+'" width="6" height="6" fill="'+K+'" transform="rotate(45 '+(x+15)+' '+top+')"/>'+ln(x-2,top+30,x+32,top+30,B,1.2,'3 2')).join('')),
+ mkfluxo:sv(ln(18,70,232,70,G)+[40,62,84,106,128,150,172,194].map(x=>r(x-3,58,6,12,Gr,1)).join('')+r(213,14,10,56,K,2)+[40,128,216].map(x=>ci(x,84,3,Y)).join('')+r(18,92,60,4,G)),
+ mkvert:sv(axes()+pl('18,70 60,62 100,56 150,52 232,48',O,1.8)+[[40,58],[80,50],[120,64],[170,44],[210,56]].map(([x,y])=>ci(x,y,3.4,P)+ln(x,y,x,y<56?y+8:y-6,G,1,'2 2')).join('')),
+ mklista:sv(table(5,7,-1)),
+ selic:sv(axes()+pl('18,70 50,40 90,30 120,34','#1A1F27',2)+pl('120,34 160,46 200,56 232,60','#1A1F27',2,'4 3')+pl('18,86 50,60 90,74 120,80',Y,2)+pl('120,80 160,84 232,84',Y,2,'4 3')+ln(120,8,120,96,G,1,'2 2')+r(124,10,36,8,'#F6F7F8',3)),
+ sim:sv(r(8,10,70,22,'#F6F7F8',11)+r(84,10,70,22,'#fff',11).replace('/>',' stroke="#E6E8EB"/>')+r(160,10,70,22,'#fff',11).replace('/>',' stroke="#E6E8EB"/>')+[0,1,2].map(i=>r(8,42+i*20,60,4,'#9AA0A8')+r(80,38+i*20,150,12,'#fff',4).replace('/>',' stroke="#E6E8EB"/>')).join(''))
+ }})();
+
 function catOpen(){const groups=['Carteira','Troca','Mercado','Premissas','Ferramentas'];let q='',g='Tudo';
  const body=modal('Adicionar à tela','<div class="pn-cat"><nav class="pn-catn"></nav><div><input type="search" class="pn-catq" placeholder="Buscar: FGC, duration, cupom, faixa…"><div class="pn-catg"></div></div></div>');
  const dlg=$('modal');dlg.classList.add('pn-wide');dlg.addEventListener('close',()=>dlg.classList.remove('pn-wide'),{once:true});
@@ -271,7 +303,7 @@ function catOpen(){const groups=['Carteira','Troca','Mercado','Premissas','Ferra
  const draw=()=>{nav.innerHTML=['Tudo',...groups].map(x=>'<button type="button" class="'+(x===g?'on':'')+'" data-g="'+x+'">'+x+'<span>'+(x==='Tudo'?CAT.length:CAT.filter(c=>c.g===x).length)+'</span></button>').join('');
   nav.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{g=b.dataset.g;draw()});
   const nq=(window.norm||(s=>s.toLowerCase()));const L=CAT.filter(c=>(g==='Tudo'||c.g===g)&&(!q||nq(c.n+' '+c.d).includes(nq(q))));
-  grid.innerHTML=L.map(c=>{const on=LAY.some(b=>b.t===c.t),once=c.kind==='dom';return '<div class="pn-ci"><div class="pn-cg">'+c.g+'</div><b>'+H(c.n)+'</b><p>'+H(c.d)+'</p><div class="pn-acts">'+(on&&once?'<span class="pn-ok">✓ Na tela</span>':'<button type="button" class="pn-b dark" data-add="'+c.t+'">'+IC.plus+(on?'Adicionar outro':'Adicionar')+'</button>')+'</div></div>'}).join('')||'<p class="pn-mut">Nada encontrado.</p>';
+  grid.innerHTML=L.map(c=>{const on=LAY.some(b=>b.t===c.t),once=c.kind==='dom';return '<div class="pn-ci">'+(PV[c.t]?'<div class="pn-pvw">'+PV[c.t]+'</div>':'')+'<div class="pn-cg">'+c.g+'</div><b>'+H(c.n)+'</b><p>'+H(c.d)+'</p><div class="pn-acts">'+(on&&once?'<span class="pn-ok">✓ Na tela</span>':'<button type="button" class="pn-b dark" data-add="'+c.t+'">'+IC.plus+(on?'Adicionar outro':'Adicionar')+'</button>')+'</div></div>'}).join('')||'<p class="pn-mut">Nada encontrado.</p>';
   grid.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{addBlock(b.dataset.add);draw()})};
  qi.oninput=()=>{q=qi.value;draw()};draw();setTimeout(()=>qi.focus(),30)}
 
