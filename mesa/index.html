@@ -4922,6 +4922,31 @@ function inPage(host,fn){const _m=window.modal;window.modal=function(title,html)
 {const _mc=mkChartsHTML;mkChartsHTML=function(){let s=_mc.apply(this,arguments);const U=new Map(model.offers.map(o=>[esc(o.uid),o]));
  s=s.replace('<th class="r">Risco</th><th>FGC</th></tr></thead>','<th class="r">Risco</th><th class="r">ROA</th><th>FGC</th></tr></thead>');
  s=s.replace(/(<tr data-mkrow="([^"]*)"[^>]*>(?:(?!<\/tr>)[\s\S])*?)(<td>(?:Sim|—)<\/td><\/tr>)/g,(m,a,u,b)=>a+'<td class="r">'+roaF(U.get(u))+'</td>'+b);return s}}
+// linha do tempo do título: valor da cota na curva (bruto), que acumula juros e cai a cada cupom ou amortização
+{const _tl=mkTimeline;mkTimeline=function(P){let h=_tl.apply(this,arguments);if(!h)return h;try{
+ const L=mkRows(P),x=L.find(z=>z.o.uid===MK.sel);if(!x)return h;const amt=MK.amt>0?MK.amt:10000,{leg,ev}=mkFlow(x,P,amt);if(!leg||!leg.gross)return h;
+ const rRe=rReOf(P),t0=+P.base,t1=+x.mat,D=864e5;
+ const cota=t=>{let r=0;for(const e of ev){if(+e.date>t)break;r+=e.net*growF(rRe,P,e.date,new Date(t))}return leg.gross(new Date(t))-r};
+ const ts=new Set();for(let k=0;k<=90;k++)ts.add(Math.round(t0+(t1-D-t0)*k/90));for(const e of ev){const d=+e.date;if(d>t0&&d<t1){ts.add(d-D);ts.add(d)}}ts.add(t1-D);
+ const pts=[...ts].filter(t=>t>=t0&&t<t1).sort((a,b)=>a-b).map(t=>[t,cota(t)]).filter(p=>Number.isFinite(p[1]));if(pts.length<2)return h;
+ const W=1120,H=190,Lm=78,Rr=W-20,T=14,B=H-26,X=t=>Lm+(t-t0)/(t1-t0||1)*(Rr-Lm),COL='#0a7d4f';
+ let lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]));if(hi-lo<amt*.02){const m=(hi+lo)/2;lo=m-amt*.01;hi=m+amt*.01}
+ const raw=(hi-lo)/4,mag=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,2.5,5,10].map(k=>k*mag).find(s=>s>=raw);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+ const Y=v=>B-(v-lo)/(hi-lo)*(B-T);let g='';
+ for(let v=lo;v<=hi+st/2;v+=st)g+='<line x1="'+Lm+'" x2="'+Rr+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#ececec"/><text x="'+(Lm-8)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="11" fill="#666">'+kMoney(v).replace('R$ ','')+'</text>';
+ const y0=P.base.getUTCFullYear(),y1=x.mat.getUTCFullYear(),stp=Math.max(1,Math.ceil((y1-y0)/12));
+ for(let y=y0+1;y<=y1;y+=stp){const tt=Date.UTC(y,0,1);if(tt>t1)break;g+='<line x1="'+X(tt)+'" x2="'+X(tt)+'" y1="'+B+'" y2="'+(B+4)+'" stroke="#999"/><text x="'+X(tt)+'" y="'+(B+17)+'" text-anchor="middle" font-size="11" fill="#666">'+y+'</text>'}
+ g+='<line x1="'+Lm+'" x2="'+Rr+'" y1="'+B+'" y2="'+B+'" stroke="#999"/>';
+ if(amt>=lo&&amt<=hi)g+='<line x1="'+Lm+'" x2="'+Rr+'" y1="'+Y(amt)+'" y2="'+Y(amt)+'" stroke="#bbb" stroke-dasharray="2 3"/><text x="'+(Lm+12)+'" y="'+(Y(amt)-5)+'" font-size="10.5" fill="#777">aplicado hoje '+kMoney(amt)+'</text>';
+ g+='<polyline fill="none" stroke="'+COL+'" stroke-width="2.4" stroke-linejoin="round" points="'+pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')+'"><title>Valor da cota na curva, bruto</title></polyline>';
+ ev.filter(e=>+e.date>t0&&+e.date<t1).forEach(e=>{const d=+e.date,a1=cota(d-D),a2=cota(d);g+='<g><title>'+esc(fd(e.date)+': cota '+money(a1)+' → '+money(a2)+' (pagou '+money(e.juros+e.amort)+')')+'</title><circle cx="'+X(d)+'" cy="'+Y(a2)+'" r="3" fill="#fff" stroke="'+COL+'" stroke-width="1.6"/></g>'});
+ const e0=pts[0],e1=pts[pts.length-1];g+='<circle cx="'+X(e0[0])+'" cy="'+Y(e0[1])+'" r="3.5" fill="'+COL+'"><title>Hoje: '+money(e0[1])+'</title></circle>'+
+  '<circle cx="'+X(e1[0])+'" cy="'+Y(e1[1])+'" r="3.5" fill="'+COL+'"/><text x="'+(X(e1[0])-6)+'" y="'+(Y(e1[1])+(Y(e1[1])<T+20?14:-6))+'" text-anchor="end" font-size="11" font-weight="700" fill="'+COL+'">véspera do vencimento '+kMoney(e1[1])+'</text>';
+ const drops=ev.filter(e=>+e.date>t0&&+e.date<t1).length;
+ const why=drops?'Sobe com os juros e cai no dia de cada cupom ou amortização ('+drops+' '+(drops===1?'pagamento':'pagamentos')+' antes do vencimento; passe o mouse nos círculos).':'Este título não paga nada antes do vencimento: a cota acumula os juros até o fim.';
+ const panel='<p class="mk-sec" style="margin-top:10px">Valor da cota ao longo do tempo <span style="font-weight:500;letter-spacing:0;text-transform:none;color:#5c5c5c">· bruto, na curva, para '+esc(kMoney(amt))+' aplicados hoje</span></p><div class="plotwrap"><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Valor da cota ao longo do tempo">'+g+'</svg></div><p class="mk-note" style="margin:2px 0 0">'+why+'</p>';
+ const k=h.indexOf('<p class="mk-sec" style="margin-top:10px">');if(k<0)return h;h=h.slice(0,k)+panel+h.slice(k);
+}catch(e){console.error(e)}return h}}
 /* ---------- 6. NOVA ALOCAÇÃO: uma tela ---------- */
 {const _ms=mkScatter;mkScatter=function(R,idx){let s=_ms.apply(this,arguments);if(idx==='all')s=s.replace(/<polyline[^>]*stroke="#f47230"[^>]*><title>Curva do Tesouro[^<]*<\/title><\/polyline>/,'');return s}}
 function nvS(){const S=lsGet(KEY_NV,null)||{amt:100000,yrs:'',pct:null};return S}
