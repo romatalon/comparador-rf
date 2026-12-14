@@ -44,7 +44,7 @@ const CAT=[
  {t:'posicoes',g:'Carteira',n:'Posições da carteira',d:'Lista das posições; clique para pôr uma em foco nos blocos da troca.',w:3,kind:'dom',nodes:()=>posAside?[posAside]:[],need:hasPos,calc:'Posições coladas da plataforma (importação). A posição em foco alimenta os blocos da troca, o mapa por posição e a explicação.'},
  {t:'trocanum',g:'Troca',n:'Troca em foco: números',d:'Manter × trocar, diferença, valor presente, Precisa de, de onde vem o resultado.',w:12,kind:'dom',nodes:()=>domOf(['positionInfo','issue','scnBox','kpis','split']),need:hasPos,calc:null},
  {t:'trocagraf',g:'Troca',n:'Gráfico da troca',d:'Patrimônio manter × trocar com marcos que você liga e desliga (Selic, IR, cupons, vencimento, FGC) e a linha de % do CDI.',w:8,kind:'dom',nodes:()=>domOf(['plot','legend','chartNotes']),need:hasPos,calc:null},
- {t:'trocaarea',g:'Troca',n:'Composição do patrimônio',d:'Capital, título, reinvestimento e IR em áreas, bruto ou líquido.',w:6,kind:'dom',nodes:()=>domOf(['areaBox']),need:hasPos,calc:'Separa o patrimônio de cada opção em capital, juros do título, reinvestimento a % do CDI e IR pago, data a data.'},
+ {t:'trocaarea',g:'Troca',n:'Composição do patrimônio',d:'Capital, título, reinvestimento e IR em áreas, bruto ou líquido.',w:6,kind:'dom',init:()=>{if(!model.params.showArea){model.params.showArea=true;save();render()}},nodes:()=>domOf(['areaBox']),need:hasPos,calc:'Separa o patrimônio de cada opção em capital, juros do título, reinvestimento a % do CDI e IR pago, data a data.'},
  {t:'alternativas',g:'Troca',n:'Alternativas para a posição',d:'Todas as alternativas da posição em foco, com ordenar, filtrar nas colunas, ROA e "Usar".',w:12,kind:'dom',nodes:()=>rankSec?[rankSec]:[],need:hasPos,calc:'Cada linha é uma simulação completa (manter × trocar) contra a posição em foco, com os filtros da tela. "Precisa de" é a taxa (ou o deslocamento do CDI/IPCA) que zera a diferença.'},
  {t:'explicar',g:'Troca',n:'Explicação da troca',d:'Texto pronto para o cliente e a versão técnica com todos os números.',w:6,kind:'html',need:hasPos,html:explicarHTML,calc:'Texto gerado a partir da mesma conta do gráfico e dos números da troca em foco.'},
  {t:'mapa',g:'Carteira',n:'Mapa da carteira',d:'Por posição (ganho em R$ de cada alternativa) ou visão geral de todas as posições.',w:6,kind:'html',need:hasPos,html:mapaHTML,bind:mapaBind,calc:'Por posição: cada bolha é uma alternativa; a altura é o ganho em R$ sobre manter até a data de comparação (ou a taxa líquida, se você mudar a altura). Visão geral: cada posição no prazo × rendimento líquido a.a. sobre o valor de venda hoje.'},
@@ -63,7 +63,7 @@ const CAT=[
  {t:'sim',g:'Ferramentas',n:'Simulador de COE e títulos',d:'COE em 5 passos (DIE em PDF), saída antecipada e cadastro de título novo.',w:12,kind:'dom',nodes:()=>domOf(['simView']),need:()=>true,init:()=>{try{const f=$('coeForm');if(!f.dataset.ready){$('coePreset').innerHTML='<option value="">Escolha…</option>'+Object.entries(COE_PRESETS).map(([k,p])=>'<option value="'+k+'">'+H(p.label)+'</option>').join('');const cur=model.coes?.[model.coeIndex]||coeBlank();coeWrite(cur);coeSnap();f.dataset.ready=1}coeListRender();coeRender()}catch(e){console.error(e)}},calc:'Valor no vencimento = máx(aplicado × fator da remuneração + ajuste da estrutura; aplicado × capital garantido), no espírito do Caderno de Fórmulas de COE da B3.'}
 ];
 const CATM=Object.fromEntries(CAT.map(c=>[c.t,c]));
-const TEMPL={cart:[['resumo',12],['trocagraf',8],['posicoes',4],['trocanum',12],['alternativas',12],['mapa',6],['explicar',6],['conc',12]],
+const TEMPL={cart:[['resumo',12],['trocagraf',8],['posicoes',4],['trocanum',12],['alternativas',12],['mapa',12],['explicar',12],['conc',12]],
  novo:[['mknum',12],['mkdisp',12],['mkfaixas',12],['mkfluxo',6],['mkvert',6],['mklista',12]]};
 const SIZES=[[3,'¼'],[4,'⅓'],[6,'½'],[8,'⅔'],[12,'Inteira']],HTS=[['a','Automática'],['c','Curta'],['m','Média'],['e','Esticada']];
 
@@ -100,8 +100,8 @@ function cockShell(){const C=$('pnCock');if(C.dataset.ready)return;C.dataset.rea
  C.innerHTML='<div class="pn-top"><b class="pn-brand"><i></i>Painel RF</b><span class="pn-seg" id="pnModes"><button type="button" data-pnm="cart">Carteira</button><button type="button" data-pnm="novo">Nova alocação</button></span><span id="pnCtx" class="pn-ctx"></span><span class="pn-sp"></span>'+
  '<button type="button" class="pn-b ghost" id="pnPremB" title="Volta à tela de importação e premissas">'+IC.set+'<span id="pnPremT">Premissas</span></button><button type="button" class="pn-b ghost" id="pnImpB">'+IC.imp+'<span id="pnImpT">Importação</span></button>'+
  '<button type="button" class="pn-b ghost" id="pnFiltB" aria-expanded="false">'+IC.filt+'Filtros</button><button type="button" class="pn-b ghost" id="pnEditB">Editar layout</button><button type="button" class="pn-b dark" id="pnAddB">'+IC.plus+'Adicionar</button></div>'+
- '<div id="pnFilt" hidden><div class="pn-fh"><b>Filtros da tela</b><span class="pn-mut">valem para todos os blocos</span></div><div id="pnFiltT"></div><div id="pnFiltM"></div></div>'+
- '<div id="pnEditBar" hidden>Modo edição: arraste pelo '+IC.grip+' para mover, escolha largura e altura no topo de cada bloco, ✕ remove. <span class="pn-sp"></span><button type="button" class="pn-b" id="pnTpl">Começar de um modelo</button><button type="button" class="pn-b" id="pnClr">Limpar a tela</button><button type="button" class="pn-b dark" id="pnEditOk">Concluir edição</button></div>'+
+ '<div id="pnFilt" hidden><div class="pn-fh"><b>Filtros dos títulos</b><span class="pn-mut">valem para todos os blocos: mercado, trocas, mapa e resumo. O indexador e a busca só mudam os blocos do mercado.</span></div><div id="pnFiltM"></div><div id="pnFiltTw"><div class="pn-fh"><b>Só nas trocas da carteira</b><span class="pn-mut">limites de cada troca em relação à posição atual</span></div><div id="pnFiltT"></div></div></div>'+
+ '<div id="pnEditBar" hidden><span><b>Modo edição</b> · arraste o '+IC.grip+' para mover · puxe a borda direita ou a de baixo para mudar o tamanho (duplo clique na de baixo volta ao automático) · ✕ remove</span><span class="pn-sp"></span><button type="button" class="pn-b" id="pnTpl">Começar de um modelo</button><button type="button" class="pn-b" id="pnClr">Limpar a tela</button><button type="button" class="pn-b dark" id="pnEditOk">Concluir edição</button></div>'+
  '<div id="pnGrid"></div>';
  C.querySelectorAll('[data-pnm]').forEach(b=>b.onclick=()=>{if(ST.modo===b.dataset.pnm)return;ST.modo=b.dataset.pnm;lsSet(K.modo,ST.modo);cockRender()});
  $('pnPremB').onclick=()=>go('entrada');$('pnImpB').onclick=()=>go('entrada');
@@ -110,10 +110,10 @@ function cockShell(){const C=$('pnCock');if(C.dataset.ready)return;C.dataset.rea
  $('pnAddB').onclick=()=>catOpen();$('pnTpl').onclick=()=>tplApply();
  $('pnClr').onclick=()=>{if(!LAY.length)return;askConfirm?askConfirm('Tirar todos os blocos desta tela?',()=>{LAY=[];laySave();gridRender()}):(LAY=[],laySave(),gridRender())};
 }
-function editRender(){document.body.classList.toggle('pn-editing',ST.edit);$('pnEditBar').hidden=!ST.edit;$('pnEditB').textContent=ST.edit?'Editando…':'Editar layout'}
+function editRender(){document.body.classList.toggle('pn-editing',ST.edit);try{gridShow(false)}catch(_){}$('pnEditBar').hidden=!ST.edit;$('pnEditB').textContent=ST.edit?'Editando…':'Editar layout'}
 function filtRender(){const F=$('pnFilt');F.hidden=!ST.filt;$('pnFiltB').setAttribute('aria-expanded',ST.filt);if(!ST.filt)return;
- const fb=$('filterBar');if(fb&&fb.parentNode!==$('pnFiltT'))$('pnFiltT').appendChild(fb);
- $('pnFiltT').hidden=ST.modo!=='cart'&&!LAY.some(b=>['resumo','alternativas','trocanum','trocagraf','mapa'].includes(b.t));
+ const fb=$('filterBar');if(fb&&fb.parentNode!==$('pnFiltT')){$('pnFiltT').appendChild(fb);const h=fb.querySelector(':scope > b');if(h)h.remove();const rl=$('fRating')?.closest('label');if(rl)rl.hidden=true}
+ $('pnFiltTw').hidden=ST.modo!=='cart'&&!LAY.some(b=>['resumo','alternativas','trocanum','trocagraf','mapa'].includes(b.t));
  mkEnsure();const mf=$('mkFilt');if(mf&&mf.parentNode!==$('pnFiltM')){$('pnFiltM').appendChild(mf);try{mkBindFilters($('pnFiltM'))}catch(_){}}}
 function ctxRender(){const P=P0();
  $('pnCtx').innerHTML=ST.modo==='cart'?'<button type="button" class="pn-b ghost" id="pnCli">'+IC.user+H(model.clientName||'Nova análise')+' · '+(model.positions?.length||0)+' posições</button>':'<span class="pn-mut">'+(model.offers?.length||0).toLocaleString('pt-BR')+' títulos nas planilhas</span>';
@@ -121,7 +121,12 @@ function ctxRender(){const P=P0();
  let s='Premissas';try{s=(focusIsOn(model.params)?'Focus '+String(FOCUS.data).slice(0,5):'Projeção própria')+' · reinv. '+cdiPct(P)}catch(_){}
  $('pnPremT').textContent=s;$('pnImpT').textContent=(model.offers?.length?(new Set(model.offers.map(o=>o.source)).size)+' origens':'Importar');
  document.querySelectorAll('[data-pnm]').forEach(b=>b.classList.toggle('on',b.dataset.pnm===ST.modo))}
-function cockRender(){cockShell();layLoad();ctxRender();editRender();filtRender();gridRender()}
+// ao abrir a tela da carteira, põe em foco a posição com a melhor troca (uma vez por sessão ou após importar)
+function autoFocus(){if(ST.modo!=='cart'||ST.af||!model.positions?.length||!model.offers?.length)return;ST.af=true;
+ try{const P=params();let bi=-1,bz=null;model.positions.forEach((raw,i)=>{const a={...raw,maturity:dateISO(raw.maturity)};if(assetProblems(a,P).length)return;
+  for(const o of model.offers){if(!sourceAllowed(o.source)||o.maturity<=model.params.base||(a.code&&a.code===o.code)||!offerAllowed(a,o,P))continue;const z=compute(a,o,P);if(z.R.ok&&(!bz||z.R.pvDiff>bz.R.pvDiff)){bz=z;bi=i}}});
+  if(bi>=0&&bz.R.pvDiff>0){index=bi;const ids=model.selection[selectionKey()]||[];model.selection[selectionKey()]=[bz.o.uid,...ids.filter(id=>id!==bz.o.uid)].slice(0,5);focused=bz.o.uid;render()}}catch(e){console.warn('autoFocus',e)}}
+function cockRender(){cockShell();layLoad();autoFocus();ctxRender();editRender();filtRender();gridRender()}
 
 /* ---------- 6. blocos ---------- */
 function blockFrame(b){const c=CATM[b.t];const el=document.createElement('section');el.className='pn-blk';el.dataset.id=b.id;el.dataset.t=b.t;
@@ -129,12 +134,10 @@ function blockFrame(b){const c=CATM[b.t];const el=document.createElement('sectio
  el.innerHTML='<div class="pn-bh"><span class="pn-grip" draggable="true" title="Arraste para mover">'+IC.grip+'</span><b>'+H(c.n)+'</b><span class="pn-bsub" data-sub></span><span class="pn-sp"></span>'+
  '<button type="button" class="pn-i" data-act="cols" hidden title="Escolher colunas">'+IC.cols+'Colunas</button>'+
  '<button type="button" class="pn-i" data-act="calc" title="De onde vêm os números e as contas">'+IC.info+'<span>Como é calculado</span></button>'+
- '<label class="pn-sel" title="Largura"><select data-act="w">'+SIZES.map(([v,l])=>'<option value="'+v+'"'+((b.w||c.w)==v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
- '<label class="pn-sel" title="Altura"><select data-act="h">'+HTS.map(([v,l])=>'<option value="'+v+'"'+((b.h||'a')===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
  '<button type="button" class="pn-i only" data-act="full" title="Tela cheia (Esc fecha)">'+IC.max+'</button><button type="button" class="pn-i only" data-act="col" title="Recolher / expandir">'+(b.c?IC.down:IC.up)+'</button><button type="button" class="pn-i only" data-act="rm" title="Remover da tela">'+IC.x+'</button></div>'+
- '<div class="pn-bd"></div><div class="pn-bf" data-foot></div>';
- el.querySelector('[data-act=w]').onchange=e=>{b.w=+e.target.value;el.style.gridColumn='span '+b.w;laySave();footRender(el,b)};
- el.querySelector('[data-act=h]').onchange=e=>{b.h=e.target.value;el.dataset.h=b.h;laySave();footRender(el,b)};
+ '<div class="pn-bd"></div><div class="pn-bf" data-foot></div>'+
+ '<div class="pn-rz pn-rzx" data-rz="x" title="Arraste para alargar ou estreitar"></div><div class="pn-rz pn-rzy" data-rz="y" title="Arraste para esticar ou encurtar (duplo clique: altura automática)"></div><div class="pn-rz pn-rzxy" data-rz="xy" title="Arraste para mudar largura e altura"></div>';
+ hApply(el,b);el.querySelectorAll('[data-rz]').forEach(h=>{h.onpointerdown=e=>rzStart(e,el,b,h.dataset.rz);if(h.dataset.rz!=='x')h.ondblclick=()=>{b.h='a';hApply(el,b);laySave();footRender(el,b)}});
  el.querySelector('[data-act=col]').onclick=()=>{b.c=!b.c;laySave();gridRender()};
  el.querySelector('[data-act=rm]').onclick=()=>{LAY=LAY.filter(x=>x.id!==b.id);laySave();gridRender()};
  el.querySelector('[data-act=calc]').onclick=()=>calcOpen(b);
@@ -144,6 +147,20 @@ function blockFrame(b){const c=CATM[b.t];const el=document.createElement('sectio
  el.ondragover=e=>{e.preventDefault();el.classList.add('over')};el.ondragleave=()=>el.classList.remove('over');
  el.ondrop=e=>{e.preventDefault();el.classList.remove('over');const id=e.dataTransfer.getData('text/plain');if(!id||id===b.id)return;const from=LAY.findIndex(x=>x.id===id),to=LAY.findIndex(x=>x.id===b.id);if(from<0||to<0)return;const [m]=LAY.splice(from,1);LAY.splice(to,0,m);laySave();gridRender()};
  return el}
+/* ---------- redimensionar pelas bordas, com grade de fundo ---------- */
+function hApply(el,b){const bd=el.querySelector('.pn-bd');el.dataset.h=typeof b.h==='number'?'px':(b.h||'a');bd.style.height=typeof b.h==='number'?b.h+'px':''}
+function gridMetrics(){const G=$('pnGrid'),cs=getComputedStyle(G),pl=parseFloat(cs.paddingLeft),pr=parseFloat(cs.paddingRight),gap=parseFloat(cs.columnGap)||14,W=G.clientWidth-pl-pr;return {G,pl,gap,cw:(W-11*gap)/12}}
+function gridShow(on){const m=gridMetrics();m.G.style.setProperty('--cw',m.cw+'px');m.G.style.setProperty('--gap',m.gap+'px');m.G.classList.toggle('pn-gridon',!!on||ST.edit)}
+function rzStart(e,el,b,mode){if(e.button!==0)return;e.preventDefault();const m=gridMetrics(),r=el.getBoundingClientRect(),bd=el.querySelector('.pn-bd'),h0=bd.getBoundingClientRect().height,y0=e.clientY;
+ gridShow(true);el.classList.add('pn-rzing');document.body.classList.add('pn-rzbody');const tip=document.createElement('div');tip.className='pn-rztip';el.appendChild(tip);
+ const mv=ev=>{if(mode!=='y'){const span=Math.max(2,Math.min(12,Math.round((ev.clientX-r.left+m.gap)/(m.cw+m.gap))));if(span!==b.w){b.w=span;el.style.gridColumn='span '+span}}
+  if(mode!=='x'){const h=Math.max(120,Math.round((h0+ev.clientY-y0)/20)*20);b.h=h;hApply(el,b)}
+  tip.textContent=(b.w||CATM[b.t].w)+' de 12 colunas'+(typeof b.h==='number'?' · '+b.h+' px':'')};mv(e);
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);tip.remove();el.classList.remove('pn-rzing');document.body.classList.remove('pn-rzbody');gridShow(false);laySave();footRender(el,b);
+  // gráficos SVG se ajustam sozinhos; tabelas e mapas são refeitos
+  try{fillOne(el)}catch(_){}};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up)}
+addEventListener('resize',()=>{if(ST.edit)gridShow(false)});
 function gridRender(){const G=$('pnGrid');
  // devolve ao estacionamento tudo que é do motor
  G.querySelectorAll('[data-borrowed]').forEach(n=>{n.removeAttribute('data-borrowed');park.appendChild(n)});
@@ -186,7 +203,14 @@ function mkSlot(slot,host){const o=mkCards(),n=o[slot];if(!n){host.innerHTML='<d
  if(slot==='fluxo'){const w=document.createElement('div');w.className='mk';w.appendChild(n);if(!MK.sel){const p=document.createElement('p');p.className='pn-mut';p.textContent='Clique num ponto do Prazo × taxa ou numa linha da Lista do dia para ver o fluxo do título.';w.appendChild(p)}host.appendChild(w);return}
  const w=document.createElement('div');w.className='mk';if(slot==='kpis'&&o.note)w.appendChild(o.note);w.appendChild(n);host.appendChild(w);try{mkBindCharts(w)}catch(_){}}
 function mkDistribute(){document.querySelectorAll('.pn-blk').forEach(el=>{const b=LAY.find(x=>x.id===el.dataset.id);if(!b||b.c)return;const c=CATM[b.t];if(c.kind!=='mk')return;const bd=el.querySelector('.pn-bd');bd.innerHTML='';mkSlot(c.slot,bd);colsApply(el,b);footRender(el,b)})}
-window.mkRedraw=mkRedraw=function(){if(!$('mkCharts'))return;const y=scrollY;_mkRedraw();mkDistribute();scrollTo(0,y)};
+// filtros de título (origem, tipo, setor, emissor, prazo, IR, FGC…) valem também nas trocas; a busca e o indexador do mercado não
+let OKC={k:null};
+function pnOkSet(){const P=MK.P||params(),f=MK.f,k=(MK.reinv?1:0)+'|'+(+P.base)+'|'+model.offers.length+'|'+JSON.stringify({...f,q:''})+'|'+model.params.scope;
+ if(OKC.k===k)return OKC;const L=mkRows(P),q=f.q;f.q='';let R;try{R=mkFilter(L,'all')}finally{f.q=q}
+ OKC={k,ok:new Set(R.map(x=>x.o.uid)),known:new Set(L.map(x=>x.o.uid))};return OKC}
+{const _oa=offerAllowed;offerAllowed=function(a,o,P){if(!_oa(a,o,P))return false;if(!o||!o.uid||o.fii||o.coe)return true;try{const S=pnOkSet();return !S.known.has(o.uid)||S.ok.has(o.uid)}catch(e){return true}}}
+let pnRT=0;function pnTrocaRefresh(){if(ST.tela!=='cock'||ST.modo!=='cart'||!model.positions?.length)return;if(!LAY.some(b=>CATM[b.t].kind!=='mk'&&CATM[b.t].need===hasPos))return;clearTimeout(pnRT);pnRT=setTimeout(()=>{const y=scrollY;try{render()}catch(e){console.error(e)}fillAll();scrollTo(0,y)},250)}
+window.mkRedraw=mkRedraw=function(){if(!$('mkCharts'))return;const y=scrollY;_mkRedraw();mkDistribute();scrollTo(0,y);pnTrocaRefresh()};
 window.mkRender=mkRender=function(keep){const y=scrollY;const fm=$('mkFilt');const outside=fm&&!mkHidden.contains(fm);
  if(outside){fm.innerHTML=mkFilterHTML(mkRows(MK.P));mkBindFilters(fm.parentNode);_mkRedraw()}else _mkRender(keep);
  if(ST.filt){const mf=$('mkFilt');if(mf&&mf.parentNode!==$('pnFiltM')){$('pnFiltM').appendChild(mf);mkBindFilters($('pnFiltM'))}}
@@ -217,7 +241,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('.pn-blk[data-t="
 
 /* ---------- 9. colunas ---------- */
 function blkTable(el){return el.querySelector('.pn-bd table')}
-function colsApply(el,b){const t=blkTable(el),btn=el.querySelector('[data-act=cols]');if(!btn)return;btn.hidden=!t||t.tHead?.rows[0]?.cells.length<4;if(!t||btn.hidden)return;
+function colsApply(el,b){const t=blkTable(el),btn=el.querySelector('[data-act=cols]');if(!btn)return;btn.hidden=!(t&&t.tHead&&t.tHead.rows[0]&&t.tHead.rows[0].cells.length>=4);if(!t||btn.hidden)return;
  const hide=new Set(b.hc||[]),ths=[...t.tHead.rows[0].cells],names=ths.map(th=>(th.textContent||'').replace(/[?↑↓▲▼]/g,'').replace(/\s+/g,' ').trim());
  const idx=names.map((n,i)=>hide.has(n)?i:-1).filter(i=>i>=0);
  for(const r of t.rows){[...r.cells].forEach((c,i)=>c.classList.toggle('pn-hc',idx.includes(i)&&r.cells.length===ths.length))}}
@@ -234,7 +258,7 @@ function srcSummary(){const by=new Map();for(const o of model.offers||[]){by.set
 function premTxt(){const P=P0();let t=[];try{t.push('CDI: '+(focusIsOn(model.params)?'Copom + Focus de '+FOCUS.data:(model.params.cdiMode==='copom'?'Copom + projeção própria':model.params.cdiMode==='curve'?'por período':'fixo em '+pct(model.params.cdi))))}catch(_){}
  try{t.push('IPCA: '+(model.params.ipcaMode==='curve'?'por período':'fixo em '+pct(model.params.ipca)))}catch(_){}try{t.push('reinvestimento a '+cdiPct(P))}catch(_){}try{t.push('data-base '+fd(P.base))}catch(_){}
  try{t.push('prazo em '+(model.params.dayCount==='dc365'?'dias corridos/365':'dias úteis/252'))}catch(_){}try{if(scnOn())t.push('⚑ Cenário ligado: '+scnLabel())}catch(_){}return t}
-function custom(b){const c=CATM[b.t],out=[];if((b.w||c.w)!==c.w)out.push('largura '+SIZES.find(s=>s[0]===(b.w||c.w))[1]);if(b.h&&b.h!=='a')out.push('altura '+HTS.find(h=>h[0]===b.h)[1].toLowerCase());
+function custom(b){const c=CATM[b.t],out=[];if((b.w||c.w)!==c.w)out.push('largura '+(b.w||c.w)+' de 12 colunas');if(typeof b.h==='number')out.push('altura '+b.h+' px');else if(b.h&&b.h!=='a'){const x=HTS.find(h=>h[0]===b.h);if(x)out.push('altura '+x[1].toLowerCase())}
  if(b.hc&&b.hc.length)out.push(b.hc.length+' coluna'+(b.hc.length>1?'s':'')+' oculta'+(b.hc.length>1?'s':'')+' ('+b.hc.join(', ')+')');
  try{if(['trocagraf','mkdisp','mkvert','selic','mapa'].includes(b.t)){if(!cdiLineOn())out.push('linha do CDI desligada');else if(cdiLinePct()!==100)out.push('linha em '+cdiLinePct()+'% do CDI')}}catch(_){}
  try{if(b.t==='trocagraf'&&Array.isArray(model.params.chartEv)&&typeof EVTYPES!=='undefined'){const all=Object.keys(EVTYPES).length,on=model.params.chartEv.length;if(on<all)out.push((all-on)+' marco'+(all-on>1?'s':'')+' oculto'+(all-on>1?'s':''))}}catch(_){}
@@ -264,6 +288,8 @@ function defaultCalc(c){if(c.kind==='mk')return 'Títulos das planilhas do dia, 
  return c.d}
 
 /* ---------- 11. catálogo "+ Adicionar" ---------- */
+// quebra um nome em até 2 linhas de n letras (a 2ª só leva … se ainda sobrar)
+window.pnWrap2=pnWrap2;function pnWrap2(s,n){s=String(s||'');if(s.length<=n)return [s];const w=s.split(' ');let a='';while(w.length&&(a+(a?' ':'')+w[0]).length<=n)a+=(a?' ':'')+w.shift();if(!a){a=s.slice(0,n);w.splice(0,w.length,s.slice(n))}let r=w.join(' ');if(r.length>n)r=r.slice(0,n-1)+'…';return [a,r]}
 /* ---------- miniaturas do catálogo ---------- */
 const PV=(()=>{const W=240,Hh=110,K='#14171C',G='#C9CDD3',L='#EEF0F2',B='#2F6FE0',BL='#DCE7FB',Y='#E0B43A',O='#f47230',Gr='#00b894',P='#6a4ce2',R='#D9534F';
  const sv=s=>'<svg viewBox="0 0 '+W+' '+Hh+'" class="pn-pv" aria-hidden="true">'+s+'</svg>';
@@ -314,7 +340,7 @@ function go(t){ST.tela=t;lsSet(K.tela,t);$('pnEntry').hidden=t!=='entrada';$('pn
  scrollTo(0,0)}
 window.pnRefresh=function(){if(ST.tela==='cock')fillAll()};function pnRefreshAll(){if(ST.tela==='cock')gridRender();else entryRender()}
 // depois de importar ou mudar premissas, refaz
-{const _rv=resetView;resetView=function(){const r=_rv.apply(this,arguments);mkDone=false;if(ST.tela==='cock'){ctxRender();fillAll()}return r}}
+{const _rv=resetView;resetView=function(){const r=_rv.apply(this,arguments);mkDone=false;ST.af=false;if(ST.tela==='cock'){ctxRender();fillAll()}return r}}
 try{const _impDone=$('impDone');if(_impDone)_impDone.onclick=()=>{$('imports').close();mkDone=false;if(ST.tela==='entrada')entryRender();else pnRefreshAll()}}catch(_){}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const f=document.querySelector('.pn-full');if(f){f.classList.remove('pn-full');document.body.classList.remove('pn-hasfull')}}});
 window.PN={go,ST,CAT,LAY:()=>LAY,addBlock,tplApply};
