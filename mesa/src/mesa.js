@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 const MX=window.MX={page:null,comp:'carteira',filtOpen:false,rl:null};
-const KEY_MODE='mesarf.mesa.modo.v1',KEY_COLS='mesarf.mesa.colunas.v2',KEY_FILT='mesarf.mesa.filtros.v1',KEY_NV='mesarf.mesa.novo.v1';
+const KEY_MODE='mesarf.mesa.modo.v1',KEY_COLS='mesarf.mesa.colunas.v3',KEY_FILT='mesarf.mesa.filtros.v1',KEY_NV='mesarf.mesa.novo.v1';
 const MODES=[['novo','Nova alocação','olhar o mercado para aplicar'],['realoc','Realocação','trocar títulos da carteira'],['completo','Completo','todas as análises']];
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
@@ -39,8 +39,12 @@ top.innerHTML='<div class="r1"><div class="brand"><i>RF</i><b>Mesa RF</b></div>'
  '<div class="srch">'+ico(IC.search)+'<input id="mxQ" type="search" placeholder="Buscar título ou código" autocomplete="off" aria-label="Buscar título ou código"><div class="dd" id="mxQdd" hidden></div></div></div>'+
  '<div class="r2"><button type="button" class="mx-chip" id="mxChPrem" title="Abrir as premissas"></button><button type="button" class="mx-chip scn" id="mxChScn" hidden title="Cenário de juros ligado"></button>'+
  '<button type="button" class="mx-chip" id="mxChImp" title="Abrir importação e origens"></button><button type="button" class="mx-chip" id="mxChCli" title="Trocar de cliente ou criar nova análise"></button></div>'+
- '<div id="mxFilt"><div class="sum" id="mxFsum"></div><div class="body" id="mxFbody" hidden></div></div>';
+ '';
 nav.after(top);
+const side=document.createElement('aside');side.id='mxSide';side.setAttribute('aria-label','Filtros');
+side.innerHTML='<button type="button" class="rail-open" id="mxRailOpen" title="Mostrar filtros"><span>Filtros</span><b id="mxRailN"></b></button><div class="rail-in"><div id="mxSideCar" hidden></div><div id="mxFilt"><div class="sum" id="mxFsum"></div><div class="body" id="mxFbody"></div></div></div>';
+top.after(side);
+{const lay=()=>document.documentElement.style.setProperty('--mxTopH',top.offsetHeight+'px');new ResizeObserver(lay).observe(top);window.addEventListener('resize',lay);setTimeout(lay,0)}
 const head=document.createElement('div');head.id='mxHead';top.after(head);
 const page=document.createElement('div');page.id='mxPage';page.hidden=true;$('overview').before(page);
 const ov=document.createElement('div');ov.id='mxOv';ov.hidden=true;ov.innerHTML='<div class="ovh"><b>Importação e origens</b><span class="muted">vale para os três usos</span><span style="flex:1"></span><button type="button" id="mxOvX">Fechar e voltar ✕</button></div><div class="ovb" id="mxOvB"></div>';
@@ -92,10 +96,12 @@ function fActive(){const P=model.params,f=MK.f,t=[];
  if(f.yMin||f.yMax)t.push('Prazo '+(f.yMin?'de '+f.yMin+' ':'')+(f.yMax?'até '+f.yMax+' anos':'anos'));if(f.riskMax)t.push('Risco ≤ '+f.riskMax);
  if(f.ex!=='all')t.push(f.ex==='ex'?'Só isentos':'Só tributados');if(f.fgc!=='all')t.push(f.fgc==='sim'?'Com FGC':'Sem FGC');if(!f.noRt&&P.minRating)t.push('Sem "sem rating"');
  return t}
-function mxFsum(){const t=fActive(),q=MK.f.q;$('mxFsum').innerHTML='<b>Filtros</b>'+(t.length?'<span class="muted">('+t.length+' ativos)</span>'+t.slice(0,7).map(x=>'<span class="t on">'+esc(x)+'</span>').join('')+(t.length>7?'<span class="t">+'+(t.length-7)+'</span>':''):'<span class="muted">nenhum: todos os títulos das origens ligadas</span>')+(q?'<span class="t on">Busca: '+esc(q)+'</span>':'')+
- '<span style="flex:1"></span>'+(t.length||q?'<button type="button" class="lk" id="mxFclr">Limpar todos</button>':'')+'<button type="button" id="mxFtg" aria-expanded="'+MX.filtOpen+'">'+(MX.filtOpen?'Recolher ▴':'Abrir ▾')+'</button>';
- $('mxFtg').onclick=()=>mxFilt(!MX.filtOpen);const c=$('mxFclr');if(c)c.onclick=mxClearAll}
-function mxFilt(open){MX.filtOpen=open;$('mxFbody').hidden=!open;if(open)mxPanelMk();mxFsum()}
+function mxFsum(){const t=fActive(),q=MK.f.q;
+ $('mxFsum').innerHTML='<div class="hd"><b>Filtros</b>'+(t.length?'<span class="n">'+t.length+'</span>':'')+'<span style="flex:1"></span>'+(t.length||q?'<button type="button" class="lk" id="mxFclr">Limpar</button>':'')+'<button type="button" id="mxFtg" title="Recolher a coluna de filtros" aria-label="Recolher filtros">◂</button></div>'+
+  '<div class="tg">'+(t.length?t.map(x=>'<span class="t on">'+esc(x)+'</span>').join(''):'<span class="muted">Nenhum filtro: todos os títulos das origens ligadas.</span>')+(q?'<span class="t on">Busca: '+esc(q)+'</span>':'')+'</div>';
+ $('mxFtg').onclick=()=>mxFilt(false);const c=$('mxFclr');if(c)c.onclick=mxClearAll;const rn=$('mxRailN');if(rn)rn.textContent=t.length?String(t.length):''}
+function mxFilt(open){MX.filtOpen=open;lsSet('mesarf.mesa.trilho.v1',open);document.body.classList.toggle('mx-railoff',!open);if(open)mxPanelMk();mxFsum()}
+$('mxRailOpen').onclick=()=>mxFilt(true);
 function mxClearAll(){Object.assign(model.params,{scope:'all',minRating:'',maxExtra:null,sameIdx:false,qualified:true});syncFilters();
  MK.f={cats:[],kinds:[],setores:[],em:[],rtMin:'',noRt:true,riskMax:'',ex:'all',fgc:'all',pub:'all',yMin:'',yMax:'',q:'',cup:[],emMode:'only'};$('mxQ').value='';
  if($('winners'))$('winners').checked=false;lsSet(KEY_FILT,{});save();mxPanelMk();mxAfterFilter(true)}
@@ -172,8 +178,7 @@ function mxGo(pg){
  if($('modal')?.open)$('modal').close();
  if(['carteira','troca','mapa','conc','mercado','simulador','proposta'].includes(pg)){if(MX.mode!=='completo')setMode2('completo');MX.comp=pg}
  else if(pg==='novo'||pg==='realoc'){if(MX.mode!==pg)setMode2(pg)}
- if(MX.autoF&&pg!=='mercado'){MX.autoF=false;mxFilt(false)}
- MX.page=pg;document.body.dataset.mxpage=pg;page.className='';
+ MX.page=pg;document.body.dataset.mxpage=pg;page.className='';if(pg!=='realoc'){$('mxSideCar').hidden=true;$('mxSideCar').innerHTML=''}
  try{switch(pg){
   case 'novo':showOnly('mxPage');novoPage();break;
   case 'realoc':showOnly('mxPage');rlPage();break;
@@ -264,18 +269,18 @@ function novoPage(){mkCSS();const S=nvS();MK.idx='all';MK.amt=S.amt;if(S.yrs!=='
  novoRender()}
 function novoRender(){const box=$('nvBody');if(!box)return;const P=MK.P=params(),L=model.offers.length?mkRows(P):[];
  if(!L.length){box.innerHTML='<div class="mx-empty"><p><b>Ainda não há planilhas do dia.</b> Importe Crédito Privado, Emissão Bancária e Títulos Públicos.</p><button type="button" class="mx-btn y" id="nvImp">Importar planilhas</button></div>';$('nvImp').onclick=()=>openWizard(2);return}
- MK.idx='all';const R=mkFilter(L,'all'),S=nvS(),amt=S.amt||100000,pct=cdiLinePct();
+ if(!MK.idx||MK.idx!=='all'&&!L.some(x=>x.ik===MK.idx))MK.idx='all';const IX=MK.idx,R=mkFilter(L,IX),S=nvS(),amt=S.amt||100000,pct=cdiLinePct();
  const C=R.map(x=>({x,e:nvExcess(x,P),g:nvGain(x,amt,P),la:Math.pow(Math.max(x.nF,1e-9),1/Math.max(x.yrs,.08))-1})).filter(c=>Number.isFinite(c.e)).sort((a,b)=>b.e-a.e);
  if(MK.sel&&!R.some(x=>x.o.uid===MK.sel))MK.sel=null;if(!MK.sel&&C.length)MK.sel=C[0].x.o.uid;
  const sel=C.find(c=>c.x.o.uid===MK.sel),win=C.filter(c=>c.e>0).length,top=C.slice(0,12);
  const _unused=c=>{const x=c.x;return '<tr data-nvp="'+esc(x.o.uid)+'" class="'+(x.o.uid===MK.sel?'on':'')+'"><td><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i><b>'+esc(mkShort(x.o.label,40))+'</b></td><td>'+fd(x.mat)+'</td><td>'+esc(rateLabel(x.rr))+(x.ex?' <small class="mx-tag">isento</small>':'')+'</td><td class="r">'+pctF(c.la*100)+'</td><td class="r '+(c.g>=0?'mx-pos':'mx-neg')+'">'+signed(c.g)+'</td></tr>'};
  let h='<div class="mx-kp"><div><small>Títulos nos filtros</small><b>'+R.length+'</b><i>de '+L.length+' no dia</i></div><div><small>Rendem mais que '+pct+'% do CDI</small><b>'+win+'</b><i>líquido de IR, até o vencimento</i></div>'+
   (C[0]?'<div><small>Maior ganho sobre '+pct+'% do CDI</small><b class="mx-pos">'+signed(C[0].g)+'</b><i>'+esc(mkShort(C[0].x.o.label,30))+'</i></div>':'')+'<div><small>Valor do pedido</small><b>'+esc(kMoney(amt))+'</b><i>'+(MK.f.yMax?'até '+esc(MK.f.yMax)+' anos':'qualquer prazo')+'</i></div></div>';
- h+='<div class="mx-card"><div class="mk-hd"><h3>Todos os títulos: prazo × taxa</h3>'+mkCdiCtl()+'</div><div class="mk-leg">'+MK_CAT.filter(([c])=>R.some(x=>x.cat===c)).map(([c,col])=>'<span><i style="background:'+col+';border-radius:50%"></i>'+c+'</span>').join('')+'<span><i class="ring" style="border:2.5px solid #777"></i>isento</span></div>'+mkScatter(R,'all',P)+'<p class="mx-note">Taxas de indexadores diferentes convertidas em % a.a. pela projeção das premissas, '+mkYTag()+'. Clique num ponto ou numa linha da tabela para ver o título.</p></div>';
+ h+='<div class="mx-card"><div class="mk-hd"><h3>Todos os títulos: prazo × taxa</h3>'+mkCdiCtl()+'</div><div class="mk-leg">'+MK_CAT.filter(([c])=>R.some(x=>x.cat===c)).map(([c,col])=>'<span><i style="background:'+col+';border-radius:50%"></i>'+c+'</span>').join('')+'<span><i class="ring" style="border:2.5px solid #777"></i>isento</span></div>'+mkScatter(R,IX,P)+'<p class="mx-note">Taxas de indexadores diferentes convertidas em % a.a. pela projeção das premissas, '+mkYTag()+'. Clique num ponto ou numa linha da tabela para ver o título.</p></div>';
  h+=nvTable(C,amt,pct);
  if(sel){const x=sel.x;h+='<div class="mx-card mx-det"><div class="mk-hd"><h3><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i>'+esc(x.o.label)+'</h3><span class="muted">'+esc([x.o.code,x.em,x.tipo].filter(Boolean).join(' · '))+'</span></div>'+
   '<div class="mx-kp"><div><small>Taxa da planilha</small><b>'+esc(rateLabel(x.rr))+'</b><i>vence '+fd(x.mat)+' · '+x.yrs.toLocaleString('pt-BR',{maximumFractionDigits:1})+' anos</i></div><div><small>Líquido de IR a.a.</small><b>'+pctF(sel.la*100)+'</b><i>'+(x.ex?'isento':'IR '+irPct(x.ir)+' no prazo')+'</i></div>'+
-  '<div><small>'+(x.ex?'Bruto equivalente (gross-up)':'Taxa como na planilha')+'</small><b>'+esc(mkFmt(mkVal(x,'all'),'all'))+'</b><i>'+(x.ex?'quanto um tributado precisaria pagar':'tributado: sem ajuste')+'</i></div>'+
+  '<div><small>'+(x.ex?'Bruto equivalente (gross-up)':'Taxa como na planilha')+'</small><b>'+esc(mkFmt(mkVal(x,IX),IX))+'</b><i>'+(x.ex?'quanto um tributado precisaria pagar':'tributado: sem ajuste')+'</i></div>'+
   '<div><small>Ganho sobre '+pct+'% do CDI</small><b class="'+(sel.g>=0?'mx-pos':'mx-neg')+'">'+signed(sel.g)+'</b><i>em '+esc(kMoney(amt))+', líquido dos dois lados</i></div>'+
   '<div><small>Garantia</small><b>'+(x.fgc?'FGC':x.cat==='Público'?'Tesouro':'Sem FGC')+'</b><i>'+esc(x.rating?'rating '+x.rating:x.cat==='Público'?'risco soberano':'sem rating')+'</i></div></div>'+
   (x.fgc&&amt>250000?'<p class="mx-warn">Acima de R$ 250 mil por instituição: o que passar do limite fica sem cobertura do FGC.</p>':'')+
@@ -287,12 +292,12 @@ function novoRender(){const box=$('nvBody');if(!box)return;const P=MK.P=params()
 // a mesma tabela de títulos do Completo (Lista do Mercado do dia), com ganho sobre o CDI e ROA
 const roaF=o=>{const v=roaVal(o);return Number.isFinite(v)?v.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%':'—'};
 function nvTable(C,amt,pct){const S=MX.nvSort||['g',-1],k=S[0],d=S[1];
- const G={t:c=>c.x.o.label,em:c=>c.x.em,mat:c=>+c.x.mat,eixo:c=>mkVal(c.x,'all'),la:c=>c.la,g:c=>c.g,roa:c=>roaVal(c.x.o),rt:c=>c.x.rating||'',risk:c=>c.x.risk};
+ const G={t:c=>c.x.o.label,em:c=>c.x.em,mat:c=>+c.x.mat,eixo:c=>mkVal(c.x,MK.idx||'all'),la:c=>c.la,g:c=>c.g,roa:c=>roaVal(c.x.o),rt:c=>c.x.rating||'',risk:c=>c.x.risk};
  const get=G[k]||G.g,rows=[...C].sort((a,b)=>{const va=get(a),vb=get(b);if(typeof va==='string'||typeof vb==='string')return d*String(vb??'').localeCompare(String(va??''));return d*((Number.isFinite(va)?va:-1e15)-(Number.isFinite(vb)?vb:-1e15))});
  const th=(key,lab,r)=>'<th'+(r?' class="r"':'')+' data-nvs="'+key+'" style="cursor:pointer" title="Ordenar">'+lab+(k===key?(d<0?' ▾':' ▴'):'')+'</th>';
  return '<div class="mk-card mx-card"><div class="mk-hd"><h3>Títulos para '+esc(kMoney(amt))+'</h3><span class="mk-note" style="margin:0">'+C.length+' títulos nos filtros · clique no cabeçalho para ordenar · ganho líquido sobre '+pct+'% do CDI no prazo de cada título</span></div><div class="tablewrap mk-tw" style="max-height:560px"><table class="mk-t" data-mxid="nv"><thead><tr>'+
   th('t','Título')+'<th>Origem</th>'+th('em','Emissor')+th('mat','Vencimento')+'<th>Taxa da planilha</th>'+th('eixo',esc(MK.y==='gross'?'Bruta equiv.':MK.y==='net'?'Líquida':'Eixo'),1)+th('la','Líq. a.a.',1)+th('g','Ganho × CDI',1)+th('roa','ROA',1)+'<th>IR</th>'+th('rt','Rating')+th('risk','Risco',1)+'<th>FGC</th></tr></thead><tbody>'+
-  rows.slice(0,400).map(c=>{const x=c.x;return '<tr data-nvp="'+esc(x.o.uid)+'" class="'+(x.o.uid===MK.sel?'on':'')+'"><td><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i><b>'+esc(mkShort(x.o.label,40))+'</b>'+(x.o.code?' <small>'+esc(x.o.code)+'</small>':'')+'</td><td>'+esc(x.cat+' · '+x.tipo)+'</td><td>'+esc(mkShort(x.em,24))+'</td><td>'+fd(x.mat)+'</td><td>'+esc(rateLabel(x.rr))+'</td><td class="r"><b>'+esc(mkFmt(mkVal(x,'all'),'all'))+'</b></td><td class="r">'+pctF(c.la*100)+'</td><td class="r '+(c.g>=0?'mx-pos':'mx-neg')+'"><b>'+signed(c.g)+'</b></td><td class="r">'+roaF(x.o)+'</td><td>'+(x.ex?'Isento':'Tributado')+'</td><td>'+esc(x.rating||(x.cat==='Público'?'Soberano':'—'))+'</td><td class="r">'+(Number.isFinite(x.risk)?x.risk:'—')+'</td><td>'+(x.fgc?'Sim':'—')+'</td></tr>'}).join('')+'</tbody></table></div></div>'}
+  rows.slice(0,400).map(c=>{const x=c.x;return '<tr data-nvp="'+esc(x.o.uid)+'" class="'+(x.o.uid===MK.sel?'on':'')+'"><td><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i><b>'+esc(mkShort(x.o.label,40))+'</b>'+(x.o.code?' <small>'+esc(x.o.code)+'</small>':'')+'</td><td>'+esc(x.cat+' · '+x.tipo)+'</td><td>'+esc(mkShort(x.em,24))+'</td><td>'+fd(x.mat)+'</td><td>'+esc(rateLabel(x.rr))+'</td><td class="r"><b>'+esc(mkFmt(mkVal(x,MK.idx||'all'),MK.idx||'all'))+'</b></td><td class="r">'+pctF(c.la*100)+'</td><td class="r '+(c.g>=0?'mx-pos':'mx-neg')+'"><b>'+signed(c.g)+'</b></td><td class="r">'+roaF(x.o)+'</td><td>'+(x.ex?'Isento':'Tributado')+'</td><td>'+esc(x.rating||(x.cat==='Público'?'Soberano':'—'))+'</td><td class="r">'+(Number.isFinite(x.risk)?x.risk:'—')+'</td><td>'+(x.fgc?'Sim':'—')+'</td></tr>'}).join('')+'</tbody></table></div></div>'}
 const pctF=v=>Number.isFinite(v)?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—';
 
 /* ---------- 7. REALOCAÇÃO: uma tela (carteira à esquerda, troca à direita) ---------- */
@@ -302,7 +307,8 @@ function rlPage(keep){if(!model.positions.length){page.innerHTML='<div class="mx
  const w=it.filter(x=>x.best&&x.best.R.diff>.005),gain=w.reduce((s,x)=>s+x.best.R.diff,0),gpv=w.reduce((s,x)=>s+x.best.R.pvDiff,0),pend=it.filter(x=>!x.best).length;
  page.innerHTML='<div class="mx-kp mx-rlk"><div><small>Posições com troca que ganha</small><b>'+w.length+' de '+it.length+'</b><i>'+(pend?pend+' sem dado para calcular':'todas calculadas')+'</i></div><div><small>Ganho somado na data de cada troca</small><b class="mx-pos">'+signed(gain)+'</b><i>líquido de IR</i></div><div><small>Ganho somado a valor presente</small><b class="mx-pos">'+signed(gpv)+'</b><i>trazido a hoje pelo CDI</i></div>'+
   '<div class="acts"><button type="button" class="mx-btn y" data-pex="pdf">Proposta em PDF</button><button type="button" class="mx-btn" data-pex="png">Imagem</button></div></div>'+
-  '<div class="mx-rl"><aside class="mx-rl-l"><div class="lh"><b>Carteira</b><span class="muted">'+it.length+' posições · ordem: maior ganho</span></div><div id="rlList"></div></aside><div class="mx-rl-d" id="rlDet"></div></div>';
+  '<div class="mx-rl"><div class="mx-rl-d" id="rlDet"></div></div>';
+ const car=$('mxSideCar');car.hidden=false;car.innerHTML='<div class="lh"><b>Carteira</b><span class="muted">'+it.length+' posições · maior ganho primeiro</span></div><div id="rlList"></div>';
  page.querySelectorAll('[data-pex]').forEach(b=>b.onclick=()=>propExport(b.dataset.pex));
  rlList();rlDet()}
 function rlList(){const el=$('rlList');if(!el||!RLI)return;const q=norm(MK.f.q||'');
@@ -316,7 +322,7 @@ function rlDet(){const el=$('rlDet');if(!el)return;const i=MX.rl,x=(RLI||[]).fin
  const R=z.R,alts=sAlts(i),pk=(model.sPick||{})[String(a.id)],need=needsFor(a,z,P),tdy=t=>((+t-+R.t0)/864e5/365.25).toLocaleString('pt-BR',{maximumFractionDigits:1});
  let h='<div class="mx-card mx-sw"><div class="mx-swr"><div class="a"><small>SAIR DE</small><b>'+esc(short0(a.name))+'</b><span>'+esc(rateText(R.rateOrig||a.rateBuy).replace(/\.$/,''))+' · vence '+fd(R.TP)+'</span></div><div class="arw">→</div><div class="b"><small>'+(pk?'COMPRAR (escolhido por você)':'COMPRAR (maior ganho a.a.)')+'</small><b>'+esc(z.o.label)+'</b><span>'+esc(rateLabel(z.rr))+(z.o.exempt?' · isento':'')+' · vence '+fd(dateISO(z.o.maturity))+'</span></div></div>'+
   '<div class="mx-kp"><div><small>Manter até '+fd(R.T1)+'</small><b>'+money(R.holdAtEval)+'</b><i>líquido de IR</i></div><div><small>Trocar hoje</small><b>'+money(R.swapAtEval)+'</b><i>líquido de IR, na mesma data</i></div>'+
-  '<div><small>Diferença na data</small><b class="'+(R.diff>=0?'mx-pos':'mx-neg')+'">'+signed(R.diff)+'</b><i>'+(R.bps>0?'+':'')+Math.round(R.bps)+' bps ao ano</i></div><div><small>A valor presente</small><b class="'+(R.pvDiff>=0?'mx-pos':'mx-neg')+'">'+signed(R.pvDiff)+'</b><i>trazido a hoje pelo CDI</i></div>'+
+  '<div><small>No venc. atual ('+fd(R.TP)+')</small><b class="'+(dAt(a,z,'cur')>=0?'mx-pos':'mx-neg')+'">'+signed(dAt(a,z,'cur'))+'</b><i>'+(R.bps>0?'+':'')+Math.round(R.bps)+' bps ao ano</i></div><div><small>No venc. novo ('+fd(dateISO(z.o.maturity))+')</small><b class="'+(dAt(a,z,'new')>=0?'mx-pos':'mx-neg')+'">'+signed(dAt(a,z,'new'))+'</b><i>diferença líquida nessa data</i></div><div><small>A valor presente</small><b class="'+(R.pvDiff>=0?'mx-pos':'mx-neg')+'">'+signed(R.pvDiff)+'</b><i>trazido a hoje pelo CDI</i></div>'+
   '<div><small>Precisa de</small><b style="font-size:15px">'+(need?esc(need.text):'—')+'</b><i>empate da troca</i></div></div></div>';
  h+='<div class="mx-card mx-chart">'+sChart(R)+'</div>';
  try{h+=sCompareBoxes(a,z)}catch(e){console.error(e)}
@@ -338,6 +344,30 @@ RANKSEC.addEventListener('change',e=>{if(MX.page!=='realoc')return;const el=e.ta
  const z=ranked[+el.dataset.pick],a=model.positions[MX.rl];if(!z||!a)return;const id=String(a.id);model.sPick=model.sPick||{};
  let best=null;ranked.forEach(y=>{if(y.R&&y.R.ok&&(!best||y.R.bps>best.R.bps))best=y});
  if(!el.checked||(best&&best.o.uid===z.o.uid))delete model.sPick[id];else model.sPick[id]=z.o.uid;save();clientStoreLater();rlPage(true)},true);
+/* ---------- 7b. Diferença no vencimento atual e no vencimento do título novo ---------- */
+const DAT=new WeakMap();
+function dAt(a,z,which){if(!z||!z.R||!z.R.ok)return NaN;const R=z.R,P=R.P||params(),nm=+dateISO(z.o.maturity),cm=+R.TP;
+ const mode=which==='cur'?'pos':(nm>cm?'last':nm<cm?'first':'pos');const cur=['first','last'].includes(P.evalMode)?P.evalMode:'pos';if(mode===cur)return R.diff;
+ let M=DAT.get(P);if(!M){M=new Map();DAT.set(P,M)}const k=mode+'|'+String(a.id)+'|'+z.o.uid;if(M.has(k))return M.get(k);
+ let v=NaN;try{const z2=compute0(a,z.o,{...P,evalMode:mode});v=z2.R&&z2.R.ok?z2.R.diff:NaN}catch(e){}M.set(k,v);return v}
+const DLAB={cur:'Dif. no venc. atual',nw:'Dif. no venc. novo'};
+const DTIT={cur:'Trocar líquido − Manter líquido no vencimento do título atual',nw:'Trocar líquido − Manter líquido no vencimento do título novo (o atual fica marcado na curva até lá, ou o dinheiro do novo é reinvestido até o vencimento do atual)'};
+{const _st=setupTable;setupTable=function(id,cols,cb){if(id==='rank'||id==='over'){const k=cols.findIndex(c=>c.k==='nom');if(k>=0&&!cols.some(c=>c.k==='nomN')){
+  const getA=id==='rank'?(z=>[currentPosition(),z]):(x=>[x.a,x.best]);
+  cols=cols.slice();cols[k]={...cols[k],label:DLAB.cur,title:DTIT.cur,get:r=>{const [a,z]=getA(r);return dAt(a,z,'cur')}};
+  cols.splice(k+1,0,{k:'nomN',label:DLAB.nw,type:'num',dflt:-1,title:DTIT.nw,get:r=>{const [a,z]=getA(r);return dAt(a,z,'new')}})}}
+ return _st.call(this,id,cols,cb)};try{setupTables()}catch(e){console.error(e)}}
+const sgnTd=(v,base)=>'<td class="num '+(v>0?'positive':v<0?'negative':'')+'">'+(Number.isFinite(v)?signed(v):'—')+'</td>';
+function diffCells(){try{
+ const ths=[...($('rankHead')?.rows[0]?.cells||[])],ci=ths.findIndex(th=>th.textContent.includes(DLAB.cur));
+ if(ci>=0){const a=currentPosition();[...$('ranking').rows].forEach((tr,i)=>{const z=ranked[i];if(!z||tr.cells.length<ci+1||tr.dataset.dx)return;tr.dataset.dx=1;
+  const c=tr.cells[ci],n=document.createElement('td');c.outerHTML=sgnTd(dAt(a,z,'cur'));tr.cells[ci].after(n);n.outerHTML=sgnTd(dAt(a,z,'new'))})}
+ const oh=[...($('overHead')?.rows[0]?.cells||[])],oi=oh.findIndex(th=>th.textContent.includes(DLAB.cur));
+ if(oi>=0&&Array.isArray(overShown)){[...$('overallRows').rows].forEach((tr,i)=>{const x=overShown[i];if(!x||tr.cells.length<oi+1||tr.dataset.dx)return;tr.dataset.dx=1;
+  const c=tr.cells[oi],n=document.createElement('td');c.outerHTML=sgnTd(dAt(x.a,x.best,'cur'));tr.cells[oi].after(n);n.outerHTML=sgnTd(dAt(x.a,x.best,'new'))})}
+}catch(e){console.error(e)}}
+{const _r0=render;render=function(){const r=_r0.apply(this,arguments);diffCells();return r}}
+{const _ro=renderOverview;renderOverview=function(){const r=_ro.apply(this,arguments);diffCells();return r}}
 /* ---------- 8. COMPLETO ---------- */
 const mainEl=document.querySelector('main');
 {const sec=mainEl.querySelector(':scope>div>section');
@@ -346,7 +376,11 @@ const mainEl=document.querySelector('main');
  const eq=document.createElement('div');eq.id='mxEq';const sb=$('scnBox'),rs=$('ranking')?.closest('section');const wrap=document.createElement('div');wrap.id='mxScnEq';wrap.innerHTML='<h2 class="mx-h" style="margin-top:22px">Cenários de juros e equilíbrio pelo Focus</h2>';if(rs){RANKMARK.after(wrap);wrap.append(sb,eq)}else sb.after(eq);
  const ad=$('audit')?.closest('details');
  const card=document.createElement('div');card.className='mx-card';card.id='mxPlotCard';
- $('evChips').closest('.line').before(card);[$('evChips').closest('.line'),$('plot'),$('legend'),$('chartNotes')].forEach(e=>e&&card.appendChild(e))}
+ $('evChips').closest('.line').before(card);[$('evChips').closest('.line'),$('plot'),$('legend'),$('chartNotes')].forEach(e=>e&&card.appendChild(e))
+ // painel: gráfico e data de comparação à esquerda, saída, riscos e origem do rendimento à direita
+ const dash=document.createElement('div');dash.className='mx-dash';const dl=document.createElement('div');dl.className='mx-dl';const dr=document.createElement('div');dr.className='mx-dr';dash.append(dl,dr);pk.after(dash);
+ [$('evalModeSel').closest('.line'),sec.querySelector('.evalbox'),card,$('valuesButton').closest('.line'),ad,$('areaBox'),$('split')].forEach(e=>e&&dl.appendChild(e));
+ [pk,ex].forEach(e=>e&&dr.appendChild(e))}
 function trocaExtras(){if(MX.page!=='troca'||!model.positions.length)return;const a=currentPosition(),z=lastFocus;
  let h='';try{if(z&&z.R&&z.R.ok)h=sCompareBoxes(a,z)}catch(e){console.error(e)}$('mxExitBoxes').innerHTML=h;pickRender(a,z);eqRender();requestAnimationFrame(decorate)}
 function pickRender(a,z){const el=$('mxPick');if(!el)return;if(!z||!z.o){el.innerHTML='';return}
@@ -375,7 +409,7 @@ function mercadoPage(){mkCSS();const P=MK.P=params(),L=model.offers.length?mkRow
  if(!MK.vx){const has=k=>L.some(x=>x.cat==='Público'&&(k==='pos'?x.ik==='cdimais':x.ik===k));MK.vx=['ipca','pre','pos'].find(has)||'ipca'}
  if(MK.sel&&!L.some(x=>x.o.uid===MK.sel))MK.sel=null;
  page.innerHTML='<p class="mx-note" style="margin:0 0 8px">'+L.length.toLocaleString('pt-BR')+' títulos das planilhas · data-base '+fd(P.base)+' · indexador, taxa e cupons ficam no painel de filtros, aberto acima.</p><div id="mkBody"><div class="mk"><div id="mkCharts"></div></div></div>';
- if(!MX.filtOpen){MX.autoF=true;mxFilt(true)}mkRender(false)}
+ mkRender(false)}
 
 /* ---------- 8. Equilíbrio: deslocamento da curva das premissas (Focus), por indexador ---------- */
 // choque em janela [from,to) somado à projeção (só daqui para frente), sem mexer em model.params
@@ -436,7 +470,7 @@ function eqRender(){mkCSS();const el=$('mxEq');if(!el)return;const z=lastFocus;i
 function fsBtn(el){if(!el||el.querySelector(':scope>.mx-fsb'))return;const b=document.createElement('button');b.type='button';b.className='mx-fsb';b.textContent='Tela cheia';b.title='Ver em tela cheia (Esc fecha)';
  b.onclick=()=>{if(document.fullscreenElement){document.exitFullscreen();return}(el.requestFullscreen||el.webkitRequestFullscreen).call(el)};el.prepend(b)}
 document.addEventListener('fullscreenchange',()=>{document.querySelectorAll('.mx-fsb').forEach(b=>b.textContent=document.fullscreenElement&&b.parentElement===document.fullscreenElement?'Sair da tela cheia':'Tela cheia')});
-const COLDEF={cc:['Emissor','Tipo','FGC'],over:['Manter líquido','Trocar líquido'],rank:['% via reinvest.','Risco','Isento'],mk:['Origem','Risco'],nv:['Origem','Risco'],rankrl:['% via reinvest.','Risco','Isento','Rating','Diferença (VP)']};
+const COLDEF={cc:['Emissor','Tipo','FGC'],over:['Manter líquido','Trocar líquido'],rank:['% via reinvest.','Risco','Isento','Rating'],mk:['Origem','Risco'],nv:['Origem','Risco','Emissor','IR'],rankrl:['% via reinvest.','Risco','Isento','Rating','Diferença (VP)','Ganho a.a.']};
 function colKey(t){return (t.textContent||'').replace(/\?/g,'').replace(/\s+/g,' ').trim()}
 function colsFor(table,id,where){if(!table)return;const ths=[...(table.tHead?.rows[0]?.cells||[])];if(ths.length<6)return;
  const st=lsGet(KEY_COLS,{}),hid=new Set(st[id]||COLDEF[id]||[]);table.dataset.mxcols=id;
@@ -449,7 +483,7 @@ function colsFor(table,id,where){if(!table)return;const ths=[...(table.tHead?.ro
 function decorate(){try{
  document.querySelectorAll('#mxPage .mk-card,#mxPage .cc-card,#mxPage .mx-card,#mxPlotCard,#mxPage .mx-mapcard,#mxEq .mx-card .mx-card,#rtPrem,#areaBox:not(:empty),#mxExs .mx-card,#coePayoff:not(:empty)').forEach(el=>{if(el.querySelector('svg,canvas'))fsBtn(el)});
  const ov=$('overallRows')?.closest('table');if(ov)colsFor(ov,'over',ov.closest('section'));
- const rt=$('ranking')?.closest('table');if(rt)colsFor(rt,MX.page==='realoc'?'rankrl':'rank',rt.closest('section'));
+ const rt=$('ranking')?.closest('table');if(rt){const rid=MX.page==='realoc'?'rankrl':'rank';document.querySelectorAll('.mx-colsbar[data-for="'+(rid==='rank'?'rankrl':'rank')+'"]').forEach(b=>b.remove());colsFor(rt,rid,rt.closest('section'))}
  document.querySelectorAll('#mxPage .cc-t').forEach(t=>colsFor(t,'cc',t.parentElement));document.querySelectorAll('#mxPage .mk-t').forEach(t=>{const c=t.closest('.mk-card,.mx-card');if(c)colsFor(t,t.dataset.mxid||'mk',c)})}catch(e){console.error(e)}}
 new MutationObserver(()=>{clearTimeout(MX.decT);MX.decT=setTimeout(decorate,120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.fullscreenElement)document.exitFullscreen()});
@@ -458,6 +492,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.fullscreen
 
 /* ---------- 11. início ---------- */
 $('appVer').textContent='Mesa RF 2.0';
-function boot(){undoOld();setMode2(MX.mode);mxFilt(false);mxGo(MX.mode==='completo'?MX.comp:MX.mode)}
+function boot(){undoOld();setMode2(MX.mode);mxFilt(lsGet('mesarf.mesa.trilho.v1',true)!==false);mxGo(MX.mode==='completo'?MX.comp:MX.mode)}
 if(document.readyState==='complete')setTimeout(boot,0);else window.addEventListener('load',()=>setTimeout(boot,0));
 })();
