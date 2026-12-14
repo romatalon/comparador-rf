@@ -295,3 +295,28 @@ body.mx-ovopen{overflow:hidden}
 .mx-tag{font-size:11px;background:var(--mx-soft);border-radius:6px;padding:1px 5px;color:var(--mx-sub)}
 .mx-card input[type=number]{max-width:84px}
 .mx-ask input[type=number]{max-width:none}
+.mx-rank section{background:transparent!important;padding:0!important;box-shadow:none!important;border:0!important;margin:0!important}
+.mx-rank section>.line:first-child{display:none}
+.mx-rank #ranking tr.on{background:var(--mx-yl)}
+.mx-rank #ranking,.mx-rank #rankHead{font-size:13px}
+.mx-rank #rankHead th{white-space:normal;font-size:12px;line-height:1.25;padding-left:6px!important;padding-right:6px!important}
+.mx-rank #ranking td{white-space:nowrap;padding-left:6px!important;padding-right:6px!important}
+.mx-rank #ranking td:nth-child(2){max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.mx-rank #rankHead input,.mx-rank #rankHead select{min-width:0;max-width:100%;box-sizing:border-box}
+.mx-rank #rankHead input[type=date]{width:104px;font-size:12px;padding:4px}
+.mx-rl{grid-template-columns:300px minmax(0,1fr)}
+.mx-rank #ranking td:nth-child(2){max-width:190px}
+.mx-rank #rankHead input[type=date]{width:92px}
+.mx-rank #ranking td,.mx-rank #rankHead th{max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.mx-rank #ranking td:first-child,.mx-rank #rankHead th:first-child{width:44px}
+#nvBody .mk-t td:first-child{max-width:250px;overflow:hidden;text-overflow:ellipsis}
+#nvBody .mk-t td,#nvBody .mk-t th{padding-left:6px;padding-right:6px}
+.mx-rank #ranking td small{display:none}
+.mx-rank #ranking td br{display:none}
+.mx-rank #rankHead input:not([type=date]),.mx-rank #rankHead select{width:72px}
+.mx-rank #rankHead tr:nth-child(2) th:nth-child(2) input{width:150px}
+.mx-rank #ranking td:nth-child(2),.mx-rank #rankHead th:nth-child(2){max-width:180px}
+.mx-rank #rankHead input[type=date]{width:86px}
+.mx-rank #ranking td,.mx-rank #rankHead th{padding-left:5px!important;padding-right:5px!important}
+.mx-rank #ranking td:nth-child(2),.mx-rank #rankHead th:nth-child(2){max-width:165px}.mx-rank #rankHead tr:nth-child(2) th:nth-child(2) input{width:130px}
+.mx-rank #rankHead th,.mx-rank #ranking td{min-width:0!important}.mx-rank #rankHead th:nth-child(2){width:170px}
