@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
 const H=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const K={tela:'painelrf.pn.tela.v1',modo:'painelrf.pn.modo.v1',lay:m=>'painelrf.pn.layout.'+m+'.v1'};
+const K={tela:'painelrf.pn.tela.v1',modo:'painelrf.pn.modo.v1',sub:'painelrf.pn.sub.v1',lay:m=>'painelrf.pn.layout.'+m+'.v1'};
 const ico=p=>'<svg class="pn-ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const IC={plus:ico('<path d="M12 5v14M5 12h14"/>'),grip:ico('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>'),
  info:ico('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h0"/>'),x:ico('<path d="M6 6l12 12M18 6L6 18"/>'),up:ico('<path d="M6 15l6-6 6 6"/>'),down:ico('<path d="M6 9l6 6 6-6"/>'),
@@ -23,7 +23,7 @@ const park=document.createElement('div');park.id='pnPark';park.hidden=true;docum
 const mkHidden=document.createElement('div');mkHidden.id='mkBody';mkHidden.hidden=true;park.appendChild(mkHidden);
 const app=document.createElement('div');app.id='pnApp';document.body.prepend(app);
 app.innerHTML='<div id="pnEntry" hidden></div><div id="pnCock" hidden></div>';
-const ST={tela:lsGet(K.tela,'entrada'),modo:lsGet(K.modo,'cart'),edit:false,filt:false};
+const ST={tela:lsGet(K.tela,'entrada'),modo:lsGet(K.modo,'cart'),sub:lsGet(K.sub,'cart'),edit:false,filt:false};
 
 /* ---------- 2. catálogo de blocos ---------- */
 // kind: dom (pega elementos do motor emprestados) ou html (função que devolve HTML)
@@ -63,17 +63,21 @@ const CAT=[
  {t:'sim',g:'Ferramentas',n:'Simulador de COE e títulos',d:'COE em 5 passos (DIE em PDF), saída antecipada e cadastro de título novo.',w:12,kind:'dom',nodes:()=>domOf(['simView']),need:()=>true,init:()=>{try{const f=$('coeForm');if(!f.dataset.ready){$('coePreset').innerHTML='<option value="">Escolha…</option>'+Object.entries(COE_PRESETS).map(([k,p])=>'<option value="'+k+'">'+H(p.label)+'</option>').join('');const cur=model.coes?.[model.coeIndex]||coeBlank();coeWrite(cur);coeSnap();f.dataset.ready=1}coeListRender();coeRender()}catch(e){console.error(e)}},calc:'Valor no vencimento = máx(aplicado × fator da remuneração + ajuste da estrutura; aplicado × capital garantido), no espírito do Caderno de Fórmulas de COE da B3.'}
 ];
 const CATM=Object.fromEntries(CAT.map(c=>[c.t,c]));
-const TEMPL={cart:[['resumo',12],['trocagraf',8],['posicoes',4],['trocanum',12],['alternativas',12],['mapa',12],['explicar',12],['conc',12]],
+const TEMPL={cart:[['mapa',12,{sel:'all'}],['resumo',12]],
+ troca:[['trocagraf',8],['posicoes',4],['trocanum',12],['alternativas',12],['mapa',6],['explicar',6]],
  novo:[['mknum',12],['mkdisp',12],['mkfaixas',12],['mkfluxo',6],['mkvert',6],['mklista',12]]};
 const SIZES=[[3,'¼'],[4,'⅓'],[6,'½'],[8,'⅔'],[12,'Inteira']],HTS=[['a','Automática'],['c','Curta'],['m','Média'],['e','Esticada']];
 
 /* ---------- 3. layout salvo ---------- */
 let LAY=[];
 // cada modo tem os seus blocos: Carteira = carteira, trocas e simulador; Nova alocação = mercado do dia. Premissas nos dois.
-const MODEG={cart:['Carteira','Troca','Premissas','Ferramentas'],novo:['Mercado','Premissas']};
-function inMode(t){const c=CATM[t];return !!c&&MODEG[ST.modo].includes(c.g)}
-function layLoad(){LAY=lsGet(K.lay(ST.modo),null);if(!Array.isArray(LAY))LAY=[];LAY=LAY.filter(b=>inMode(b.t))}
-function laySave(){lsSet(K.lay(ST.modo),LAY)}
+// Carteira tem 2 telas: "Carteira atual" (mapa + posições com a sugestão de troca) e "Análise das trocas" (gráficos e tabelas da troca). Nova alocação = mercado do dia.
+const MODEG={cart:['Carteira','Premissas'],troca:['Troca','Carteira','Premissas','Ferramentas'],novo:['Mercado','Premissas']};
+function scr(){return ST.modo==='novo'?'novo':(ST.sub==='troca'?'troca':'cart')}
+function inMode(t){const c=CATM[t];return !!c&&MODEG[scr()].includes(c.g)}
+function layLoad(){LAY=lsGet(K.lay(scr()),null);if(!Array.isArray(LAY)){LAY=scr()==='novo'?[]:tplLay()}LAY=LAY.filter(b=>inMode(b.t))}
+function laySave(){lsSet(K.lay(scr()),LAY)}
+function tplLay(){return TEMPL[scr()].map(([t,w,o])=>({id:nid(),t,w,h:'a',...(o?{o:{...o}}:{})}))}
 let uidN=0;const nid=()=>'b'+Date.now().toString(36)+(uidN++);
 
 /* ---------- 4. entrada: importação + premissas ---------- */
@@ -100,13 +104,14 @@ try{const _rp=rtPremRender;rtPremRender=function(){if(ST.tela==='entrada'){const
 
 /* ---------- 5. cockpit ---------- */
 function cockShell(){const C=$('pnCock');if(C.dataset.ready)return;C.dataset.ready=1;
- C.innerHTML='<div class="pn-top"><b class="pn-brand"><i></i>Painel RF</b><span class="pn-seg" id="pnModes"><button type="button" data-pnm="cart">Carteira</button><button type="button" data-pnm="novo">Nova alocação</button></span><span id="pnCtx" class="pn-ctx"></span><span class="pn-sp"></span>'+
+ C.innerHTML='<div class="pn-top"><b class="pn-brand"><i></i>Painel RF</b><span class="pn-seg" id="pnModes"><button type="button" data-pnm="cart">Carteira</button><button type="button" data-pnm="novo">Nova alocação</button></span><span class="pn-seg pn-sub" id="pnSubs"><button type="button" data-pns="cart">Carteira atual</button><button type="button" data-pns="troca">Análise das trocas</button></span><span id="pnCtx" class="pn-ctx"></span><span class="pn-sp"></span>'+
  '<button type="button" class="pn-b ghost" id="pnPremB" title="Volta à tela de importação e premissas">'+IC.set+'<span id="pnPremT">Premissas</span></button><button type="button" class="pn-b ghost" id="pnImpB">'+IC.imp+'<span id="pnImpT">Importação</span></button>'+
  '<button type="button" class="pn-b ghost" id="pnFiltB" aria-expanded="false">'+IC.filt+'Filtros</button><button type="button" class="pn-b ghost" id="pnEditB">Editar layout</button><button type="button" class="pn-b dark" id="pnAddB">'+IC.plus+'Adicionar</button></div>'+
  '<div id="pnFilt" hidden><div class="pn-fh"><b>Filtros dos títulos</b><span class="pn-mut">valem para todos os blocos: mercado, trocas, mapa e resumo. O indexador e a busca só mudam os blocos do mercado.</span></div><div id="pnFiltM"></div><div id="pnFiltTw"><div class="pn-fh"><b>Só nas trocas da carteira</b><span class="pn-mut">limites de cada troca em relação à posição atual</span></div><div id="pnFiltT"></div></div></div>'+
  '<div id="pnEditBar" hidden><span><b>Modo edição</b> · arraste o '+IC.grip+' para mover · puxe a borda direita ou a de baixo para mudar o tamanho (duplo clique na de baixo volta ao automático) · ✕ remove</span><span class="pn-sp"></span><button type="button" class="pn-b" id="pnTpl">Começar de um modelo</button><button type="button" class="pn-b" id="pnClr">Limpar a tela</button><button type="button" class="pn-b dark" id="pnEditOk">Concluir edição</button></div>'+
  '<div id="pnGrid"></div>';
  C.querySelectorAll('[data-pnm]').forEach(b=>b.onclick=()=>{if(ST.modo===b.dataset.pnm)return;ST.modo=b.dataset.pnm;lsSet(K.modo,ST.modo);cockRender()});
+ C.querySelectorAll('[data-pns]').forEach(b=>b.onclick=()=>subGo(b.dataset.pns));
  $('pnPremB').onclick=()=>go('entrada');$('pnImpB').onclick=()=>go('entrada');
  $('pnFiltB').onclick=()=>{ST.filt=!ST.filt;filtRender()};
  $('pnEditB').onclick=()=>{ST.edit=!ST.edit;editRender()};$('pnEditOk').onclick=()=>{ST.edit=false;editRender()};
@@ -121,9 +126,10 @@ function filtRender(){const F=$('pnFilt');F.hidden=!ST.filt;$('pnFiltB').setAttr
 function ctxRender(){const P=P0();
  $('pnCtx').innerHTML=ST.modo==='cart'?'<button type="button" class="pn-b ghost" id="pnCli">'+IC.user+H(model.clientName||'Nova análise')+' · '+(model.positions?.length||0)+' posições</button>':'<span class="pn-mut">'+(model.offers?.length||0).toLocaleString('pt-BR')+' títulos nas planilhas</span>';
  const cb=$('pnCli');if(cb)cb.onclick=()=>{try{$('clientBtn').click()}catch(_){}};
- let s='Premissas';try{s=(focusIsOn(model.params)?'Focus '+String(FOCUS.data).slice(0,5):'Projeção própria')+' · reinv. '+cdiPct(P)}catch(_){}
- $('pnPremT').textContent=s;$('pnImpT').textContent=(model.offers?.length?(new Set(model.offers.map(o=>o.source)).size)+' origens':'Importar');
- document.querySelectorAll('[data-pnm]').forEach(b=>b.classList.toggle('on',b.dataset.pnm===ST.modo))}
+ let s='Premissas',full='';try{s=(focusIsOn(model.params)?'Focus '+String(FOCUS.data).slice(0,5):'Projeção própria');full=s+' · reinvestimento a '+cdiPct(P)}catch(_){}
+ $('pnPremT').textContent=s;$('pnPremB').title='Premissas: '+full+'. Clique para ver ou mudar.';$('pnImpT').textContent=(model.offers?.length?(new Set(model.offers.map(o=>o.source)).size)+' origens':'Importar');
+ document.querySelectorAll('[data-pnm]').forEach(b=>b.classList.toggle('on',b.dataset.pnm===ST.modo));const sb=$('pnSubs');if(sb){sb.hidden=ST.modo!=='cart';sb.querySelectorAll('[data-pns]').forEach(b=>b.classList.toggle('on',b.dataset.pns===scr()))}}
+function subGo(k,keep){if(ST.modo!=='cart')return;if(scr()===k&&!keep)return;ST.sub=k;lsSet(K.sub,k);layLoad();ctxRender();filtRender();gridRender();scrollTo(0,0)}
 // ao abrir a tela da carteira, põe em foco a posição com a melhor troca (uma vez por sessão ou após importar)
 function autoFocus(){if(ST.modo!=='cart'||ST.af||!model.positions?.length||!model.offers?.length)return;ST.af=true;
  try{const P=params();let bi=-1,bz=null;model.positions.forEach((raw,i)=>{const a={...raw,maturity:dateISO(raw.maturity)};if(assetProblems(a,P).length)return;
@@ -168,7 +174,7 @@ function gridRender(){const G=$('pnGrid');
  // devolve ao estacionamento tudo que é do motor
  G.querySelectorAll('[data-borrowed]').forEach(n=>{n.removeAttribute('data-borrowed');park.appendChild(n)});
  G.innerHTML='';
- if(!LAY.length){G.innerHTML='<div class="pn-blank"><span class="pn-bico">'+IC.grid+'</span><h2>Sua tela está vazia</h2><p>Adicione tabelas, gráficos, mapas e indicadores. Cada bloco pode ser esticado, encurtado, recolhido e ter informações ligadas ou desligadas. Todo bloco mostra de onde vêm os números.</p><div class="pn-acts c"><button type="button" class="pn-b dark big" data-pnadd>'+IC.plus+'Adicionar o primeiro bloco</button><button type="button" class="pn-b big" data-pntpl>Começar de um modelo</button></div><div class="pn-acts c"><span class="pn-mut">Mais usados:</span>'+(ST.modo==='cart'?['resumo','trocagraf','alternativas','conc']:['mkdisp','mkfaixas','mklista','selic']).map(t=>'<button type="button" class="pn-chip" data-pnq="'+t+'">+ '+H(CATM[t].n)+'</button>').join('')+'</div></div>';
+ if(!LAY.length){G.innerHTML='<div class="pn-blank"><span class="pn-bico">'+IC.grid+'</span><h2>Sua tela está vazia</h2><p>Adicione tabelas, gráficos, mapas e indicadores. Cada bloco pode ser esticado, encurtado, recolhido e ter informações ligadas ou desligadas. Todo bloco mostra de onde vêm os números.</p><div class="pn-acts c"><button type="button" class="pn-b dark big" data-pnadd>'+IC.plus+'Adicionar o primeiro bloco</button><button type="button" class="pn-b big" data-pntpl>Começar de um modelo</button></div><div class="pn-acts c"><span class="pn-mut">Mais usados:</span>'+(scr()==='cart'?['resumo','mapa','conc','saida']:scr()==='troca'?['trocagraf','trocanum','alternativas','explicar']:['mkdisp','mkfaixas','mklista','selic']).map(t=>'<button type="button" class="pn-chip" data-pnq="'+t+'">+ '+H(CATM[t].n)+'</button>').join('')+'</div></div>';
   G.querySelector('[data-pnadd]').onclick=()=>catOpen();G.querySelector('[data-pntpl]').onclick=()=>tplApply();G.querySelectorAll('[data-pnq]').forEach(b=>b.onclick=()=>addBlock(b.dataset.pnq));return}
  for(const b of LAY)G.appendChild(blockFrame(b));
  fillAll()}
@@ -193,9 +199,9 @@ function fillOne(el){const b=LAY.find(x=>x.id===el.dataset.id);if(!b)return;cons
  }catch(e){console.error(e);bd.innerHTML='<div class="pn-empty">Não foi possível montar este bloco: '+H(e.message)+'</div>'}
  colsApply(el,b);footRender(el,b)}
 function bindGo(root){root.querySelectorAll('[data-pngo]').forEach(x=>x.onclick=()=>go('entrada'))}
-function addBlock(t){const c=CATM[t];if(!c)return;if(!inMode(t)){message('Este bloco é do modo '+(ST.modo==='cart'?'Nova alocação':'Carteira')+'.');return}if((c.kind==='dom')&&LAY.some(b=>b.t===t)){message('Este bloco já está na tela.');return}
+function addBlock(t){const c=CATM[t];if(!c)return;if(!inMode(t)){message(ST.modo==='novo'?'Este bloco é do modo Carteira.':(scr()==='cart'?'Este bloco fica na tela Análise das trocas.':'Este bloco é do modo Nova alocação.'));return}if((c.kind==='dom')&&LAY.some(b=>b.t===t)){message('Este bloco já está na tela.');return}
  const b={id:nid(),t,w:c.w,h:'a'};LAY.push(b);laySave();gridRender();setTimeout(()=>{const el=document.querySelector('.pn-blk[data-id="'+b.id+'"]');if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'})},50)}
-function tplApply(){const go2=()=>{LAY=TEMPL[ST.modo].map(([t,w])=>({id:nid(),t,w,h:'a'}));laySave();gridRender()};if(LAY.length&&typeof askConfirm==='function')askConfirm('Trocar os blocos desta tela pelo modelo?',go2);else go2()}
+function tplApply(){const go2=()=>{LAY=tplLay();laySave();gridRender()};if(LAY.length&&typeof askConfirm==='function')askConfirm('Trocar os blocos desta tela pelo modelo?',go2);else go2()}
 
 /* ---------- 7. mercado: distribui os cartões do motor pelos blocos ---------- */
 const _mkRender=mkRender,_mkRedraw=mkRedraw;
@@ -223,6 +229,7 @@ try{const _fr=mkFacetsRefresh;mkFacetsRefresh=function(){const r=_fr.apply(this,
 /* ---------- 8. motor: troca, mapa, explicação ---------- */
 openPosition=function(i,uid){index=i;try{$('winners').checked=false}catch(_){}limit=10;
  if(uid){const ids=model.selection[selectionKey()]||[];model.selection[selectionKey()]=[uid,...ids.filter(id=>id!==uid)].slice(0,5);focused=uid}
+ if(ST.modo==='cart'&&scr()!=='troca'){ST.sub='troca';lsSet(K.sub,'troca');layLoad();ctxRender();filtRender();gridRender();scrollTo(0,0);return}
  if(!LAY.some(b=>['trocagraf','trocanum','alternativas'].includes(b.t))){LAY.push({id:nid(),t:'trocagraf',w:8,h:'a'},{id:nid(),t:'trocanum',w:12,h:'a'},{id:nid(),t:'alternativas',w:12,h:'a'});laySave();gridRender();message('Adicionei os blocos da troca à sua tela.')}
  else{render()}
  const el=document.querySelector('.pn-blk[data-t="trocagraf"],.pn-blk[data-t="trocanum"]');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})};
@@ -234,7 +241,16 @@ try{showOverview=window.showOverview;showSources=window.showSources;showSim=wind
 function mapaHTML(b){try{mapCSS()}catch(_){}const P=params(),ok=i=>!assetProblems({...model.positions[i],maturity:dateISO(model.positions[i].maturity)},P).length;
  let sel=b.o?.sel??String(index??0);if(sel!=='all'&&(!model.positions[+sel]||!ok(+sel)))sel='all';
  return '<div class="pn-acts">'+mapPicker(sel).replace('id="mapSel"','data-mapsel')+'</div>'+(sel==='all'?mapSVG(mapData()):posMapSVG(+sel))}
-function mapaBind(el,b){const s=el.querySelector('[data-mapsel]');if(s)s.onchange=()=>{b.o={...(b.o||{}),sel:s.value};laySave();fillOne(el.closest('.pn-blk'))};
+// rótulos do mapa: afasta os que se sobrepõem e não deixa cortar na borda (nomes sempre legíveis)
+function mapDeclutter(root){root.querySelectorAll('svg').forEach(svg=>{const vb=svg.viewBox.baseVal;if(!vb||!vb.width)return;
+ const T=[...svg.querySelectorAll('g[data-pos] > text')];if(!T.length)return;const placed=[];
+ T.map(t=>{let b;try{b=t.getBBox()}catch(_){return null}return {t,b}}).filter(Boolean).sort((p,q)=>p.b.y-q.b.y).forEach(({t,b})=>{
+  let dx=0;if(b.x<vb.x+2)dx=vb.x+2-b.x;else if(b.x+b.width>vb.x+vb.width-2)dx=vb.x+vb.width-2-b.x-b.width;
+  let x=b.x+dx,y=b.y,dy=0;const hit=()=>placed.some(r=>x<r.x+r.w&&x+b.width>r.x&&y+dy<r.y+r.h&&y+dy+b.height>r.y);
+  let n=0;while(hit()&&n<12){dy+=b.height*.9;n++}
+  if(dx||dy){t.setAttribute('x',(+t.getAttribute('x'))+dx);t.setAttribute('y',(+t.getAttribute('y'))+dy)}
+  placed.push({x,y:y+dy,w:b.width,h:b.height})})})}
+function mapaBind(el,b){try{requestAnimationFrame(()=>mapDeclutter(el))}catch(_){}const s=el.querySelector('[data-mapsel]');if(s)s.onchange=()=>{b.o={...(b.o||{}),sel:s.value};laySave();fillOne(el.closest('.pn-blk'))};
  el.querySelectorAll('[data-pos],[data-mapalt]').forEach(g=>{const sel=b.o?.sel??String(index??0);const goo=()=>{if(g.dataset.mapalt)openPosition(+sel,g.dataset.mapalt);else openPosition(+g.dataset.pos,g.dataset.uid||undefined)};g.onclick=goo;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goo()}}});
  try{el.querySelectorAll('[data-mapy]').forEach(x=>{const o=x.onclick;x.onclick=e=>{o&&o.call(x,e);setTimeout(()=>fillOne(el.closest('.pn-blk')),0)}})}catch(_){}}
 function explicarHTML(){const z=lastFocus;if(!z||!z.R?.ok)return '<div class="pn-empty">Escolha uma alternativa calculada (bloco "Alternativas" ou "Trocas por posição").</div>';
@@ -325,7 +341,7 @@ const PV=(()=>{const W=240,Hh=110,K='#14171C',G='#C9CDD3',L='#EEF0F2',B='#2F6FE0
  sim:sv(r(8,10,70,22,'#F6F7F8',11)+r(84,10,70,22,'#fff',11).replace('/>',' stroke="#E6E8EB"/>')+r(160,10,70,22,'#fff',11).replace('/>',' stroke="#E6E8EB"/>')+[0,1,2].map(i=>r(8,42+i*20,60,4,'#9AA0A8')+r(80,38+i*20,150,12,'#fff',4).replace('/>',' stroke="#E6E8EB"/>')).join(''))
  }})();
 
-function catOpen(){const groups=MODEG[ST.modo];let q='',g='Tudo';
+function catOpen(){const groups=MODEG[scr()];let q='',g='Tudo';
  const body=modal('Adicionar à tela','<div class="pn-cat"><nav class="pn-catn"></nav><div><input type="search" class="pn-catq" placeholder="Buscar: FGC, duration, cupom, faixa…"><div class="pn-catg"></div></div></div>');
  const dlg=$('modal');dlg.classList.add('pn-wide');dlg.addEventListener('close',()=>dlg.classList.remove('pn-wide'),{once:true});
  const nav=body.querySelector('.pn-catn'),grid=body.querySelector('.pn-catg'),qi=body.querySelector('.pn-catq');

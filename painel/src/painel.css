@@ -128,3 +128,7 @@ body.pn-rzbody{user-select:none;cursor:grabbing}
 
 .pn-bd #evChips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .pn-bd .evalbox{margin-top:12px}
+.pn-sub{margin-left:4px}.pn-sub[hidden]{display:none!important}
+#pnCtx .pn-b{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+.pn-top{flex-wrap:nowrap!important}.pn-top .pn-b{white-space:nowrap}
+.pn-blk[data-t=mapa] .pn-bd svg{max-width:1040px;margin:0 auto;display:block}
