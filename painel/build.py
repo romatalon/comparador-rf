@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Monta painel/index.html: o motor da Mesa RF (mesa/index.html, sem a casca da Mesa) + a casca do Painel em painel/src.
+Uso: python3 painel/build.py"""
+import pathlib, re
+here = pathlib.Path(__file__).resolve().parent
+html = (here.parent / 'mesa' / 'index.html').read_text(encoding='utf-8')
+html = re.sub(re.escape('<!-- MESA:INI -->') + r'.*?' + re.escape('<!-- MESA:FIM -->'), '', html, flags=re.S)
+# dados separados da Mesa e do Comparador: chaves próprias no navegador
+n = html.count("'mesarf.")
+assert n >= 5, n
+html = html.replace("'mesarf.", "'painelrf.")
+html = html.replace('<title>Mesa RF</title>', '<title>Painel RF</title>', 1)
+css = (here / 'src' / 'painel.css').read_text(encoding='utf-8')
+js = (here / 'src' / 'painel.js').read_text(encoding='utf-8')
+assert '</script' not in js
+INI, FIM = '<!-- PAINEL:INI -->', '<!-- PAINEL:FIM -->'
+layer = INI + '<style id="pnCss">' + css + '</style><script id="pnJs">' + js + '</script>' + FIM
+assert html.rstrip().endswith('</html>')
+html = html.rstrip()[:-len('</html>')] + layer + '</html>\n'
+(here / 'index.html').write_text(html, encoding='utf-8')
+print('ok', len(html))
