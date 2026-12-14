@@ -105,3 +105,23 @@ body.pn-hasfull{overflow:hidden}
 .pn-cg{font-size:10.5px;color:#5B6270;text-transform:uppercase;letter-spacing:.05em}
 .pn-ok{color:#0F8A5F;font-weight:600;font-size:12px}
 .pn-calc h3{font-size:13px;margin:14px 0 4px}
+
+.pn-pvw{background:#FAFAFB;border:1px solid #EEF0F2;border-radius:8px;margin:-2px 0 10px;padding:6px}
+.pn-pv{display:block;width:100%!important;height:auto!important;max-height:none!important}
+
+/* bordas para redimensionar + grade de fundo */
+.pn-rz{position:absolute;z-index:3;opacity:0;transition:opacity .15s}
+.pn-blk:hover .pn-rz,.pn-blk.pn-rzing .pn-rz,body.pn-editing .pn-rz{opacity:1}
+.pn-rzx{top:14px;bottom:14px;right:-5px;width:10px;cursor:ew-resize}
+.pn-rzx::after{content:"";position:absolute;left:3px;top:50%;height:44px;margin-top:-22px;width:4px;border-radius:3px;background:#C9CDD3}
+.pn-rzy{left:14px;right:14px;bottom:-5px;height:10px;cursor:ns-resize}
+.pn-rzy::after{content:"";position:absolute;top:3px;left:50%;width:44px;margin-left:-22px;height:4px;border-radius:3px;background:#C9CDD3}
+.pn-rzxy{right:-5px;bottom:-5px;width:16px;height:16px;cursor:nwse-resize}
+.pn-rzxy::after{content:"";position:absolute;right:5px;bottom:5px;width:8px;height:8px;border-right:2px solid #9AA0A8;border-bottom:2px solid #9AA0A8;border-radius:0 0 3px 0}
+.pn-rz:hover::after,.pn-rzing .pn-rz::after{background:#F0C243;border-color:#E0A800}
+.pn-blk.pn-rzing{outline:2px solid #F0C243;outline-offset:2px;z-index:4}
+body.pn-rzbody{user-select:none;cursor:grabbing}
+.pn-rztip{position:absolute;right:12px;bottom:12px;background:#14171C;color:#fff;font-size:12px;padding:4px 9px;border-radius:6px;z-index:5;pointer-events:none}
+.pn-blk[data-h=px] .pn-bd{overflow:auto}
+#pnGrid{position:relative}
+#pnGrid.pn-gridon{background-image:repeating-linear-gradient(to right,rgba(240,194,67,.13) 0,rgba(240,194,67,.13) var(--cw),transparent var(--cw),transparent calc(var(--cw) + var(--gap))),repeating-linear-gradient(to bottom,rgba(20,23,28,.06) 0,rgba(20,23,28,.06) 1px,transparent 1px,transparent 20px);background-origin:content-box;background-clip:content-box}

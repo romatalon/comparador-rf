@@ -9,6 +9,12 @@ html = re.sub(re.escape('<!-- MESA:INI -->') + r'.*?' + re.escape('<!-- MESA:FIM
 n = html.count("'mesarf.")
 assert n >= 5, n
 html = html.replace("'mesarf.", "'painelrf.")
+# nomes completos nos seletores de opção (o motor cortava em 22 letras)
+# ajustes pontuais no motor (nomes completos nos seletores e nas faixas)
+import json
+for a, z in json.loads((here / 'src' / 'patches.json').read_text(encoding='utf-8')):
+    assert html.count(a) >= 1, a
+    html = html.replace(a, z)
 html = html.replace('<title>Mesa RF</title>', '<title>Painel RF</title>', 1)
 css = (here / 'src' / 'painel.css').read_text(encoding='utf-8')
 js = (here / 'src' / 'painel.js').read_text(encoding='utf-8')

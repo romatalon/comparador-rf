@@ -1602,7 +1602,7 @@ function areaChart(focus,ref,selected){
  const M=useSwap?+R.T2:+R.TP;if(M>start&&M<end)svg+='<path stroke="#fff" stroke-width="2" stroke-dasharray="4 3" d="M'+x(M)+' '+T+' V'+B+'"/><text x="'+(x(M)+4)+'" y="'+(T+10)+'" fill="#1d1d1d" font-weight="600">vencimento</text>';
  svg+='<rect id="arR" x="'+L+'" y="'+T+'" width="'+(Rr-L)+'" height="'+(B-T)+'" fill="transparent"/><path id="arL" stroke="#1d1d1d" d=""/>';
  const last=pts[pts.length-1];
- box.innerHTML='<div class="line" style="margin-top:14px"><h3 class="push">Composição do patrimônio</h3><div class="segs">'+['<button type="button" data-ap="hold" aria-pressed="'+!useSwap+'">'+esc(posShort().slice(0,22))+'</button>',...selected.map((z,i)=>'<button type="button" data-ap="'+esc(z.o.uid)+'" aria-pressed="'+(useSwap&&pick===z)+'"><i class="sw" style="background:'+palette[i]+'"></i>'+esc(z.o.label.slice(0,22))+'</button>')].join('')+'</div><div class="segs"><button type="button" data-an="0" aria-pressed="'+!areaNet+'">Bruto</button><button type="button" data-an="1" aria-pressed="'+areaNet+'">Líquido</button></div></div>'+
+ box.innerHTML='<div class="line" style="margin-top:14px"><h3 class="push">Composição do patrimônio</h3><div class="segs">'+['<button type="button" data-ap="hold" aria-pressed="'+!useSwap+'">'+esc(posShort())+'</button>',...selected.map((z,i)=>'<button type="button" data-ap="'+esc(z.o.uid)+'" aria-pressed="'+(useSwap&&pick===z)+'"><i class="sw" style="background:'+palette[i]+'"></i>'+esc(z.o.label)+'</button>')].join('')+'</div><div class="segs"><button type="button" data-an="0" aria-pressed="'+!areaNet+'">Bruto</button><button type="button" data-an="1" aria-pressed="'+areaNet+'">Líquido</button></div></div>'+
  '<div class="kpis mini"><div><small>Capital inicial</small><b>'+money(cap)+'</b></div><div><small><i class="sw" style="background:#1d1d1d"></i>Rendimento do título</small><b>'+money(last.tit)+'</b></div><div><small><i class="sw" style="background:#5B7FB0"></i>Reinvestimento</small><b>'+money(last.re)+'</b></div><div><small><i class="sw" style="background:#F0C243"></i>IR a pagar no resgate</small><b>'+money(last.ir)+'</b></div><div><small>'+(areaNet?'Líquido':'Bruto')+' em '+fd(new Date(end))+'</small><b>'+money(areaNet?last.net:last.g)+'</b></div></div>'+
  '<div class="plotwrap"><svg viewBox="0 0 '+W+' 216" font-size="11" fill="#444" role="img" aria-label="Composição do patrimônio">'+svg+'</svg><div id="atip" class="tip" hidden></div></div>';
  box.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{areaPath=b.dataset.ap;areaChart(focus,ref,selected)});
@@ -3530,8 +3530,8 @@ function mkRange(G,idx,P,opt){
   g+='<text x="'+cx+'" y="'+(y1-12)+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d1d1d">'+fmt(q.max)+'</text>';
   if(q.n>1)g+='<text x="'+cx+'" y="'+(Math.max(Y(q.med),y0)+15)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#1b64be">'+fmt(q.med)+'</text>';
   if(Number.isFinite(ref[i]))g+='<line x1="'+(cx-bw/2-8)+'" x2="'+(cx+bw/2+8)+'" y1="'+Y(ref[i])+'" y2="'+Y(ref[i])+'" stroke="'+CDI_COL+'" stroke-width="2" stroke-dasharray="5 3"><title>'+esc(cdiLineTxt())+' no prazo mediano do grupo ('+cdiTag(MK.y==='net')+'): '+fmt(ref[i])+'</title></line>';
-  const lab=mkShort(q.k,Math.max(8,Math.floor(cw/7)));
-  g+='<text x="'+cx+'" y="'+(B+18)+'" text-anchor="middle" font-size="11.5" fill="#1d1d1d">'+esc(lab)+'</text><text x="'+cx+'" y="'+(B+33)+'" text-anchor="middle" font-size="10.5" fill="#777">'+(opt.sub?esc(opt.sub(q)):q.n+(q.n===1?' título':' títulos'))+'</text></g>'});
+  const labL=pnWrap2(q.k,Math.max(8,Math.floor(cw/6.6)));
+  g+='<text x="'+cx+'" y="'+(B+18)+'" text-anchor="middle" font-size="11.5" fill="#1d1d1d"><title>'+esc(q.k)+'</title>'+labL.map((l,j)=>'<tspan x="'+cx+'" dy="'+(j?13:0)+'">'+esc(l)+'</tspan>').join('')+'</text><text x="'+cx+'" y="'+(B+33+(labL.length-1)*13)+'" text-anchor="middle" font-size="10.5" fill="#777">'+(opt.sub?esc(opt.sub(q)):q.n+(q.n===1?' título':' títulos'))+'</text></g>'});
  return '<div class="mk-scroll"><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;min-width:'+Math.min(W,Math.max(1134,W))+'px;max-width:none;height:auto" role="img" aria-label="Faixa de taxas por grupo">'+g+'</svg></div>';
 }
 function mkRangeLegend(extra){return '<div class="mk-leg"><span><i style="background:#CFE0F5;width:14px;height:12px"></i>Faixa (mín–máx)</span><span><i style="background:#257de0;height:5px;width:16px"></i>Mediana</span><span><b style="font-size:13px">◆</b> Maior taxa</span><span><i style="background:#7d93b3;border-radius:50%"></i>Cada título</span>'+(extra||'')+(cdiLineOn()?'<span><b style="color:'+CDI_COL+'">┄</b> '+esc(cdiLineTxt())+' no prazo do grupo · '+cdiTag(MK.y==='net')+'</span>':'')+'</div>'}
@@ -4484,6 +4484,26 @@ body.pn-hasfull{overflow:hidden}
 .pn-cg{font-size:10.5px;color:#5B6270;text-transform:uppercase;letter-spacing:.05em}
 .pn-ok{color:#0F8A5F;font-weight:600;font-size:12px}
 .pn-calc h3{font-size:13px;margin:14px 0 4px}
+
+.pn-pvw{background:#FAFAFB;border:1px solid #EEF0F2;border-radius:8px;margin:-2px 0 10px;padding:6px}
+.pn-pv{display:block;width:100%!important;height:auto!important;max-height:none!important}
+
+/* bordas para redimensionar + grade de fundo */
+.pn-rz{position:absolute;z-index:3;opacity:0;transition:opacity .15s}
+.pn-blk:hover .pn-rz,.pn-blk.pn-rzing .pn-rz,body.pn-editing .pn-rz{opacity:1}
+.pn-rzx{top:14px;bottom:14px;right:-5px;width:10px;cursor:ew-resize}
+.pn-rzx::after{content:"";position:absolute;left:3px;top:50%;height:44px;margin-top:-22px;width:4px;border-radius:3px;background:#C9CDD3}
+.pn-rzy{left:14px;right:14px;bottom:-5px;height:10px;cursor:ns-resize}
+.pn-rzy::after{content:"";position:absolute;top:3px;left:50%;width:44px;margin-left:-22px;height:4px;border-radius:3px;background:#C9CDD3}
+.pn-rzxy{right:-5px;bottom:-5px;width:16px;height:16px;cursor:nwse-resize}
+.pn-rzxy::after{content:"";position:absolute;right:5px;bottom:5px;width:8px;height:8px;border-right:2px solid #9AA0A8;border-bottom:2px solid #9AA0A8;border-radius:0 0 3px 0}
+.pn-rz:hover::after,.pn-rzing .pn-rz::after{background:#F0C243;border-color:#E0A800}
+.pn-blk.pn-rzing{outline:2px solid #F0C243;outline-offset:2px;z-index:4}
+body.pn-rzbody{user-select:none;cursor:grabbing}
+.pn-rztip{position:absolute;right:12px;bottom:12px;background:#14171C;color:#fff;font-size:12px;padding:4px 9px;border-radius:6px;z-index:5;pointer-events:none}
+.pn-blk[data-h=px] .pn-bd{overflow:auto}
+#pnGrid{position:relative}
+#pnGrid.pn-gridon{background-image:repeating-linear-gradient(to right,rgba(240,194,67,.13) 0,rgba(240,194,67,.13) var(--cw),transparent var(--cw),transparent calc(var(--cw) + var(--gap))),repeating-linear-gradient(to bottom,rgba(20,23,28,.06) 0,rgba(20,23,28,.06) 1px,transparent 1px,transparent 20px);background-origin:content-box;background-clip:content-box}
 </style><script id="pnJs">/* Painel RF: cockpit em branco que cada usuário monta. Mesmo motor da Mesa RF (v57), casca nova. */
 (function(){
 'use strict';
@@ -4530,7 +4550,7 @@ const CAT=[
  {t:'posicoes',g:'Carteira',n:'Posições da carteira',d:'Lista das posições; clique para pôr uma em foco nos blocos da troca.',w:3,kind:'dom',nodes:()=>posAside?[posAside]:[],need:hasPos,calc:'Posições coladas da plataforma (importação). A posição em foco alimenta os blocos da troca, o mapa por posição e a explicação.'},
  {t:'trocanum',g:'Troca',n:'Troca em foco: números',d:'Manter × trocar, diferença, valor presente, Precisa de, de onde vem o resultado.',w:12,kind:'dom',nodes:()=>domOf(['positionInfo','issue','scnBox','kpis','split']),need:hasPos,calc:null},
  {t:'trocagraf',g:'Troca',n:'Gráfico da troca',d:'Patrimônio manter × trocar com marcos que você liga e desliga (Selic, IR, cupons, vencimento, FGC) e a linha de % do CDI.',w:8,kind:'dom',nodes:()=>domOf(['plot','legend','chartNotes']),need:hasPos,calc:null},
- {t:'trocaarea',g:'Troca',n:'Composição do patrimônio',d:'Capital, título, reinvestimento e IR em áreas, bruto ou líquido.',w:6,kind:'dom',nodes:()=>domOf(['areaBox']),need:hasPos,calc:'Separa o patrimônio de cada opção em capital, juros do título, reinvestimento a % do CDI e IR pago, data a data.'},
+ {t:'trocaarea',g:'Troca',n:'Composição do patrimônio',d:'Capital, título, reinvestimento e IR em áreas, bruto ou líquido.',w:6,kind:'dom',init:()=>{if(!model.params.showArea){model.params.showArea=true;save();render()}},nodes:()=>domOf(['areaBox']),need:hasPos,calc:'Separa o patrimônio de cada opção em capital, juros do título, reinvestimento a % do CDI e IR pago, data a data.'},
  {t:'alternativas',g:'Troca',n:'Alternativas para a posição',d:'Todas as alternativas da posição em foco, com ordenar, filtrar nas colunas, ROA e "Usar".',w:12,kind:'dom',nodes:()=>rankSec?[rankSec]:[],need:hasPos,calc:'Cada linha é uma simulação completa (manter × trocar) contra a posição em foco, com os filtros da tela. "Precisa de" é a taxa (ou o deslocamento do CDI/IPCA) que zera a diferença.'},
  {t:'explicar',g:'Troca',n:'Explicação da troca',d:'Texto pronto para o cliente e a versão técnica com todos os números.',w:6,kind:'html',need:hasPos,html:explicarHTML,calc:'Texto gerado a partir da mesma conta do gráfico e dos números da troca em foco.'},
  {t:'mapa',g:'Carteira',n:'Mapa da carteira',d:'Por posição (ganho em R$ de cada alternativa) ou visão geral de todas as posições.',w:6,kind:'html',need:hasPos,html:mapaHTML,bind:mapaBind,calc:'Por posição: cada bolha é uma alternativa; a altura é o ganho em R$ sobre manter até a data de comparação (ou a taxa líquida, se você mudar a altura). Visão geral: cada posição no prazo × rendimento líquido a.a. sobre o valor de venda hoje.'},
@@ -4549,7 +4569,7 @@ const CAT=[
  {t:'sim',g:'Ferramentas',n:'Simulador de COE e títulos',d:'COE em 5 passos (DIE em PDF), saída antecipada e cadastro de título novo.',w:12,kind:'dom',nodes:()=>domOf(['simView']),need:()=>true,init:()=>{try{const f=$('coeForm');if(!f.dataset.ready){$('coePreset').innerHTML='<option value="">Escolha…</option>'+Object.entries(COE_PRESETS).map(([k,p])=>'<option value="'+k+'">'+H(p.label)+'</option>').join('');const cur=model.coes?.[model.coeIndex]||coeBlank();coeWrite(cur);coeSnap();f.dataset.ready=1}coeListRender();coeRender()}catch(e){console.error(e)}},calc:'Valor no vencimento = máx(aplicado × fator da remuneração + ajuste da estrutura; aplicado × capital garantido), no espírito do Caderno de Fórmulas de COE da B3.'}
 ];
 const CATM=Object.fromEntries(CAT.map(c=>[c.t,c]));
-const TEMPL={cart:[['resumo',12],['trocagraf',8],['posicoes',4],['trocanum',12],['alternativas',12],['mapa',6],['explicar',6],['conc',12]],
+const TEMPL={cart:[['resumo',12],['trocagraf',8],['posicoes',4],['trocanum',12],['alternativas',12],['mapa',12],['explicar',12],['conc',12]],
  novo:[['mknum',12],['mkdisp',12],['mkfaixas',12],['mkfluxo',6],['mkvert',6],['mklista',12]]};
 const SIZES=[[3,'¼'],[4,'⅓'],[6,'½'],[8,'⅔'],[12,'Inteira']],HTS=[['a','Automática'],['c','Curta'],['m','Média'],['e','Esticada']];
 
@@ -4586,8 +4606,8 @@ function cockShell(){const C=$('pnCock');if(C.dataset.ready)return;C.dataset.rea
  C.innerHTML='<div class="pn-top"><b class="pn-brand"><i></i>Painel RF</b><span class="pn-seg" id="pnModes"><button type="button" data-pnm="cart">Carteira</button><button type="button" data-pnm="novo">Nova alocação</button></span><span id="pnCtx" class="pn-ctx"></span><span class="pn-sp"></span>'+
  '<button type="button" class="pn-b ghost" id="pnPremB" title="Volta à tela de importação e premissas">'+IC.set+'<span id="pnPremT">Premissas</span></button><button type="button" class="pn-b ghost" id="pnImpB">'+IC.imp+'<span id="pnImpT">Importação</span></button>'+
  '<button type="button" class="pn-b ghost" id="pnFiltB" aria-expanded="false">'+IC.filt+'Filtros</button><button type="button" class="pn-b ghost" id="pnEditB">Editar layout</button><button type="button" class="pn-b dark" id="pnAddB">'+IC.plus+'Adicionar</button></div>'+
- '<div id="pnFilt" hidden><div class="pn-fh"><b>Filtros da tela</b><span class="pn-mut">valem para todos os blocos</span></div><div id="pnFiltT"></div><div id="pnFiltM"></div></div>'+
- '<div id="pnEditBar" hidden>Modo edição: arraste pelo '+IC.grip+' para mover, escolha largura e altura no topo de cada bloco, ✕ remove. <span class="pn-sp"></span><button type="button" class="pn-b" id="pnTpl">Começar de um modelo</button><button type="button" class="pn-b" id="pnClr">Limpar a tela</button><button type="button" class="pn-b dark" id="pnEditOk">Concluir edição</button></div>'+
+ '<div id="pnFilt" hidden><div class="pn-fh"><b>Filtros dos títulos</b><span class="pn-mut">valem para todos os blocos: mercado, trocas, mapa e resumo. O indexador e a busca só mudam os blocos do mercado.</span></div><div id="pnFiltM"></div><div id="pnFiltTw"><div class="pn-fh"><b>Só nas trocas da carteira</b><span class="pn-mut">limites de cada troca em relação à posição atual</span></div><div id="pnFiltT"></div></div></div>'+
+ '<div id="pnEditBar" hidden><span><b>Modo edição</b> · arraste o '+IC.grip+' para mover · puxe a borda direita ou a de baixo para mudar o tamanho (duplo clique na de baixo volta ao automático) · ✕ remove</span><span class="pn-sp"></span><button type="button" class="pn-b" id="pnTpl">Começar de um modelo</button><button type="button" class="pn-b" id="pnClr">Limpar a tela</button><button type="button" class="pn-b dark" id="pnEditOk">Concluir edição</button></div>'+
  '<div id="pnGrid"></div>';
  C.querySelectorAll('[data-pnm]').forEach(b=>b.onclick=()=>{if(ST.modo===b.dataset.pnm)return;ST.modo=b.dataset.pnm;lsSet(K.modo,ST.modo);cockRender()});
  $('pnPremB').onclick=()=>go('entrada');$('pnImpB').onclick=()=>go('entrada');
@@ -4596,10 +4616,10 @@ function cockShell(){const C=$('pnCock');if(C.dataset.ready)return;C.dataset.rea
  $('pnAddB').onclick=()=>catOpen();$('pnTpl').onclick=()=>tplApply();
  $('pnClr').onclick=()=>{if(!LAY.length)return;askConfirm?askConfirm('Tirar todos os blocos desta tela?',()=>{LAY=[];laySave();gridRender()}):(LAY=[],laySave(),gridRender())};
 }
-function editRender(){document.body.classList.toggle('pn-editing',ST.edit);$('pnEditBar').hidden=!ST.edit;$('pnEditB').textContent=ST.edit?'Editando…':'Editar layout'}
+function editRender(){document.body.classList.toggle('pn-editing',ST.edit);try{gridShow(false)}catch(_){}$('pnEditBar').hidden=!ST.edit;$('pnEditB').textContent=ST.edit?'Editando…':'Editar layout'}
 function filtRender(){const F=$('pnFilt');F.hidden=!ST.filt;$('pnFiltB').setAttribute('aria-expanded',ST.filt);if(!ST.filt)return;
- const fb=$('filterBar');if(fb&&fb.parentNode!==$('pnFiltT'))$('pnFiltT').appendChild(fb);
- $('pnFiltT').hidden=ST.modo!=='cart'&&!LAY.some(b=>['resumo','alternativas','trocanum','trocagraf','mapa'].includes(b.t));
+ const fb=$('filterBar');if(fb&&fb.parentNode!==$('pnFiltT')){$('pnFiltT').appendChild(fb);const h=fb.querySelector(':scope > b');if(h)h.remove();const rl=$('fRating')?.closest('label');if(rl)rl.hidden=true}
+ $('pnFiltTw').hidden=ST.modo!=='cart'&&!LAY.some(b=>['resumo','alternativas','trocanum','trocagraf','mapa'].includes(b.t));
  mkEnsure();const mf=$('mkFilt');if(mf&&mf.parentNode!==$('pnFiltM')){$('pnFiltM').appendChild(mf);try{mkBindFilters($('pnFiltM'))}catch(_){}}}
 function ctxRender(){const P=P0();
  $('pnCtx').innerHTML=ST.modo==='cart'?'<button type="button" class="pn-b ghost" id="pnCli">'+IC.user+H(model.clientName||'Nova análise')+' · '+(model.positions?.length||0)+' posições</button>':'<span class="pn-mut">'+(model.offers?.length||0).toLocaleString('pt-BR')+' títulos nas planilhas</span>';
@@ -4607,7 +4627,12 @@ function ctxRender(){const P=P0();
  let s='Premissas';try{s=(focusIsOn(model.params)?'Focus '+String(FOCUS.data).slice(0,5):'Projeção própria')+' · reinv. '+cdiPct(P)}catch(_){}
  $('pnPremT').textContent=s;$('pnImpT').textContent=(model.offers?.length?(new Set(model.offers.map(o=>o.source)).size)+' origens':'Importar');
  document.querySelectorAll('[data-pnm]').forEach(b=>b.classList.toggle('on',b.dataset.pnm===ST.modo))}
-function cockRender(){cockShell();layLoad();ctxRender();editRender();filtRender();gridRender()}
+// ao abrir a tela da carteira, põe em foco a posição com a melhor troca (uma vez por sessão ou após importar)
+function autoFocus(){if(ST.modo!=='cart'||ST.af||!model.positions?.length||!model.offers?.length)return;ST.af=true;
+ try{const P=params();let bi=-1,bz=null;model.positions.forEach((raw,i)=>{const a={...raw,maturity:dateISO(raw.maturity)};if(assetProblems(a,P).length)return;
+  for(const o of model.offers){if(!sourceAllowed(o.source)||o.maturity<=model.params.base||(a.code&&a.code===o.code)||!offerAllowed(a,o,P))continue;const z=compute(a,o,P);if(z.R.ok&&(!bz||z.R.pvDiff>bz.R.pvDiff)){bz=z;bi=i}}});
+  if(bi>=0&&bz.R.pvDiff>0){index=bi;const ids=model.selection[selectionKey()]||[];model.selection[selectionKey()]=[bz.o.uid,...ids.filter(id=>id!==bz.o.uid)].slice(0,5);focused=bz.o.uid;render()}}catch(e){console.warn('autoFocus',e)}}
+function cockRender(){cockShell();layLoad();autoFocus();ctxRender();editRender();filtRender();gridRender()}
 
 /* ---------- 6. blocos ---------- */
 function blockFrame(b){const c=CATM[b.t];const el=document.createElement('section');el.className='pn-blk';el.dataset.id=b.id;el.dataset.t=b.t;
@@ -4615,12 +4640,10 @@ function blockFrame(b){const c=CATM[b.t];const el=document.createElement('sectio
  el.innerHTML='<div class="pn-bh"><span class="pn-grip" draggable="true" title="Arraste para mover">'+IC.grip+'</span><b>'+H(c.n)+'</b><span class="pn-bsub" data-sub></span><span class="pn-sp"></span>'+
  '<button type="button" class="pn-i" data-act="cols" hidden title="Escolher colunas">'+IC.cols+'Colunas</button>'+
  '<button type="button" class="pn-i" data-act="calc" title="De onde vêm os números e as contas">'+IC.info+'<span>Como é calculado</span></button>'+
- '<label class="pn-sel" title="Largura"><select data-act="w">'+SIZES.map(([v,l])=>'<option value="'+v+'"'+((b.w||c.w)==v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
- '<label class="pn-sel" title="Altura"><select data-act="h">'+HTS.map(([v,l])=>'<option value="'+v+'"'+((b.h||'a')===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
  '<button type="button" class="pn-i only" data-act="full" title="Tela cheia (Esc fecha)">'+IC.max+'</button><button type="button" class="pn-i only" data-act="col" title="Recolher / expandir">'+(b.c?IC.down:IC.up)+'</button><button type="button" class="pn-i only" data-act="rm" title="Remover da tela">'+IC.x+'</button></div>'+
- '<div class="pn-bd"></div><div class="pn-bf" data-foot></div>';
- el.querySelector('[data-act=w]').onchange=e=>{b.w=+e.target.value;el.style.gridColumn='span '+b.w;laySave();footRender(el,b)};
- el.querySelector('[data-act=h]').onchange=e=>{b.h=e.target.value;el.dataset.h=b.h;laySave();footRender(el,b)};
+ '<div class="pn-bd"></div><div class="pn-bf" data-foot></div>'+
+ '<div class="pn-rz pn-rzx" data-rz="x" title="Arraste para alargar ou estreitar"></div><div class="pn-rz pn-rzy" data-rz="y" title="Arraste para esticar ou encurtar (duplo clique: altura automática)"></div><div class="pn-rz pn-rzxy" data-rz="xy" title="Arraste para mudar largura e altura"></div>';
+ hApply(el,b);el.querySelectorAll('[data-rz]').forEach(h=>{h.onpointerdown=e=>rzStart(e,el,b,h.dataset.rz);if(h.dataset.rz!=='x')h.ondblclick=()=>{b.h='a';hApply(el,b);laySave();footRender(el,b)}});
  el.querySelector('[data-act=col]').onclick=()=>{b.c=!b.c;laySave();gridRender()};
  el.querySelector('[data-act=rm]').onclick=()=>{LAY=LAY.filter(x=>x.id!==b.id);laySave();gridRender()};
  el.querySelector('[data-act=calc]').onclick=()=>calcOpen(b);
@@ -4630,6 +4653,20 @@ function blockFrame(b){const c=CATM[b.t];const el=document.createElement('sectio
  el.ondragover=e=>{e.preventDefault();el.classList.add('over')};el.ondragleave=()=>el.classList.remove('over');
  el.ondrop=e=>{e.preventDefault();el.classList.remove('over');const id=e.dataTransfer.getData('text/plain');if(!id||id===b.id)return;const from=LAY.findIndex(x=>x.id===id),to=LAY.findIndex(x=>x.id===b.id);if(from<0||to<0)return;const [m]=LAY.splice(from,1);LAY.splice(to,0,m);laySave();gridRender()};
  return el}
+/* ---------- redimensionar pelas bordas, com grade de fundo ---------- */
+function hApply(el,b){const bd=el.querySelector('.pn-bd');el.dataset.h=typeof b.h==='number'?'px':(b.h||'a');bd.style.height=typeof b.h==='number'?b.h+'px':''}
+function gridMetrics(){const G=$('pnGrid'),cs=getComputedStyle(G),pl=parseFloat(cs.paddingLeft),pr=parseFloat(cs.paddingRight),gap=parseFloat(cs.columnGap)||14,W=G.clientWidth-pl-pr;return {G,pl,gap,cw:(W-11*gap)/12}}
+function gridShow(on){const m=gridMetrics();m.G.style.setProperty('--cw',m.cw+'px');m.G.style.setProperty('--gap',m.gap+'px');m.G.classList.toggle('pn-gridon',!!on||ST.edit)}
+function rzStart(e,el,b,mode){if(e.button!==0)return;e.preventDefault();const m=gridMetrics(),r=el.getBoundingClientRect(),bd=el.querySelector('.pn-bd'),h0=bd.getBoundingClientRect().height,y0=e.clientY;
+ gridShow(true);el.classList.add('pn-rzing');document.body.classList.add('pn-rzbody');const tip=document.createElement('div');tip.className='pn-rztip';el.appendChild(tip);
+ const mv=ev=>{if(mode!=='y'){const span=Math.max(2,Math.min(12,Math.round((ev.clientX-r.left+m.gap)/(m.cw+m.gap))));if(span!==b.w){b.w=span;el.style.gridColumn='span '+span}}
+  if(mode!=='x'){const h=Math.max(120,Math.round((h0+ev.clientY-y0)/20)*20);b.h=h;hApply(el,b)}
+  tip.textContent=(b.w||CATM[b.t].w)+' de 12 colunas'+(typeof b.h==='number'?' · '+b.h+' px':'')};mv(e);
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);tip.remove();el.classList.remove('pn-rzing');document.body.classList.remove('pn-rzbody');gridShow(false);laySave();footRender(el,b);
+  // gráficos SVG se ajustam sozinhos; tabelas e mapas são refeitos
+  try{fillOne(el)}catch(_){}};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up)}
+addEventListener('resize',()=>{if(ST.edit)gridShow(false)});
 function gridRender(){const G=$('pnGrid');
  // devolve ao estacionamento tudo que é do motor
  G.querySelectorAll('[data-borrowed]').forEach(n=>{n.removeAttribute('data-borrowed');park.appendChild(n)});
@@ -4672,7 +4709,14 @@ function mkSlot(slot,host){const o=mkCards(),n=o[slot];if(!n){host.innerHTML='<d
  if(slot==='fluxo'){const w=document.createElement('div');w.className='mk';w.appendChild(n);if(!MK.sel){const p=document.createElement('p');p.className='pn-mut';p.textContent='Clique num ponto do Prazo × taxa ou numa linha da Lista do dia para ver o fluxo do título.';w.appendChild(p)}host.appendChild(w);return}
  const w=document.createElement('div');w.className='mk';if(slot==='kpis'&&o.note)w.appendChild(o.note);w.appendChild(n);host.appendChild(w);try{mkBindCharts(w)}catch(_){}}
 function mkDistribute(){document.querySelectorAll('.pn-blk').forEach(el=>{const b=LAY.find(x=>x.id===el.dataset.id);if(!b||b.c)return;const c=CATM[b.t];if(c.kind!=='mk')return;const bd=el.querySelector('.pn-bd');bd.innerHTML='';mkSlot(c.slot,bd);colsApply(el,b);footRender(el,b)})}
-window.mkRedraw=mkRedraw=function(){if(!$('mkCharts'))return;const y=scrollY;_mkRedraw();mkDistribute();scrollTo(0,y)};
+// filtros de título (origem, tipo, setor, emissor, prazo, IR, FGC…) valem também nas trocas; a busca e o indexador do mercado não
+let OKC={k:null};
+function pnOkSet(){const P=MK.P||params(),f=MK.f,k=(MK.reinv?1:0)+'|'+(+P.base)+'|'+model.offers.length+'|'+JSON.stringify({...f,q:''})+'|'+model.params.scope;
+ if(OKC.k===k)return OKC;const L=mkRows(P),q=f.q;f.q='';let R;try{R=mkFilter(L,'all')}finally{f.q=q}
+ OKC={k,ok:new Set(R.map(x=>x.o.uid)),known:new Set(L.map(x=>x.o.uid))};return OKC}
+{const _oa=offerAllowed;offerAllowed=function(a,o,P){if(!_oa(a,o,P))return false;if(!o||!o.uid||o.fii||o.coe)return true;try{const S=pnOkSet();return !S.known.has(o.uid)||S.ok.has(o.uid)}catch(e){return true}}}
+let pnRT=0;function pnTrocaRefresh(){if(ST.tela!=='cock'||ST.modo!=='cart'||!model.positions?.length)return;if(!LAY.some(b=>CATM[b.t].kind!=='mk'&&CATM[b.t].need===hasPos))return;clearTimeout(pnRT);pnRT=setTimeout(()=>{const y=scrollY;try{render()}catch(e){console.error(e)}fillAll();scrollTo(0,y)},250)}
+window.mkRedraw=mkRedraw=function(){if(!$('mkCharts'))return;const y=scrollY;_mkRedraw();mkDistribute();scrollTo(0,y);pnTrocaRefresh()};
 window.mkRender=mkRender=function(keep){const y=scrollY;const fm=$('mkFilt');const outside=fm&&!mkHidden.contains(fm);
  if(outside){fm.innerHTML=mkFilterHTML(mkRows(MK.P));mkBindFilters(fm.parentNode);_mkRedraw()}else _mkRender(keep);
  if(ST.filt){const mf=$('mkFilt');if(mf&&mf.parentNode!==$('pnFiltM')){$('pnFiltM').appendChild(mf);mkBindFilters($('pnFiltM'))}}
@@ -4703,7 +4747,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('.pn-blk[data-t="
 
 /* ---------- 9. colunas ---------- */
 function blkTable(el){return el.querySelector('.pn-bd table')}
-function colsApply(el,b){const t=blkTable(el),btn=el.querySelector('[data-act=cols]');if(!btn)return;btn.hidden=!t||t.tHead?.rows[0]?.cells.length<4;if(!t||btn.hidden)return;
+function colsApply(el,b){const t=blkTable(el),btn=el.querySelector('[data-act=cols]');if(!btn)return;btn.hidden=!(t&&t.tHead&&t.tHead.rows[0]&&t.tHead.rows[0].cells.length>=4);if(!t||btn.hidden)return;
  const hide=new Set(b.hc||[]),ths=[...t.tHead.rows[0].cells],names=ths.map(th=>(th.textContent||'').replace(/[?↑↓▲▼]/g,'').replace(/\s+/g,' ').trim());
  const idx=names.map((n,i)=>hide.has(n)?i:-1).filter(i=>i>=0);
  for(const r of t.rows){[...r.cells].forEach((c,i)=>c.classList.toggle('pn-hc',idx.includes(i)&&r.cells.length===ths.length))}}
@@ -4720,7 +4764,7 @@ function srcSummary(){const by=new Map();for(const o of model.offers||[]){by.set
 function premTxt(){const P=P0();let t=[];try{t.push('CDI: '+(focusIsOn(model.params)?'Copom + Focus de '+FOCUS.data:(model.params.cdiMode==='copom'?'Copom + projeção própria':model.params.cdiMode==='curve'?'por período':'fixo em '+pct(model.params.cdi))))}catch(_){}
  try{t.push('IPCA: '+(model.params.ipcaMode==='curve'?'por período':'fixo em '+pct(model.params.ipca)))}catch(_){}try{t.push('reinvestimento a '+cdiPct(P))}catch(_){}try{t.push('data-base '+fd(P.base))}catch(_){}
  try{t.push('prazo em '+(model.params.dayCount==='dc365'?'dias corridos/365':'dias úteis/252'))}catch(_){}try{if(scnOn())t.push('⚑ Cenário ligado: '+scnLabel())}catch(_){}return t}
-function custom(b){const c=CATM[b.t],out=[];if((b.w||c.w)!==c.w)out.push('largura '+SIZES.find(s=>s[0]===(b.w||c.w))[1]);if(b.h&&b.h!=='a')out.push('altura '+HTS.find(h=>h[0]===b.h)[1].toLowerCase());
+function custom(b){const c=CATM[b.t],out=[];if((b.w||c.w)!==c.w)out.push('largura '+(b.w||c.w)+' de 12 colunas');if(typeof b.h==='number')out.push('altura '+b.h+' px');else if(b.h&&b.h!=='a'){const x=HTS.find(h=>h[0]===b.h);if(x)out.push('altura '+x[1].toLowerCase())}
  if(b.hc&&b.hc.length)out.push(b.hc.length+' coluna'+(b.hc.length>1?'s':'')+' oculta'+(b.hc.length>1?'s':'')+' ('+b.hc.join(', ')+')');
  try{if(['trocagraf','mkdisp','mkvert','selic','mapa'].includes(b.t)){if(!cdiLineOn())out.push('linha do CDI desligada');else if(cdiLinePct()!==100)out.push('linha em '+cdiLinePct()+'% do CDI')}}catch(_){}
  try{if(b.t==='trocagraf'&&Array.isArray(model.params.chartEv)&&typeof EVTYPES!=='undefined'){const all=Object.keys(EVTYPES).length,on=model.params.chartEv.length;if(on<all)out.push((all-on)+' marco'+(all-on>1?'s':'')+' oculto'+(all-on>1?'s':''))}}catch(_){}
@@ -4750,6 +4794,40 @@ function defaultCalc(c){if(c.kind==='mk')return 'Títulos das planilhas do dia, 
  return c.d}
 
 /* ---------- 11. catálogo "+ Adicionar" ---------- */
+// quebra um nome em até 2 linhas de n letras (a 2ª só leva … se ainda sobrar)
+window.pnWrap2=pnWrap2;function pnWrap2(s,n){s=String(s||'');if(s.length<=n)return [s];const w=s.split(' ');let a='';while(w.length&&(a+(a?' ':'')+w[0]).length<=n)a+=(a?' ':'')+w.shift();if(!a){a=s.slice(0,n);w.splice(0,w.length,s.slice(n))}let r=w.join(' ');if(r.length>n)r=r.slice(0,n-1)+'…';return [a,r]}
+/* ---------- miniaturas do catálogo ---------- */
+const PV=(()=>{const W=240,Hh=110,K='#14171C',G='#C9CDD3',L='#EEF0F2',B='#2F6FE0',BL='#DCE7FB',Y='#E0B43A',O='#f47230',Gr='#00b894',P='#6a4ce2',R='#D9534F';
+ const sv=s=>'<svg viewBox="0 0 '+W+' '+Hh+'" class="pn-pv" aria-hidden="true">'+s+'</svg>';
+ const r=(x,y,w,h,f,rx)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(rx||2)+'" fill="'+f+'"/>';
+ const ln=(x1,y1,x2,y2,c,w,d)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+(w||1)+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';
+ const pl=(pts,c,w,d,f)=>'<polyline points="'+pts+'" fill="'+(f||'none')+'" stroke="'+c+'" stroke-width="'+(w||1.6)+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';
+ const ci=(x,y,rr,f,st)=>'<circle cx="'+x+'" cy="'+y+'" r="'+rr+'" fill="'+(st?'#fff':f)+'"'+(st?' stroke="'+f+'" stroke-width="1.6"':'')+'/>';
+ const axes=()=>ln(18,8,18,96,G)+ln(18,96,232,96,G)+[30,52,74].map(y=>ln(18,y,232,y,L)).join('');
+ const table=(n,cols,hl)=>{let s=r(8,8,224,12,L);for(let c=0;c<cols;c++)s+=r(14+c*(214/cols),12,214/cols*.55,4,G);for(let i=0;i<n;i++){const y=26+i*14;s+=(i===hl?r(8,y-3,224,13,'#FFF6DC'):'')+ln(8,y+11,232,y+11,L);for(let c=0;c<cols;c++)s+=r(14+c*(214/cols),y+2,214/cols*(c?.4:.7),4,c===cols-1?(i%3?Gr:R):'#9AA0A8')}return s};
+ const kpi=(n)=>{let s='';const w=(224-(n-1)*6)/n;for(let i=0;i<n;i++){const x=8+i*(w+6);s+=r(x,14,w,46,'#fff',6).replace('/>',' stroke="#E6E8EB"/>')+r(x+8,22,w*.5,4,G)+r(x+8,32,w*.7,9,K)+r(x+8,47,w*.45,4,G)}return s};
+ return {
+ resumo:sv(table(5,5,1)),
+ posicoes:sv([0,1,2,3,4,5].map(i=>r(8,8+i*16,224,13,i===1?'#FFF6DC':'#F6F7F8',4)+r(14,12+i*16,70+((i*37)%50),5,K)+r(170,12+i*16,50,5,G)).join('')+r(8,8+16,3,13,Y)),
+ trocanum:sv(kpi(3)+r(8,70,224,8,L)+r(8,70,180,8,K)+r(8,84,224,8,L)+r(8,84,150,8,K)+r(158,84,8,8,Y)),
+ trocagraf:sv(axes()+'<path d="M18 86 L60 80 L100 68 L140 56 L180 44 L232 30 L232 52 L180 60 L140 68 L100 76 L60 84 L18 88Z" fill="#F4E2DF"/>'+pl('18,86 60,80 100,68 140,56 180,44 232,30',K,2)+pl('18,88 60,84 100,76 140,68 180,60 232,52',Y,2)+pl('18,90 232,58',B,1.4,'4 3')+ln(120,8,120,96,R,1,'2 2')+ln(200,8,200,96,G,1,'2 2')+r(112,4,16,7,R,3)+r(192,4,16,7,'#9AA0A8',3)),
+ trocaarea:sv(axes()+'<path d="M18 96 L232 96 L232 50 L18 60Z" fill="#E6E8EB"/><path d="M18 60 L232 50 L232 34 L18 54Z" fill="'+BL+'"/><path d="M18 54 L232 34 L232 26 L18 52Z" fill="#FCEFC7"/><path d="M18 52 L232 26 L232 22 L18 51Z" fill="#F4D3D0"/>'),
+ alternativas:sv(table(5,6,0)),
+ explicar:sv(r(8,10,108,88,'#F6F7F8',6)+[0,1,2,3,4,5].map(i=>r(16,20+i*12,i%3===2?60:86,4,'#9AA0A8')).join('')+r(124,10,108,88,'#fff',6).replace('/>',' stroke="#E6E8EB"/>')+[0,1,2,3,4,5].map(i=>r(132,20+i*12,40,4,G)+r(196,20+i*12,28,4,K)).join('')),
+ mapa:sv(axes()+[[50,70,6,Gr],[90,52,11,Gr],[140,40,15,Gr],[180,62,8,Gr],[120,80,5,G],[210,74,4,G]].map(([x,y,rr,c])=>'<circle cx="'+x+'" cy="'+y+'" r="'+rr+'" fill="'+c+'" fill-opacity=".35" stroke="'+c+'"/>').join('')+ci(40,86,4,K)+'<circle cx="40" cy="78" r="7" fill="none" stroke="'+K+'" stroke-dasharray="2 2"/>'+pl('18,88 232,70',B,1.4,'4 3')),
+ conc:sv([['#2F6FE0',.42],['#6a4ce2',.24],['#00b894',.18],['#f2a600',.1],['#C9CDD3',.06]].reduce((a,[c,p])=>{a.s+=r(8+a.x,12,224*p-2,14,c,3);a.x+=224*p;return a},{s:'',x:0}).s+[0,1,2,3].map(i=>r(8,38+i*15,60,5,'#9AA0A8')+r(76,37+i*15,140*(1-i*.22),7,i===0?R:B,3)).join('')+ln(170,34,170,98,R,1,'3 2')),
+ saida:sv(axes()+pl('18,40 70,48 120,58 170,70 232,84',K,2)+pl('18,30 232,30',Gr,1.4,'4 3')+ci(120,58,4,Y)+ln(120,58,120,96,Y,1,'2 2')+r(126,46,50,10,'#FFF6DC',3)),
+ proposta:sv(r(60,4,120,102,'#fff',4).replace('/>',' stroke="#E6E8EB"/>')+r(70,12,60,6,K)+r(70,24,100,3,G)+r(70,32,30,14,'#F6F7F8',3)+r(104,32,30,14,'#F6F7F8',3)+r(138,32,30,14,'#FFF6DC',3)+[0,1,2,3].map(i=>r(70,54+i*9,100,3,G)).join('')+r(70,92,44,6,Y,3)),
+ mknum:sv(kpi(4)+r(8,70,140,6,G)+r(8,82,90,6,L)),
+ mkdisp:sv(axes()+pl('18,30 50,44 90,58 140,66 232,72',B,1.4,'4 3')+pl('40,52 100,56 160,62 232,66','#F4A57A',1.6)+[[40,52,O],[100,56,O],[232,66,O],[60,40,Gr,1],[110,62,Gr],[70,22,P,1],[120,30,P,1],[150,26,P,1],[190,36,P,1],[175,48,P]].map(([x,y,c,s])=>ci(x,y,3.4,c,s)).join('')),
+ mkfaixas:sv(ln(18,96,232,96,G)+[30,52,74].map(y=>ln(18,y,232,y,L)).join('')+[[26,18,22,1],[66,28,34,1],[106,30,36,1],[146,44,70,0],[186,52,64,1]].map(([x,top,bot,one],i)=>r(x,top,30,bot-top+(one?2:0),BL,3)+r(x-2,top+(bot-top)*.5,34,4,B,2)+'<rect x="'+(x+12)+'" y="'+(top-3)+'" width="6" height="6" fill="'+K+'" transform="rotate(45 '+(x+15)+' '+top+')"/>'+ln(x-2,top+30,x+32,top+30,B,1.2,'3 2')).join('')),
+ mkfluxo:sv(ln(18,70,232,70,G)+[40,62,84,106,128,150,172,194].map(x=>r(x-3,58,6,12,Gr,1)).join('')+r(213,14,10,56,K,2)+[40,128,216].map(x=>ci(x,84,3,Y)).join('')+r(18,92,60,4,G)),
+ mkvert:sv(axes()+pl('18,70 60,62 100,56 150,52 232,48',O,1.8)+[[40,58],[80,50],[120,64],[170,44],[210,56]].map(([x,y])=>ci(x,y,3.4,P)+ln(x,y,x,y<56?y+8:y-6,G,1,'2 2')).join('')),
+ mklista:sv(table(5,7,-1)),
+ selic:sv(axes()+pl('18,70 50,40 90,30 120,34','#1A1F27',2)+pl('120,34 160,46 200,56 232,60','#1A1F27',2,'4 3')+pl('18,86 50,60 90,74 120,80',Y,2)+pl('120,80 160,84 232,84',Y,2,'4 3')+ln(120,8,120,96,G,1,'2 2')+r(124,10,36,8,'#F6F7F8',3)),
+ sim:sv(r(8,10,70,22,'#F6F7F8',11)+r(84,10,70,22,'#fff',11).replace('/>',' stroke="#E6E8EB"/>')+r(160,10,70,22,'#fff',11).replace('/>',' stroke="#E6E8EB"/>')+[0,1,2].map(i=>r(8,42+i*20,60,4,'#9AA0A8')+r(80,38+i*20,150,12,'#fff',4).replace('/>',' stroke="#E6E8EB"/>')).join(''))
+ }})();
+
 function catOpen(){const groups=['Carteira','Troca','Mercado','Premissas','Ferramentas'];let q='',g='Tudo';
  const body=modal('Adicionar à tela','<div class="pn-cat"><nav class="pn-catn"></nav><div><input type="search" class="pn-catq" placeholder="Buscar: FGC, duration, cupom, faixa…"><div class="pn-catg"></div></div></div>');
  const dlg=$('modal');dlg.classList.add('pn-wide');dlg.addEventListener('close',()=>dlg.classList.remove('pn-wide'),{once:true});
@@ -4757,7 +4835,7 @@ function catOpen(){const groups=['Carteira','Troca','Mercado','Premissas','Ferra
  const draw=()=>{nav.innerHTML=['Tudo',...groups].map(x=>'<button type="button" class="'+(x===g?'on':'')+'" data-g="'+x+'">'+x+'<span>'+(x==='Tudo'?CAT.length:CAT.filter(c=>c.g===x).length)+'</span></button>').join('');
   nav.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{g=b.dataset.g;draw()});
   const nq=(window.norm||(s=>s.toLowerCase()));const L=CAT.filter(c=>(g==='Tudo'||c.g===g)&&(!q||nq(c.n+' '+c.d).includes(nq(q))));
-  grid.innerHTML=L.map(c=>{const on=LAY.some(b=>b.t===c.t),once=c.kind==='dom';return '<div class="pn-ci"><div class="pn-cg">'+c.g+'</div><b>'+H(c.n)+'</b><p>'+H(c.d)+'</p><div class="pn-acts">'+(on&&once?'<span class="pn-ok">✓ Na tela</span>':'<button type="button" class="pn-b dark" data-add="'+c.t+'">'+IC.plus+(on?'Adicionar outro':'Adicionar')+'</button>')+'</div></div>'}).join('')||'<p class="pn-mut">Nada encontrado.</p>';
+  grid.innerHTML=L.map(c=>{const on=LAY.some(b=>b.t===c.t),once=c.kind==='dom';return '<div class="pn-ci">'+(PV[c.t]?'<div class="pn-pvw">'+PV[c.t]+'</div>':'')+'<div class="pn-cg">'+c.g+'</div><b>'+H(c.n)+'</b><p>'+H(c.d)+'</p><div class="pn-acts">'+(on&&once?'<span class="pn-ok">✓ Na tela</span>':'<button type="button" class="pn-b dark" data-add="'+c.t+'">'+IC.plus+(on?'Adicionar outro':'Adicionar')+'</button>')+'</div></div>'}).join('')||'<p class="pn-mut">Nada encontrado.</p>';
   grid.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{addBlock(b.dataset.add);draw()})};
  qi.oninput=()=>{q=qi.value;draw()};draw();setTimeout(()=>qi.focus(),30)}
 
@@ -4768,7 +4846,7 @@ function go(t){ST.tela=t;lsSet(K.tela,t);$('pnEntry').hidden=t!=='entrada';$('pn
  scrollTo(0,0)}
 window.pnRefresh=function(){if(ST.tela==='cock')fillAll()};function pnRefreshAll(){if(ST.tela==='cock')gridRender();else entryRender()}
 // depois de importar ou mudar premissas, refaz
-{const _rv=resetView;resetView=function(){const r=_rv.apply(this,arguments);mkDone=false;if(ST.tela==='cock'){ctxRender();fillAll()}return r}}
+{const _rv=resetView;resetView=function(){const r=_rv.apply(this,arguments);mkDone=false;ST.af=false;if(ST.tela==='cock'){ctxRender();fillAll()}return r}}
 try{const _impDone=$('impDone');if(_impDone)_impDone.onclick=()=>{$('imports').close();mkDone=false;if(ST.tela==='entrada')entryRender();else pnRefreshAll()}}catch(_){}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const f=document.querySelector('.pn-full');if(f){f.classList.remove('pn-full');document.body.classList.remove('pn-hasfull')}}});
 window.PN={go,ST,CAT,LAY:()=>LAY,addBlock,tplApply};
