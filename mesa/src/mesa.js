@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 const MX=window.MX={page:null,sub:{carteira:'resumo',troca:'resumo'},filtOpen:false,booted:false};
-const KEY_MODE='comparador.rf.mesa.modo.v1',KEY_COLS='comparador.rf.mesa.colunas.v1',KEY_FILT='comparador.rf.mesa.filtros.v1';
+const KEY_MODE='mesarf.mesa.modo.v1',KEY_COLS='mesarf.mesa.colunas.v1',KEY_FILT='mesarf.mesa.filtros.v1';
 const MODES=[['novo','Nova alocação'],['realoc','Realocação'],['completo','Completo']];
 const START={novo:['novo'],realoc:['trocas'],completo:['carteira','resumo']};
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}};

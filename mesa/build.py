@@ -21,6 +21,10 @@ if '--do-zero' in sys.argv or not out.exists():
     old3 = "tbl([['Sair de'],['Comprar'],['Valor a investir (líq.)',1],['Ganho líquido',1]],sRows)"
     assert html.count(old3) == 1, 'cabeçalho da proposta não encontrado'
     html = html.replace(old3, "tbl([['Sair de'],['Comprar'],['Valor a investir (líq.)',1],['Ganho líquido na data',1],['Ganho a valor presente',1]],sRows)")
+    # 1c) dados separados do Comparador RF: chaves próprias no navegador (prefixo 'mesarf.' em vez de 'comparador.')
+    n = html.count("'comparador.")
+    assert n >= 10, n
+    html = html.replace("'comparador.", "'mesarf.")
     # 2) título
     html = html.replace('<title>Comparador RF | Carteira</title>', '<title>Mesa RF</title>', 1)
 else:
