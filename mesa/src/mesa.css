@@ -320,3 +320,112 @@ body.mx-ovopen{overflow:hidden}
 .mx-rank #ranking td,.mx-rank #rankHead th{padding-left:5px!important;padding-right:5px!important}
 .mx-rank #ranking td:nth-child(2),.mx-rank #rankHead th:nth-child(2){max-width:165px}.mx-rank #rankHead tr:nth-child(2) th:nth-child(2) input{width:130px}
 .mx-rank #rankHead th,.mx-rank #ranking td{min-width:0!important}.mx-rank #rankHead th:nth-child(2){width:170px}
+
+/* ===== Mesa RF 2.2: filtros numa coluna à esquerda e Completo em painel ===== */
+:root{--mxTopH:112px;--navW:0px;--railW:300px}
+body.mx-comp{--navW:84px}
+body.mx-railoff{--railW:46px}
+html body.mx,html body.mx.mx-comp{padding-left:calc(var(--navW) + var(--railW))!important;padding-top:var(--mxTopH)!important}
+#mxTop{position:fixed!important;top:0;left:var(--navW);right:0;z-index:45;box-sizing:border-box}
+body.mx #overview,body.mx #simView,body.mx>main,body.mx #mxPage,body.mx #mxHead{max-width:1880px!important}
+/* menu do Completo compacto */
+#mxNav{width:84px!important;padding:12px 6px!important}
+#mxNav .g,#mxNav .ft{display:none}
+#mxNav button{flex-direction:column;gap:4px;padding:9px 2px!important;font-size:10.5px!important;text-align:center;justify-content:center;line-height:1.15;min-height:58px}
+#mxNav button svg{width:20px;height:20px}
+#mxNav button[aria-current=page]{box-shadow:inset 0 -3px 0 var(--mx-y)}
+/* coluna de filtros */
+#mxSide{position:fixed;top:var(--mxTopH);left:var(--navW);bottom:0;width:var(--railW);background:#fff;border-right:1px solid var(--mx-line);z-index:30;box-sizing:border-box;overflow-y:auto;overflow-x:hidden}
+#mxSide .rail-open{display:none}
+body.mx-railoff #mxSide .rail-in{display:none}
+body.mx-railoff #mxSide .rail-open{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;border:0;background:none;cursor:pointer;padding:14px 0;font:800 12px XPF,sans-serif;color:#1a1a1a}
+body.mx-railoff #mxSide .rail-open span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.06em}
+body.mx-railoff #mxSide .rail-open b{background:var(--mx-y);border-radius:999px;min-width:20px;height:20px;font-size:11px;display:flex;align-items:center;justify-content:center}
+body.mx-railoff #mxSide .rail-open b:empty{display:none}
+#mxSide .rail-in{padding:10px 12px 40px}
+#mxSide #mxFilt{border:0;border-radius:0;padding:0;background:none}
+#mxSide #mxFsum{display:block}
+#mxSide #mxFsum .hd{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+#mxSide #mxFsum .hd b{font-size:16px}
+#mxSide #mxFsum .hd .n{background:var(--mx-y);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800}
+#mxSide #mxFsum .hd button{font:700 12.5px XPF,sans-serif;border:1.5px solid #d9d9d4;background:#fff;border-radius:999px;padding:3px 10px;cursor:pointer;min-height:28px}
+#mxSide #mxFsum .hd button.lk{border-color:transparent;text-decoration:underline}
+#mxSide #mxFsum .tg{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+#mxSide #mxFsum .tg .t{font-size:11.5px;padding:3px 8px;white-space:normal}
+#mxSide #mxFsum .tg .muted{font-size:12px}
+#mxSide #mxFbody{max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important}
+#mxSide .rk{display:block!important;padding:10px!important;border-radius:12px!important;margin-bottom:10px!important}
+#mxSide .rk .h{display:block;margin-bottom:6px;font-size:10.5px!important}
+#mxSide .rk label{display:flex!important;justify-content:space-between;width:100%;margin:5px 0;font-size:12.5px!important;gap:6px}
+#mxSide .rk label:has(input[type=checkbox]){justify-content:flex-start}
+#mxSide .rk select{max-width:150px}
+#mxSide .rk input[type=number]{width:60px}
+#mxSide .mk-filt *{box-sizing:border-box}
+#mxSide .mk-filt .mk-row{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:flex-start;margin:0 0 8px}
+#mxSide .mk-filt .mk-row>span:first-child,#mxSide .mk-filt .mk-row>b:first-child{width:100%}
+#mxSide .mk-filt label.mk-f{flex:1 1 110px;min-width:0;font-size:12px}
+#mxSide .mk-filt label.mk-f input,#mxSide .mk-filt label.mk-f select{width:100%;min-width:0;font-size:12.5px}
+#mxSide .mk-filt .segs,#mxSide .mk-filt .chips{flex-wrap:wrap;max-width:100%}
+#mxSide .mk-filt .segs button,#mxSide .mk-filt .chips button{font-size:11.5px;padding:4px 8px}
+#mxSide .mk-filt .mk-note{font-size:11px}
+#mxSide .scope{font-size:11px}
+#mxSide .mk-emp{max-width:100%}
+/* carteira da Realocação dentro da coluna */
+#mxSideCar{border-bottom:1px solid var(--mx-line);margin:0 -12px 12px;padding:0 6px 10px}
+#mxSideCar .lh{display:flex;justify-content:space-between;align-items:baseline;padding:4px 8px 6px;font-size:11.5px}
+#mxSideCar .lh b{font-size:16px}
+#mxSideCar #rlList{max-height:42vh;overflow-y:auto}
+.mx-rl{display:block!important}
+/* Troca do Completo em painel */
+.mx-dash{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr);gap:14px;align-items:start;margin:8px 0 14px}
+.mx-dl>*,.mx-dr>*{margin-top:0}
+.mx-dr #mxExitBoxes .s-grid2{grid-template-columns:1fr!important}
+.mx-dr #mxExitBoxes .s-grid2>*{margin-bottom:10px}
+.mx-dr #mxPick .mx-pick{flex-wrap:wrap}
+.mx-dl .evalbox{margin:4px 0 10px}
+.mx-dl .evalbox .seg button{padding:6px 10px}
+.mx-dl .evalbox .evaltext{font-size:12px}
+body.mx>main #kpis{margin-bottom:6px}
+#mxEq{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:14px;align-items:start}
+#mxEq>.mx-note{grid-column:1/-1}
+#mxEq .mx-eq{margin:0}
+/* Mercado do dia em painel */
+body[data-mxpage=mercado] #mkCharts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+body[data-mxpage=mercado] #mkCharts>*{grid-column:1/-1;margin:0}
+body[data-mxpage=mercado] #mkCharts>.mk-card:has(svg):not(:has(.mk-tl)):not(:has(table.mk-t)){grid-column:auto}
+/* Carteira e Concentração */
+body[data-mxpage=conc] #concBody .cc-grid,body[data-mxpage=conc] #concBody .grid2{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}
+body.mx>main .mx-dr #mxExitBoxes .s-grid2,body.mx .mx-dr #mxExitBoxes .s-grid2{grid-template-columns:minmax(0,1fr)!important}
+.mx-dr,.mx-dl{min-width:0}
+.mx-dr .s-box{min-width:0}
+.mx-dr table{width:100%}
+body[data-mxpage=mercado] #mkCharts>.mk-card{grid-column:1/-1!important;min-width:0;overflow:hidden}
+body[data-mxpage=mercado] #mkCharts>.mk-card:nth-child(4),body[data-mxpage=mercado] #mkCharts>.mk-card:nth-child(5){grid-column:auto!important}
+body[data-mxpage=mercado] #mkCharts svg{max-width:100%;height:auto}
+.mx-rank #ranking td:nth-child(2),.mx-rank #rankHead th:nth-child(2){max-width:150px}
+.mx-rank #rankHead th:nth-child(2){width:150px}
+.mx-rank #ranking td,.mx-rank #rankHead th{max-width:115px}
+body[data-mxpage=troca] #ranking td small,body[data-mxpage=troca] #ranking td br{display:none}
+body[data-mxpage=troca] #ranking td,body[data-mxpage=troca] #rankHead th{min-width:0!important;max-width:125px;overflow:hidden;text-overflow:ellipsis;padding-left:5px!important;padding-right:5px!important}
+body[data-mxpage=troca] #ranking td:nth-child(2),body[data-mxpage=troca] #rankHead th:nth-child(2){max-width:170px;width:170px}
+body[data-mxpage=troca] #rankHead input:not([type=date]),body[data-mxpage=troca] #rankHead select{width:72px}
+body[data-mxpage=troca] #rankHead tr:nth-child(2) th:nth-child(2) input{width:140px}
+body[data-mxpage=troca] #rankHead input[type=date]{width:86px}
+body[data-mxpage=troca] #rankHead input[type=date]{width:80px;font-size:11px}
+body[data-mxpage=troca] #ranking td:nth-child(11),body[data-mxpage=troca] #rankHead th:nth-child(11){max-width:105px}
+body[data-mxpage=troca] #ranking td:nth-child(2),body[data-mxpage=troca] #rankHead th:nth-child(2){max-width:160px;width:160px}body[data-mxpage=troca] #rankHead tr:nth-child(2) th:nth-child(2) input{width:130px}
+#mxSide{align-self:stretch!important;justify-self:stretch!important;height:auto;border-radius:0;padding:0;border:0;border-right:1px solid var(--mx-line)}
+/* v2.2: Carteira (visão geral) sem rolagem lateral */
+body[data-mxpage=carteira] #overallRows td small,body[data-mxpage=carteira] #overallRows td br{display:none}
+body[data-mxpage=carteira] #overallRows td,body[data-mxpage=carteira] #overHead th{min-width:0!important;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:5px!important;padding-right:5px!important}
+body[data-mxpage=carteira] #overallRows td:nth-child(1),body[data-mxpage=carteira] #overHead th:nth-child(1){max-width:170px;width:170px}
+body[data-mxpage=carteira] #overallRows td:nth-child(3),body[data-mxpage=carteira] #overHead th:nth-child(3){max-width:150px}
+body[data-mxpage=carteira] #overHead input,body[data-mxpage=carteira] #overHead select{max-width:100%;min-width:0!important;box-sizing:border-box}
+body[data-mxpage=carteira] #overview table{font-size:12px}
+body[data-mxpage=carteira] #overallRows td:nth-child(1),body[data-mxpage=carteira] #overHead th:nth-child(1){max-width:160px!important;width:160px!important}
+body[data-mxpage=carteira] #overallRows td:nth-child(3),body[data-mxpage=carteira] #overHead th:nth-child(3){max-width:140px!important;width:140px!important}
+body[data-mxpage=carteira] #overallRows td:nth-child(10),body[data-mxpage=carteira] #overHead th:nth-child(10){max-width:100px!important}
+body[data-mxpage=carteira] #overHead th *{max-width:100%;box-sizing:border-box}
+body[data-mxpage=carteira] #overallRows td:nth-child(2),body[data-mxpage=carteira] #overHead th:nth-child(2){max-width:92px!important;width:92px!important}
+body[data-mxpage=carteira] #overHead th:nth-child(2) input{width:80px!important}
+body[data-mxpage=carteira] #overallRows td:nth-child(1),body[data-mxpage=carteira] #overHead th:nth-child(1){max-width:150px!important;width:150px!important}
