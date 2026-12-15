@@ -34,7 +34,7 @@ const nav=document.createElement('nav');nav.id='mxNav';nav.setAttribute('aria-la
 nav.innerHTML='<div class="g">COMPLETO</div>'+COMP.map(([k,t])=>'<button type="button" data-mxc="'+k+'">'+ico(IC[k]||IC.carteira)+'<span>'+t+'</span></button>').join('')+'<div class="sp"></div><div class="ft">Para quem analisa a fundo: cada item é uma tela inteira.</div>';
 document.body.prepend(nav);
 const top=document.createElement('div');top.id='mxTop';
-top.innerHTML='<div class="r1"><div class="brand"><i>RF</i><b>Mesa RF</b></div>'+
+top.innerHTML='<div class="r1"><div class="brand"><i>RF</i><b>Mesa RF</b><button type="button" class="mx-ver" id="mxVer" title="Ver o que mudou em cada versão">'+MX_VER+'</button></div>'+
  '<div class="mx-mode" role="group" aria-label="Uso">'+MODES.map(([k,t,s])=>'<button type="button" data-mxmode="'+k+'" title="'+s+'"><b>'+t+'</b><small>'+s+'</small></button>').join('')+'</div>'+
  '<div class="srch">'+ico(IC.search)+'<input id="mxQ" type="search" placeholder="Buscar título ou código" autocomplete="off" aria-label="Buscar título ou código"><div class="dd" id="mxQdd" hidden></div></div></div>'+
  '<div class="r2"><button type="button" class="mx-chip" id="mxChPrem" title="Abrir as premissas"></button><button type="button" class="mx-chip scn" id="mxChScn" hidden title="Cenário de juros ligado"></button>'+
@@ -656,16 +656,45 @@ function riskCls(v){return v<=5?'lo':v<=29?'md':'hi'}
 function skinTables(){let M=null;const off=uid=>{if(!M){M=new Map();for(const o of model.offers)M.set(o.uid,o)}return M.get(uid)};
  document.querySelectorAll('#mxPage .mk-t,#ranking,#overallRows').forEach(tb=>{const table=tb.tagName==='TABLE'?tb:tb.closest('table');if(!table||!table.tHead)return;table.classList.add('mx-bk');
   const hs=[...table.tHead.rows[0].cells].map(th=>th.textContent.replace(/[▾▴?]/g,'').trim());
-  const iT=hs.findIndex(h=>/^Taxa/.test(h)),iR=hs.findIndex(h=>/^Risco/.test(h));
+  const iT=hs.findIndex(h=>/^Taxa/.test(h)),iR=hs.findIndex(h=>/^Risco/.test(h));const iX=hs.map((h,i)=>/^(Origem|Emissor|Setor)/.test(h)?i:-1).filter(i=>i>=0);
   for(const tr of table.tBodies[0]?.rows||[]){if(tr.dataset.sk)continue;tr.dataset.sk=1;
    const uid=tr.dataset.mkrow||tr.dataset.nvp||tr.querySelector('[data-editrank]')?.dataset.editrank;const o=uid?off(uid):null;
-   if(o){const nc=tr.cells[0]?.querySelector('b')?tr.cells[0]:tr.cells[1];const b=nc&&nc.querySelector('b');
-    if(b&&o.exempt&&!b.nextElementSibling?.classList.contains('mx-isen'))b.insertAdjacentHTML('afterend','<i class="mx-isen" title="Isento de IR">$</i>');
+   iX.forEach(i=>tr.cells[i]?.classList.add('mx-tx'));
+   if(o){const nc=tr.cells[0]?.querySelector('b')?tr.cells[0]:tr.cells[1];if(nc)nc.classList.add('mx-tcol');const b=nc&&nc.querySelector('b');
+    if(b&&!b.closest('.mx-nm')){const w=document.createElement('span');w.className='mx-nm';b.before(w);w.appendChild(b);if(o.exempt)w.insertAdjacentHTML('beforeend','<i class="mx-isen" title="Isento de IR">$</i>');const sm=w.nextElementSibling;if(sm&&sm.tagName==='SMALL'&&nc.dataset.sm!=='1'){nc.dataset.sm='1';sm.classList.add('mx-code')}}
     const c=iT>=0&&tr.cells[iT];if(c&&o.rateMin&&o.rateMax&&(o.rateMin.value!==o.rateMax.value||o.rateMin.type!==o.rateMax.type)){c.innerHTML='<b>'+esc(rateLabel(o.rateMin))+'</b><span class="mx-tmax"> '+esc(rateLabel(o.rateMax))+'</span>';c.title='Taxa mínima / máxima da planilha'}}
    const rc=iR>=0&&tr.cells[iR];if(rc){const v=numberBR(rc.textContent);if(Number.isFinite(v))rc.innerHTML='<span class="mx-risk '+riskCls(v)+'">'+v+'</span>'}}})}
 {const _d=decorate;decorate=function(){_d.apply(this,arguments);try{skinTables()}catch(e){console.error(e)}}}
+/* ---------- 10e. versões, explicação das colunas de taxa e colunas reordenáveis ---------- */
+function verOpen(){const body=modal('Mesa RF '+MX_VER+' · o que mudou','<form class="mx-verf"><label>Código <input name="code" autocomplete="off" style="width:90px"></label> <button type="submit" class="primary">Ver log</button></form><div class="mx-verb"></div>');
+ const f=body.querySelector('form'),out=body.querySelector('.mx-verb');setTimeout(()=>f.elements.code.focus(),30);
+ f.onsubmit=e=>{e.preventDefault();const k=f.elements.code.value.trim().toLowerCase();if(k!=='xp'){out.innerHTML='<p class="muted">Código incorreto.</p>';return}
+  const b=Uint8Array.from(atob(MX_LOG),ch=>ch.charCodeAt(0)).map((x,i)=>x^k.charCodeAt(i%2));out.innerHTML=new TextDecoder().decode(b);f.hidden=true}}
+$('mxVer').onclick=verOpen;
+const COLTIP=[[/^Bruta equiv/,'Taxa bruta equivalente. Isentos: a taxa tributada que entrega o mesmo líquido no vencimento (gross-up pela alíquota do prazo total: F bruto = 1 + (F − 1) ÷ (1 − IR)). Tributados: a própria taxa. Com "Taxa com cupons reaplicados" ligado, os cupons entram reaplicados na premissa.'],
+ [/^Líquida/,'Taxa líquida de IR. Tributados: gross-down pela alíquota do prazo total (F líquido = 1 + (F − 1) × (1 − IR)). Isentos: a própria taxa.'],
+ [/^Gross-up por fluxo/,'Taxa tributada que empata com o isento quando cada cupom paga IR na sua própria data (alíquota pelo prazo até o pagamento) e o líquido é reaplicado na premissa de reinvestimento.'],
+ [/^Taxa da planilha|^Taxa$/,'Taxa mínima (em negrito) e máxima da planilha. As contas usam a mínima (mude em Premissas).'],
+ [/^Líq\. a\.a\./,'Rendimento líquido de IR ao ano até o vencimento.'],[/^Ganho × CDI/,'Ganho líquido em R$ sobre aplicar o mesmo valor a x% do CDI no mesmo prazo, com cupons reaplicados na premissa.']];
+const KEY_ORD='mesarf.mesa.ordem.v1';
+function colOrder(table){const id=table.dataset.mxcols;if(!id)return false;const ord=lsGet(KEY_ORD,{})[id];if(!ord||!ord.length)return false;
+ const hr=table.tHead.rows[0],labs=[...hr.cells].map(colKey),n=labs.length;
+ const want=labs.map((l,i)=>[l,i]).sort((a,b)=>{const x=ord.indexOf(a[0]),y=ord.indexOf(b[0]);return (x<0?1e3+a[1]:x)-(y<0?1e3+b[1]:y)}).map(p=>p[1]);
+ if(want.every((v,i)=>v===i))return false;
+ for(const r of [...table.tHead.rows,...(table.tBodies[0]?.rows||[])]){if(r.cells.length!==n)continue;const cs=[...r.cells];want.forEach(i=>r.appendChild(cs[i]))}
+ return true}
+function colDrag(table){const hr=table.tHead.rows[0];[...hr.cells].forEach(th=>{if(th.dataset.drg)return;th.dataset.drg=1;th.draggable=true;
+  th.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/mxcol',colKey(th));e.dataTransfer.effectAllowed='move';th.classList.add('mx-dragging')});
+  th.addEventListener('dragend',()=>th.classList.remove('mx-dragging'));
+  th.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('text/mxcol')){e.preventDefault();th.classList.add('mx-dropto')}});
+  th.addEventListener('dragleave',()=>th.classList.remove('mx-dropto'));
+  th.addEventListener('drop',e=>{th.classList.remove('mx-dropto');const from=e.dataTransfer.getData('text/mxcol'),to=colKey(th);if(!from||from===to)return;e.preventDefault();
+   const id=table.dataset.mxcols;const labs=[...hr.cells].map(colKey).filter(l=>l!==from);labs.splice(labs.indexOf(to),0,from);
+   const S=lsGet(KEY_ORD,{});S[id]=labs;lsSet(KEY_ORD,S);colOrder(table);colsFor(table,id,null)})})}
+{const _d=decorate;decorate=function(){_d.apply(this,arguments);try{document.querySelectorAll('table[data-mxcols]').forEach(t=>{if(!t.tHead)return;if(colOrder(t))colsFor(t,t.dataset.mxcols,null);colDrag(t);
+  [...t.tHead.rows[0].cells].forEach(th=>{const l=colKey(th),c=COLTIP.find(([rx])=>rx.test(l));if(c&&th.title!==c[1]){th.title=c[1];if(!th.querySelector('.mx-tq'))th.insertAdjacentHTML('beforeend',' <span class="mx-tq">?</span>')}})})}catch(e){console.error(e)}}}
 /* ---------- 11. início ---------- */
-$('appVer').textContent='Mesa RF 2.6';
+$('appVer').textContent='Mesa RF '+MX_VER;
 function boot(){undoOld();setMode2(MX.mode);mxFilt(lsGet('mesarf.mesa.trilho.v1',true)!==false);mxGo(MX.mode==='completo'?MX.comp:MX.mode);openEntry()}
 if(document.readyState==='complete')setTimeout(boot,0);else window.addEventListener('load',()=>setTimeout(boot,0));
 })();
