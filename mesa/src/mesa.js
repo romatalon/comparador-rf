@@ -38,7 +38,7 @@ top.innerHTML='<div class="r1"><div class="brand"><i>RF</i><b>Mesa RF</b><button
  '<div class="mx-mode" role="group" aria-label="Uso">'+MODES.map(([k,t,s])=>'<button type="button" data-mxmode="'+k+'" title="'+s+'"><b>'+t+'</b><small>'+s+'</small></button>').join('')+'</div>'+
  '<div class="srch">'+ico(IC.search)+'<input id="mxQ" type="search" placeholder="Buscar título ou código" autocomplete="off" aria-label="Buscar título ou código"><div class="dd" id="mxQdd" hidden></div></div></div>'+
  '<div class="r2"><button type="button" class="mx-chip" id="mxChPrem" title="Abrir as premissas"></button><button type="button" class="mx-chip scn" id="mxChScn" hidden title="Cenário de juros ligado"></button>'+
- '<button type="button" class="mx-chip" id="mxChImp" title="Abrir importação e origens"></button><button type="button" class="mx-chip" id="mxChCli" title="Trocar de cliente ou criar nova análise"></button></div>'+
+ '<button type="button" class="mx-chip" id="mxChImp" title="Abrir importação e origens"></button><button type="button" class="mx-chip" id="mxChCli" title="Trocar de cliente ou criar nova análise"></button><div class="mx-band" role="group" aria-label="Taxa da planilha usada nas contas" title="Qual taxa da planilha as contas usam como principal (a outra aparece embaixo, em cinza)"><span>Taxa da planilha</span><button type="button" data-band="min">Mínima</button><button type="button" data-band="max">Máxima</button></div></div>'+
  '';
 nav.after(top);
 const side=document.createElement('aside');side.id='mxSide';side.setAttribute('aria-label','Filtros');
@@ -706,6 +706,13 @@ function colDrag(table){const hr=table.tHead.rows[0];[...hr.cells].forEach(th=>{
 $('appVer').textContent='Mesa RF '+MX_VER;
 function boot(){undoOld();setMode2(MX.mode);mxFilt(lsGet('mesarf.mesa.trilho.v1',true)!==false);mxGo(MX.mode==='completo'?MX.comp:MX.mode);openEntry()}
 if(document.readyState==='complete')setTimeout(boot,0);else window.addEventListener('load',()=>setTimeout(boot,0));
+/* ---------- 10e2. taxa mínima ou máxima: botão no topo (saiu das premissas) ---------- */
+function bandUI(){const b=bandNow();document.querySelectorAll('.mx-band [data-band]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.band===b)));const s=$('settings')?.elements?.band;if(s)s.value=b}
+{const s=$('settings')?.elements?.band;if(s){const l=s.closest('label');if(l)l.hidden=true}}
+document.querySelectorAll('.mx-band [data-band]').forEach(x=>x.onclick=()=>{const k=x.dataset.band;if(bandNow()===k)return;model.params.band=k;bandUI();try{save()}catch(_){}
+ try{if(typeof resetView==='function')resetView()}catch(e){console.error(e)}MK.P=null;try{mxGo(MX.page||MX.mode)}catch(e){console.error(e)}try{mxChips()}catch(_){}
+ message('Contas refeitas pela taxa '+(k==='max'?'máxima':'mínima')+' da planilha.')});
+bandUI();
 /* ---------- 10f. contas pela taxa mínima E pela máxima, sempre rotuladas ---------- */
 // Lista do Mercado: Bruta equiv./Líquida, Líq. a.a. e Ganho × CDI mostram a conta pela mínima (em cima) e pela máxima (embaixo).
 // Trocas e carteira: as contas usam a taxa escolhida em Premissas; o cabeçalho diz qual.
