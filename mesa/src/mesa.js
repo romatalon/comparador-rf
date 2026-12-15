@@ -307,7 +307,7 @@ function nvTable(C,amt,pct){const S=MX.nvSort||['g',-1],k=S[0],d=S[1];
  const get=G[k]||G.g,rows=[...C].sort((a,b)=>{const va=get(a),vb=get(b);if(typeof va==='string'||typeof vb==='string')return d*String(vb??'').localeCompare(String(va??''));return d*((Number.isFinite(va)?va:-1e15)-(Number.isFinite(vb)?vb:-1e15))});
  const th=(key,lab,r)=>'<th'+(r?' class="r"':'')+' data-nvs="'+key+'" style="cursor:pointer" title="Ordenar">'+lab+(k===key?(d<0?' ▾':' ▴'):'')+'</th>';
  return '<div class="mk-card mx-card"><div class="mk-hd"><h3>Títulos para '+esc(kMoney(amt))+'</h3><span class="mk-note" style="margin:0">'+C.length+' títulos nos filtros · clique no cabeçalho para ordenar · ganho líquido sobre '+pct+'% do CDI no prazo de cada título</span></div><div class="tablewrap mk-tw" style="max-height:560px"><table class="mk-t" data-mxid="nv"><thead><tr>'+
-  th('t','Título')+'<th>Origem</th>'+th('em','Emissor')+th('mat','Vencimento')+th('liq','Liquidez',1)+'<th>Taxa da planilha</th>'+th('eixo',esc(MK.y==='gross'?'Bruta equiv.':MK.y==='net'?'Líquida':'Eixo'),1)+th('la','Líq. a.a.',1)+th('g','Ganho × CDI',1)+th('roa','ROA',1)+'<th>IR</th>'+th('rt','Rating')+th('risk','Risco',1)+'<th>FGC</th></tr></thead><tbody>'+
+  th('t','Título')+'<th>Origem</th>'+th('em','Emissor')+th('mat','Vencimento')+th('liq','Liquidez',1)+'<th>Taxa da planilha</th>'+th('eixo',(MK.y==='gross'?'Equivalente tributado<br><small>tudo no vencimento</small>':MK.y==='net'?'Líquida':'Eixo'),1)+th('la','Líq. a.a.',1)+th('g','Ganho × CDI',1)+th('roa','ROA',1)+'<th>IR</th>'+th('rt','Rating')+th('risk','Risco',1)+'<th>FGC</th></tr></thead><tbody>'+
   rows.slice(0,400).map(c=>{const x=c.x;return '<tr data-nvp="'+esc(x.o.uid)+'" class="'+(x.o.uid===MK.sel?'on':'')+'"><td><i class="mk-dot" style="background:'+mkCol(x.cat)+'"></i><b>'+esc(mkShort(x.o.label,40))+'</b>'+(x.o.code?' <small>'+esc(x.o.code)+'</small>':'')+'</td><td>'+esc(x.cat+' · '+x.tipo)+'</td><td>'+esc(mkShort(x.em,24))+'</td><td>'+fd(x.mat)+'</td><td class="r" title="'+esc(liqBucket(x))+'">'+liqTxt(x)+'</td><td>'+esc(rateLabel(x.rr))+'</td><td class="r"><b>'+esc(mkFmt(mkVal(x,MK.idx||'all'),MK.idx||'all'))+'</b></td><td class="r">'+pctF(c.la*100)+'</td><td class="r '+(c.g>=0?'mx-pos':'mx-neg')+'"><b>'+signed(c.g)+'</b></td><td class="r">'+roaF(x.o)+'</td><td>'+(x.ex?'Isento':'Tributado')+'</td><td>'+esc(x.rating||(x.cat==='Público'?'Soberano':'—'))+'</td><td class="r">'+(Number.isFinite(x.risk)?x.risk:'—')+'</td><td>'+(x.fgc?'Sim':'—')+'</td></tr>'}).join('')+'</tbody></table></div></div>'}
 const pctF=v=>Number.isFinite(v)?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—';
 
@@ -680,9 +680,9 @@ function verOpen(){const body=modal('Mesa RF '+MX_VER+' · o que mudou','<form c
  f.onsubmit=e=>{e.preventDefault();const k=f.elements.code.value.trim().toLowerCase();if(k!=='xp'){out.innerHTML='<p class="muted">Código incorreto.</p>';return}
   const b=Uint8Array.from(atob(MX_LOG),ch=>ch.charCodeAt(0)).map((x,i)=>x^k.charCodeAt(i%2));out.innerHTML=new TextDecoder().decode(b);f.hidden=true}}
 $('mxVer').onclick=verOpen;
-const COLTIP=[[/^Bruta equiv/,'Taxa bruta equivalente. Isentos: a taxa tributada que entrega o mesmo líquido no vencimento (gross-up pela alíquota do prazo total: F bruto = 1 + (F − 1) ÷ (1 − IR)). Tributados: a própria taxa. Com "Taxa com cupons reaplicados" ligado, os cupons entram reaplicados na premissa.'],
+const COLTIP=[[/^Equivalente tributado\s*tudo/,'Quanto um título com IR (como um CDB) precisaria pagar para deixar no bolso o mesmo que este isento. Conta rápida: faz de conta que tudo é pago no vencimento e desconta um IR só, o do prazo total. Se o título já tem IR, mostra a própria taxa.'],
  [/^Líquida/,'Taxa líquida de IR. Tributados: gross-down pela alíquota do prazo total (F líquido = 1 + (F − 1) × (1 − IR)). Isentos: a própria taxa.'],
- [/^Gross-up por fluxo/,'Taxa tributada que empata com o isento quando cada cupom paga IR na sua própria data (alíquota pelo prazo até o pagamento) e o líquido é reaplicado na premissa de reinvestimento.'],
+ [/^Equivalente tributado\s*cupons a/,'Quanto um título com IR precisaria pagar para empatar, descontando de cada cupom o IR da sua data e reaplicando os cupons no CDI até o vencimento (nos dois títulos). A conta mais próxima do que o cliente terá.'],[/^Equivalente tributado\s*cupons parados/,'Igual, mas com os cupons parados em caixa, sem render, até o vencimento. Mostra só o efeito do IR cobrado em cada data.'],
  [/^Taxa da planilha|^Taxa$/,'Taxa mínima (em negrito) e máxima da planilha. As contas usam a mínima (mude em Premissas).'],
  [/^Líq\. a\.a\./,'Rendimento líquido de IR ao ano até o vencimento.'],[/^Ganho × CDI/,'Ganho líquido em R$ sobre aplicar o mesmo valor a x% do CDI no mesmo prazo, com cupons reaplicados na premissa.']];
 const KEY_ORD='mesarf.mesa.ordem.v1';
@@ -721,8 +721,8 @@ function bandNow(){return model.params.band==='max'?'max':'min'}
 function altRows(P){const C=MK.reinv?ALTCR:ALTC;let m=C.get(P);if(m)return m;const b=model.params.band,Q={...P};
  model.params.band=bandNow()==='max'?'min':'max';let L=[];try{L=mkRows(Q)}finally{model.params.band=b}
  m=new Map(L.map(x=>[x.o.uid,[x,Q]]));C.set(P,m);return m}
-const MM_COLS=/^(Bruta equiv|Líquida|Eixo|Líq\. a\.a\.|Ganho × CDI)/;
-const BAND_COLS=/^(Líquido de IR|Ganho a\.a\.|Diferença na data|Diferença \(VP\)|% via reinvest|Trocar líquido|Gross-up por fluxo|ROA)/;
+const MM_COLS=/^(Equivalente tributado\s*tudo|Líquida|Eixo|Líq\. a\.a\.|Ganho × CDI)/;
+const BAND_COLS=/^(Líquido de IR|Ganho a\.a\.|Diferença na data|Diferença \(VP\)|% via reinvest|Trocar líquido|Equivalente tributado\s*cupons|ROA)/;
 function mmCell(td,a,b){if(a===b){td.innerHTML='<b>'+a+'</b>';return}td.innerHTML='<b>'+a+'</b><span class="mx-tmax"> '+b+'</span>'}
 function bandTables(){const P=MK.P,bn=bandNow(),lab=bn==='max'?'taxa máx.':'taxa mín.';
  document.querySelectorAll('table.mx-bk').forEach(table=>{const ths=[...table.tHead.rows[0].cells],hs=ths.map(colKey);
@@ -761,5 +761,18 @@ function bandSwapRows(){const P=params(),bn=bandNow();
  if(model.positions.length)try{const a=currentPosition();one($('ranking'),$('rankHead'),i=>typeof ranked!=='undefined'&&ranked[i]?[a,ranked[i]]:null)}catch(e){console.error(e)}
  try{one($('overallRows'),$('overHead'),i=>Array.isArray(overShown)&&overShown[i]?[overShown[i].a,overShown[i].best]:null)}catch(e){console.error(e)}}
 {const _d=decorate;decorate=function(){_d.apply(this,arguments);try{bandSwapRows()}catch(e){console.error(e)}}}
-for(const t of COLTIP){if(String(t[0]).includes('Taxa da planilha'))t[1]='Taxa mínima (em negrito) e máxima da planilha. Nas colunas marcadas "mín / máx", a conta aparece pelas duas: mínima em cima, máxima embaixo. Nas demais, o cabeçalho diz qual taxa a conta usa (mude em Premissas).'}
+// fluxo ✎ e editar ao lado do nome em todas as tabelas de títulos (Mercado, Carteira, Concentração)
+function actHTML(kind,id){return '<span class="mx-act"><button type="button" data-mxfl="'+kind+'" data-id="'+esc(id)+'" title="Ver e corrigir datas de juros e amortização">fluxo ✎</button><button type="button" data-mxed="'+kind+'" data-id="'+esc(id)+'" title="'+(kind==='o'?'Editar taxas, vencimento, rating, risco e isenção':'Revisar os dados da posição')+'">editar</button></span>'}
+function actAdd(td,kind,id){if(!td||td.querySelector('.mx-act'))return;const b=td.querySelector('.mx-nm')||td.querySelector('b')||td.querySelector('.tname');if(b)b.insertAdjacentHTML('afterend',actHTML(kind,id));else td.insertAdjacentHTML('beforeend',actHTML(kind,id))}
+function actLinks(){
+ document.querySelectorAll('#mxPage tr[data-mkrow],#mxPage tr[data-nvp]').forEach(tr=>{const u=tr.dataset.mkrow||tr.dataset.nvp;actAdd(tr.querySelector('td.mx-tcol')||tr.cells[0],'o',u)});
+ const ov=$('overallRows');if(ov&&Array.isArray(overShown)){const hs=[...($('overHead')?.rows[0]?.cells||[])].map(colKey),ia=hs.findIndex(h=>/^Melhor alternativa/.test(h));
+  [...ov.rows].forEach((tr,i)=>{const x=overShown[i];if(!x)return;let pi=model.positions.indexOf(x.a);if(pi<0)pi=model.positions.findIndex(q=>q.id!=null&&q.id===x.a.id);if(pi>=0)actAdd(tr.cells[0],'p',pi);if(x.best&&ia>=0)actAdd(tr.cells[ia],'o',x.best.o.uid)})}
+ document.querySelectorAll('#mxPage table.cc-t tbody tr').forEach(tr=>{const nm=(tr.cells[0]?.querySelector('b')?.textContent||'').trim().toUpperCase(),cd=(tr.cells[0]?.querySelector('.cc-src')?.textContent||'').trim().toUpperCase();if(!nm)return;let pi=model.positions.findIndex(a=>String(a.name||'').trim().toUpperCase()===nm);if(pi<0&&cd)pi=model.positions.findIndex(a=>String(a.code||'').toUpperCase()===cd);if(pi<0)pi=model.positions.findIndex(a=>String(a.name||'').toUpperCase().startsWith(nm.replace(/…$/,'')));if(pi>=0)actAdd(tr.cells[0],'p',pi)})}
+document.addEventListener('click',e=>{const f=e.target.closest('[data-mxfl]'),d=e.target.closest('[data-mxed]');if(!f&&!d)return;e.preventDefault();e.stopPropagation();
+ const el=f||d,k=el.dataset[f?'mxfl':'mxed'],id=el.dataset.id;
+ if(k==='o'){const o=model.offers.find(x=>x.uid===id);if(!o)return;if(f)openFlow(o,o.maturity,'offer');else{showSim();simTab('New');offerEdit(id)}}
+ else{const a=model.positions[+id];if(!a)return;if(f)openFlow(a,a.maturity,'position');else{index=+id;try{SV.pos=+id}catch(_){}$('revise').click()}}},true);
+{const _d=decorate;decorate=function(){_d.apply(this,arguments);try{actLinks()}catch(e){console.error(e)}}}
+for(const t of COLTIP){if(String(t[0]).includes('Taxa da planilha'))t[1]='Taxa mínima (em negrito) e máxima da planilha. Nas colunas marcadas "mín / máx", a conta aparece pelas duas: mínima em cima, máxima embaixo. Nas demais, o cabeçalho diz qual taxa a conta usa (mude no botão "Taxa da planilha" no topo).'}
 })();
