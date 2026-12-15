@@ -486,3 +486,18 @@ table th[data-srt]:not([data-srt=""])::after{content:' ' attr(data-srt)}
 #mxOv.mx-entry .ovh>*{flex-shrink:0;white-space:nowrap}
 #mxERt #rtPrem{position:relative}
 #mxEImp{padding:6px}#mxEImp #srcView>*:first-child{margin-top:0}
+.mx-bdate.old{color:#8a5a00}
+
+/* tabelas no formato do site do banco */
+body.mx table.mx-bk{background:#fff;border-collapse:collapse}
+body.mx table.mx-bk thead th{background:#fff!important;color:#1a1a1a;font-weight:700;font-size:12.5px;line-height:1.2;padding:14px 10px 12px;border-bottom:1px solid #E3E3E0;vertical-align:bottom;white-space:normal!important}
+body.mx table.mx-bk tbody td{background:#fff!important;color:#3c3c3c;font-size:13.5px;padding:12px 10px;border-bottom:1px solid #ECECE9;vertical-align:middle;line-height:1.3}
+body.mx table.mx-bk tbody td:first-child b,body.mx table.mx-bk tbody td b{color:#1a1a1a}
+body.mx table.mx-bk tbody tr:hover td{background:#FAFAF6!important}
+body.mx table.mx-bk tbody tr.on td{background:#E2EDD9!important}
+body.mx table.mx-bk tbody tr.on{box-shadow:none}
+body.mx table.mx-bk .mx-tmax{display:block;font-size:12px;color:#6b6b66}
+.mx-isen{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#10A15A;color:#fff;font:800 10px/1 XPF,sans-serif;font-style:normal;margin-left:6px;vertical-align:1px}
+.mx-risk{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 5px;border-radius:4px;color:#fff;font-weight:800;font-size:12.5px}
+.mx-risk.lo{background:#E2A800}.mx-risk.md{background:#DB7A10}.mx-risk.hi{background:#C8312B}
+body[data-mxpage=mercado] #mkCharts table.mx-bk td,body[data-mxpage=mercado] #mkCharts table.mx-bk th{padding-left:7px;padding-right:7px;font-size:13px}

@@ -33,7 +33,10 @@ else:
 css = (here / 'src' / 'mesa.css').read_text(encoding='utf-8')
 js = (here / 'src' / 'mesa.js').read_text(encoding='utf-8')
 assert '</script' not in js
-layer = INI + '<style id="mesaCss">' + css + '</style><script id="mesaJs">' + js + '</script>' + FIM
+bp = here / 'src' / 'base.json'
+base = bp.read_text(encoding='utf-8') if bp.exists() else ''
+assert '</script' not in base
+layer = INI + '<style id="mesaCss">' + css + '</style>' + ('<script id="mesaBase" type="application/json">' + base + '</script>' if base else '') + '<script id="mesaJs">' + js + '</script>' + FIM
 assert html.rstrip().endswith('</html>')
 html = html.rstrip()[:-len('</html>')] + layer + '</html>\n'
 out.write_text(html, encoding='utf-8')
