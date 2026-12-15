@@ -538,3 +538,7 @@ body.mx table.cc-t{min-width:0}
 .mx-ecli .mx-cli label{display:flex;align-items:center;gap:8px;font-weight:600}
 .mx-ecli .mx-cli select{min-width:280px}.mx-ecli .mx-cli input{flex:1;min-width:220px}
 .mx-ecli .mx-cli-or{color:#777}
+/* fluxo e editar visíveis ao lado do nome, compactos */
+body.mx #ranking td.mx-tcol>button[data-flow],body.mx #ranking td.mx-tcol>button[data-editrank]{display:inline-block!important;font-size:0!important;background:none;border:0;padding:0 0 0 6px;margin:0;cursor:pointer;vertical-align:middle;white-space:nowrap}
+body.mx #ranking td.mx-tcol>button[data-flow]::before{content:'fluxo ✎';font-size:11px;font-weight:600;color:#7a5a00;text-decoration:underline}
+body.mx #ranking td.mx-tcol>button[data-editrank]::before{content:'editar';font-size:11px;color:#7a5a00;text-decoration:underline}
