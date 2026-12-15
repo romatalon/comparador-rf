@@ -392,7 +392,6 @@ body.mx>main #kpis{margin-bottom:6px}
 /* Mercado do dia em painel */
 body[data-mxpage=mercado] #mkCharts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
 body[data-mxpage=mercado] #mkCharts>*{grid-column:1/-1;margin:0}
-body[data-mxpage=mercado] #mkCharts>.mk-card:has(svg):not(:has(.mk-tl)):not(:has(table.mk-t)){grid-column:auto}
 /* Carteira e Concentração */
 body[data-mxpage=conc] #concBody .cc-grid,body[data-mxpage=conc] #concBody .grid2{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}
 body.mx>main .mx-dr #mxExitBoxes .s-grid2,body.mx .mx-dr #mxExitBoxes .s-grid2{grid-template-columns:minmax(0,1fr)!important}
@@ -400,7 +399,7 @@ body.mx>main .mx-dr #mxExitBoxes .s-grid2,body.mx .mx-dr #mxExitBoxes .s-grid2{g
 .mx-dr .s-box{min-width:0}
 .mx-dr table{width:100%}
 body[data-mxpage=mercado] #mkCharts>.mk-card{grid-column:1/-1!important;min-width:0;overflow:hidden}
-body[data-mxpage=mercado] #mkCharts>.mk-card:nth-child(4),body[data-mxpage=mercado] #mkCharts>.mk-card:nth-child(5){grid-column:auto!important}
+
 body[data-mxpage=mercado] #mkCharts svg{max-width:100%;height:auto}
 .mx-rank #ranking td:nth-child(2),.mx-rank #rankHead th:nth-child(2){max-width:150px}
 .mx-rank #rankHead th:nth-child(2){width:150px}
@@ -500,4 +499,4 @@ body.mx table.mx-bk .mx-tmax{display:block;font-size:12px;color:#6b6b66}
 .mx-isen{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#10A15A;color:#fff;font:800 10px/1 XPF,sans-serif;font-style:normal;margin-left:6px;vertical-align:1px}
 .mx-risk{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 5px;border-radius:4px;color:#fff;font-weight:800;font-size:12.5px}
 .mx-risk.lo{background:#E2A800}.mx-risk.md{background:#DB7A10}.mx-risk.hi{background:#C8312B}
-body[data-mxpage=mercado] #mkCharts table.mx-bk td,body[data-mxpage=mercado] #mkCharts table.mx-bk th{padding-left:7px;padding-right:7px;font-size:13px}
+body[data-mxpage=mercado] #mkCharts table.mx-bk td,body[data-mxpage=mercado] #mkCharts table.mx-bk th{padding-left:6px;padding-right:6px;font-size:13px}body[data-mxpage=mercado] #mkCharts table.mx-bk td:first-child{max-width:190px}
