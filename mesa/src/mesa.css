@@ -429,8 +429,6 @@ body[data-mxpage=carteira] #overallRows td:nth-child(2),body[data-mxpage=carteir
 body[data-mxpage=carteira] #overHead th:nth-child(2) input{width:80px!important}
 body[data-mxpage=carteira] #overallRows td:nth-child(1),body[data-mxpage=carteira] #overHead th:nth-child(1){max-width:150px!important;width:150px!important}
 /* v2.3: coluna Liquidez na Lista do Mercado sem rolagem lateral */
-body[data-mxpage=mercado] #mkCharts .mk-t td:first-child,body[data-mxpage=mercado] #mkCharts .mk-t th:first-child{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body[data-mxpage=mercado] #mkCharts .mk-t td:nth-child(2),body[data-mxpage=mercado] #mkCharts .mk-t td:nth-child(3){max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* v2.3: filtros rápidos da Nova alocação */
 .mx-quick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 0}
 .mx-quick .t{font-size:11px;font-weight:800;letter-spacing:.08em;color:#777;margin-right:4px}
@@ -499,4 +497,18 @@ body.mx table.mx-bk .mx-tmax{display:block;font-size:12px;color:#6b6b66}
 .mx-isen{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#10A15A;color:#fff;font:800 10px/1 XPF,sans-serif;font-style:normal;margin-left:6px;vertical-align:1px}
 .mx-risk{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 5px;border-radius:4px;color:#fff;font-weight:800;font-size:12.5px}
 .mx-risk.lo{background:#E2A800}.mx-risk.md{background:#DB7A10}.mx-risk.hi{background:#C8312B}
-body[data-mxpage=mercado] #mkCharts table.mx-bk td,body[data-mxpage=mercado] #mkCharts table.mx-bk th{padding-left:6px;padding-right:6px;font-size:13px}body[data-mxpage=mercado] #mkCharts table.mx-bk td:first-child{max-width:190px}
+body[data-mxpage=mercado] #mkCharts table.mx-bk td,body[data-mxpage=mercado] #mkCharts table.mx-bk th{padding-left:6px;padding-right:6px;font-size:13px}
+
+.mx-ver{font:600 11.5px XPF,sans-serif;border:1px solid var(--mx-line);background:#fff;color:var(--mx-sub);border-radius:999px;padding:2px 9px;margin-left:8px;cursor:pointer}.mx-ver:hover{border-color:#1a1a1a;color:#1a1a1a}
+.mx-verb h3{margin:14px 0 4px;font-size:15px}.mx-verb ul{margin:0;padding-left:18px}.mx-verb li{margin:3px 0}
+table.mx-bk .mx-nm{display:inline-flex;align-items:center;max-width:100%;min-width:0;vertical-align:middle}
+table.mx-bk .mx-nm>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:12.5px}
+table.mx-bk .mx-nm>.mx-isen{flex:none}
+table.mx-bk td:has(>.mx-nm),table.mx-bk td:has(.mx-nm){text-overflow:clip!important}
+table.mx-bk .mx-code{display:none}
+table.mx-bk thead th[draggable=true]{cursor:grab}
+table.mx-bk thead th.mx-dragging{opacity:.4}
+table.mx-bk thead th.mx-dropto{box-shadow:inset 3px 0 0 var(--mx-y)}
+.mx-tq{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;border:1px solid #bdbdb6;color:#6b6b66;font-size:9.5px;font-weight:700;vertical-align:1px;cursor:help}
+body[data-mxpage=mercado] #mkCharts table.mx-bk td.mx-tcol{max-width:200px;overflow:hidden;white-space:nowrap}
+body[data-mxpage=mercado] #mkCharts table.mx-bk td.mx-tx{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

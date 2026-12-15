@@ -32,6 +32,11 @@ else:
     html = re.sub(re.escape(INI) + r'.*?' + re.escape(FIM), '', html, flags=re.S)
 css = (here / 'src' / 'mesa.css').read_text(encoding='utf-8')
 js = (here / 'src' / 'mesa.js').read_text(encoding='utf-8')
+import base64
+vlog = (here / 'src' / 'versoes.html').read_text(encoding='utf-8').strip()
+vver = re.search(r'<h3>(v[\d.]+)', vlog).group(1)
+venc = base64.b64encode(bytes(c ^ b'xp'[i % 2] for i, c in enumerate(vlog.encode('utf-8')))).decode()
+js = "const MX_VER='" + vver + "',MX_LOG='" + venc + "';\n" + js
 assert '</script' not in js
 bp = here / 'src' / 'base.json'
 base = bp.read_text(encoding='utf-8') if bp.exists() else ''
