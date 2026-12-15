@@ -614,6 +614,7 @@ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nod
 const _srcV=$('srcView');ov.classList.add('mx-entry');
 ov.innerHTML='<div class="ovh"><div class="brand"><i>RF</i><b>Mesa RF</b></div><span class="mx-step on"><i>1</i>Importação e premissas</span><span class="mx-sdash">—</span><span class="mx-step"><i>2</i>Análise</span><span style="flex:1"></span><button type="button" id="mxOvX">Ir para a análise →</button></div>'+
  '<div class="mx-ew"><div><h1>Antes de começar</h1><p class="muted">Suba a carteira do cliente e as planilhas de títulos do dia, e confira a projeção de juros que todas as contas usam. Você volta aqui quando quiser pelos botões <b>Premissas</b> e <b>Importação</b> no topo.</p></div>'+
+ '<section class="mx-ec mx-ecli" id="mxECli"></section>'+
  '<div class="mx-eg"><section class="mx-ec" id="mxEImp"><div id="mxOvB"></div></section>'+
  '<section class="mx-ec" id="mxEPrem"><h2>Premissas e juros futuros</h2><p class="muted">O gráfico mostra a Selic e o IPCA históricos e a projeção aplicada (Boletim Focus, a menos que você edite). Valem para os dois usos. Clique em <b>Salvar premissas</b> para refazer as contas.</p><div id="mxERt"></div><div id="mxEForm"></div></section></div>'+
  '<section class="mx-ec"><h2>O que você vai fazer?</h2><div class="mx-emodes">'+MODES.map(([k,tt,s])=>'<button type="button" class="mx-emode" data-emode="'+k+'"><i></i><span><b>'+tt+'</b><small>'+s+'</small></span></button>').join('')+'<button type="button" class="mx-ego" id="mxEGo">Ir para a análise →</button></div></section></div>';
@@ -628,7 +629,15 @@ function entryPrem(){const F=$('settings').elements;
  for(const [k,v] of Object.entries(model.params)){const f=F.namedItem(k);if(f&&!Array.isArray(v)&&!(f instanceof RadioNodeList))f.value=v??''}
  try{if(!model.params.reinvType)F.reinvType.value='cdi';reinvUI()}catch(_){}try{curveEditor('cdi');curveEditor('ipca')}catch(_){}
  try{rtPremRender()}catch(e){console.error(e)}const rp=$('rtPrem');if(rp&&rp.parentNode!==$('mxERt'))$('mxERt').appendChild(rp)}
-function openEntry(sec){showSources();entryPrem();entryModes();
+function entryCli(){const el=$('mxECli');if(!el)return;const S=clientStore(),cur=model.clientId,L=[...S.list].sort((p,q)=>q.updated<p.updated?-1:1);
+ el.innerHTML='<h2>Cliente</h2><div class="mx-cli"><label>Análise aberta <select id="mxECliSel">'+L.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===cur?' selected':'')+'>'+esc(x.name)+' · '+(x.data?.positions?.length||0)+' posições</option>').join('')+'</select></label>'+
+  '<span class="mx-cli-or">ou</span><input id="mxECliNew" placeholder="Nome do cliente para nova análise"><button type="button" class="primary" id="mxECliGo">+ Nova análise</button><button type="button" class="mx-link" id="mxECliAll">Gerenciar clientes</button></div>'+
+  '<p class="muted" style="margin:6px 0 0">Cada cliente guarda a própria carteira, as trocas marcadas e os COEs. As planilhas do dia e as premissas valem para todos.</p>';
+ const refresh=()=>setTimeout(()=>{try{showSources();entryCli();mxChips()}catch(e){console.error(e)}},60);
+ $('mxECliSel').onchange=e=>{if(e.target.value!==model.clientId){clientOpen(e.target.value);refresh()}};
+ const go=()=>{const v=$('mxECliNew').value.trim();if(!v)return $('mxECliNew').focus();clientNew(v);refresh()};
+ $('mxECliGo').onclick=go;$('mxECliNew').onkeydown=e=>{if(e.key==='Enter')go()};$('mxECliAll').onclick=()=>clientsModal()}
+function openEntry(sec){showSources();entryPrem();entryModes();entryCli();
  setTimeout(()=>{const el=sec==='prem'?$('mxEPrem'):sec==='imp'?$('mxEImp'):null;if(el)ov.scrollTo({top:el.offsetTop-80,behavior:'smooth'});else ov.scrollTo(0,0)},60)}
 openPrem=function(){openEntry('prem')};
 $('mxChPrem').onclick=()=>openEntry('prem');
@@ -712,7 +721,7 @@ function bandTables(){const P=MK.P,bn=bandNow(),lab=bn==='max'?'taxa máx.':'tax
  document.querySelectorAll('table.mx-bk').forEach(table=>{const ths=[...table.tHead.rows[0].cells],hs=ths.map(colKey);
   const isMk=!!table.querySelector('tr[data-mkrow],tr[data-nvp]');
   ths.forEach((th,i)=>{const h=hs[i];if(/^Taxa/.test(h)&&table.querySelector('.mx-tmax'))th.dataset.band='mín / máx';
-   else if(isMk&&MM_COLS.test(h))th.dataset.band='mín / máx';else if(BAND_COLS.test(h))th.dataset.band=lab;else delete th.dataset.band});
+   else if(isMk&&MM_COLS.test(h))th.dataset.band='mín / máx';else if(/^(Líquido de IR|Ganho a\.a\.|Dif\. no venc|Diferença|% via reinvest|Trocar líquido)/.test(h)&&['ranking','overallRows'].includes(table.tBodies[0]?.id))th.dataset.band=bn==='max'?'máx / mín':'mín / máx';else if(BAND_COLS.test(h))th.dataset.band=lab;else delete th.dataset.band});
   if(!isMk||!P)return;const cols=hs.map((h,i)=>MM_COLS.test(h)?i:-1).filter(i=>i>=0);if(!cols.length)return;
   const X=new Map(mkRows(P).map(x=>[x.o.uid,x])),A=altRows(P),idx=MK.idx||'all',amt=MK.amt>0?MK.amt:100000;
   for(const tr of table.tBodies[0]?.rows||[]){const u=tr.dataset.mkrow||tr.dataset.nvp;if(!u||tr.dataset.mm===String(bn))continue;tr.dataset.mm=bn;
@@ -724,5 +733,26 @@ function bandTables(){const P=MK.P,bn=bandNow(),lab=bn==='max'?'taxa máx.':'tax
     mmCell(td,mn[k],mx[k]);td.title='Pela taxa mínima / pela taxa máxima da planilha';
     if(k==='g'){td.classList.toggle('mx-pos',mn.gv>=0);td.classList.toggle('mx-neg',mn.gv<0)}}}})}
 {const _d=decorate;decorate=function(){_d.apply(this,arguments);try{bandTables()}catch(e){console.error(e)}}}
+// Trocas e carteira: cada conta também pela outra taxa (mínima em cima, máxima embaixo)
+function withAlt(fn){const b=model.params.band;model.params.band=bandNow()==='max'?'min':'max';try{return fn()}finally{model.params.band=b}}
+const ALTP=new WeakMap();function altP(P){let q=ALTP.get(P);if(!q){q={...P};ALTP.set(P,q)}return q}
+function zAlt(a,o,P){return withAlt(()=>{try{return compute0(a,o,altP(P))}catch(e){return null}})}
+const RK_F=[[/^Líquido de IR/,(a,z)=>{const e=irOf(z);return e?pct(e.netAA):'—'}],[/^Ganho a\.a\./,(a,z)=>z.R.ok?bpsText(z.R.bps):'—'],
+ [/^Dif\. no venc\. atual/,(a,z)=>{const v=withAlt(()=>dAt(a,z,'cur'));return Number.isFinite(v)?signed(v):'—'}],[/^Dif\. no venc\. novo/,(a,z)=>{const v=withAlt(()=>dAt(a,z,'new'));return Number.isFinite(v)?signed(v):'—'}],
+ [/^Diferença na data/,(a,z)=>z.R.ok?signed(z.R.diff):'—'],[/^% via reinvest/,(a,z)=>{const v=z.R.ok?reinvShare(z.R):NaN;return Number.isFinite(v)?dec.format(v).replace(/,00$/,'')+'%':'—'}],
+ [/^Diferença \(VP\)/,(a,z)=>z.R.ok?signed(z.R.pvDiff):'—'],[/^Trocar líquido/,(a,z)=>z.R.ok?money(z.R.swapAtEval):'—']];
+function bandSwapRows(){const P=params(),bn=bandNow();
+ const one=(tb,hdr,pairs)=>{if(!tb||!hdr)return;const hs=[...hdr.rows[0].cells].map(colKey),cols=[];hs.forEach((h,i)=>{const f=RK_F.find(r=>r[0].test(h));if(f)cols.push([i,f[1]])});if(!cols.length)return;
+  [...tb.rows].forEach((tr,i)=>{const pr=pairs(i);if(!pr||tr.dataset.mb===bn)return;const [a,z]=pr;if(!a||!z||!z.R||!z.R.ok)return;const o=z.o;
+   if(!o.rateMin||!o.rateMax||(o.rateMin.value===o.rateMax.value&&o.rateMin.type===o.rateMax.type)){tr.dataset.mb=bn;return}
+   const y=zAlt(a,o,P);if(!y||!y.R||!y.R.ok)return;tr.dataset.mb=bn;
+   for(const [ci,f] of cols){const td=tr.cells[ci];if(!td||td.querySelector('.mx-tmax'))continue;const v=f(a,y);const b=td.querySelector('b');
+    const lab=bn==='max'?'taxa mín.: ':'taxa máx.: ';
+    if(b&&td.classList.contains('irq')){b.insertAdjacentHTML('afterend','<span class="mx-tmax" title="Pela '+lab.replace(': ','')+'">'+v+'</span>')}
+    else td.insertAdjacentHTML('beforeend','<span class="mx-tmax" title="Pela '+lab.replace(': ','')+'">'+v+'</span>');
+    td.title=(bn==='max'?'Em cima: taxa máxima · embaixo: taxa mínima':'Em cima: taxa mínima · embaixo: taxa máxima')}})};
+ if(model.positions.length)try{const a=currentPosition();one($('ranking'),$('rankHead'),i=>typeof ranked!=='undefined'&&ranked[i]?[a,ranked[i]]:null)}catch(e){console.error(e)}
+ try{one($('overallRows'),$('overHead'),i=>Array.isArray(overShown)&&overShown[i]?[overShown[i].a,overShown[i].best]:null)}catch(e){console.error(e)}}
+{const _d=decorate;decorate=function(){_d.apply(this,arguments);try{bandSwapRows()}catch(e){console.error(e)}}}
 for(const t of COLTIP){if(String(t[0]).includes('Taxa da planilha'))t[1]='Taxa mínima (em negrito) e máxima da planilha. Nas colunas marcadas "mín / máx", a conta aparece pelas duas: mínima em cima, máxima embaixo. Nas demais, o cabeçalho diz qual taxa a conta usa (mude em Premissas).'}
 })();

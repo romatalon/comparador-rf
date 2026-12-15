@@ -514,3 +514,27 @@ body[data-mxpage=mercado] #mkCharts table.mx-bk td.mx-tcol{max-width:200px;overf
 body[data-mxpage=mercado] #mkCharts table.mx-bk td.mx-tx{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 table.mx-bk th[data-band]::after{content:attr(data-band);display:block;font-size:10px;font-weight:500;color:#777;white-space:nowrap}
 table.mx-bk td .mx-tmax{display:block;font-size:11px;color:#777;font-weight:400}
+table.mx-bk:has(#ranking) td,table.mx-bk:has(#ranking) th,table.mx-bk:has(#overallRows) td,table.mx-bk:has(#overallRows) th{padding-left:6px;padding-right:6px}
+/* nome do título sempre inteiro: quebra em até duas linhas em vez de cortar */
+body.mx table.mx-bk td.mx-tcol,body.mx #overallRows td:nth-child(1),body.mx #overallRows td:nth-child(3),body.mx .cc-t td:first-child{max-width:none!important;min-width:180px;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+body.mx table.mx-bk td.mx-tcol .mx-nm{display:inline;max-width:none}
+body.mx table.mx-bk td.mx-tcol .mx-nm>b,body.mx #overallRows td b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25}
+body.mx table.mx-bk td.mx-tcol .mx-isen{display:inline-flex;margin-left:4px;vertical-align:-2px}
+body.mx #ranking td.mx-tcol>:not(.mx-nm),body.mx #ranking td.mx-tcol br{display:none!important}
+body.mx #ranking td.mx-tcol{min-width:190px!important}
+body.mx .cc-t td:first-child{min-width:150px}
+body.mx #rankHead input[type=date]{width:92px!important;font-size:11px}
+body.mx #rankHead .drange span{display:none}
+body.mx #rankHead input[type=date]{width:96px!important}
+body[data-mxpage=troca] #ranking td{font-size:12.5px}
+body[data-mxpage=troca] #ranking td:has(>small),body[data-mxpage=troca] #ranking td:nth-last-child(n){letter-spacing:-.1px}
+body[data-mxpage=troca] #ranking td.mx-tcol{min-width:165px!important}
+body.mx .cc-t td:first-child{min-width:130px}
+body.mx table.cc-t.mx-bk td,body.mx table.cc-t.mx-bk th{padding-left:5px;padding-right:5px}
+body.mx .cc-t td:first-child{max-width:200px!important}
+body.mx table.cc-t.mx-bk td{font-size:12.5px}body.mx .cc-t td:nth-child(3){max-width:150px!important}
+body.mx table.cc-t{min-width:0}
+.mx-ecli .mx-cli{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mx-ecli .mx-cli label{display:flex;align-items:center;gap:8px;font-weight:600}
+.mx-ecli .mx-cli select{min-width:280px}.mx-ecli .mx-cli input{flex:1;min-width:220px}
+.mx-ecli .mx-cli-or{color:#777}
