@@ -633,6 +633,37 @@ function openEntry(sec){showSources();entryPrem();entryModes();
 openPrem=function(){openEntry('prem')};
 $('mxChPrem').onclick=()=>openEntry('prem');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open="config"]');if(b&&!b.closest('#mxEPrem')){e.preventDefault();e.stopImmediatePropagation();openEntry('prem')}},true);
+/* ---------- 10c. base padrão: planilhas do dia embutidas no app ---------- */
+// Valem até o usuário subir uma planilha da mesma categoria. Nunca substituem planilhas do usuário.
+const BASE=(()=>{try{const e=$('mesaBase');return e?JSON.parse(e.textContent):null}catch(e){console.error(e);return null}})();
+const KEY_BASE='mesarf.mesa.base.v1';
+function isBaseOffer(o){return !!o.baseApp||/^Exemplo ·/.test(o.source||'')}
+function baseApply(force){if(!BASE||!BASE.offers?.length)return false;
+ const cur=lsGet(KEY_BASE,'');if(!force&&cur===BASE.data&&model.offers.length)return false;
+ const user=model.offers.filter(o=>!isBaseOffer(o)),uc=new Set(user.filter(o=>o.source!=='Cadastro manual'&&!o.manual).map(o=>o.category));
+ const add=BASE.offers.filter(o=>!uc.has(o.category)).map(o=>structuredClone(o));
+ model.offers=[...user,...add];model.sources=null;try{enrichPositions()}catch(_){}try{MKC=new WeakMap();MKCR=new WeakMap()}catch(_){}save();lsSet(KEY_BASE,BASE.data);return true}
+try{if(baseApply(false)){try{resetView()}catch(_){}}}catch(e){console.error(e)}
+// data das planilhas em uso, por categoria (a mais recente de cada)
+function baseDates(){const by={};for(const o of model.offers){if(!sourceAllowed(o.source))continue;const c=o.category||'Outros',t=(o.importedAt||'').slice(0,10);if(t&&(!by[c]||t>by[c].t))by[c]={t,base:!!o.baseApp}}return by}
+function baseDateLbl(){const by=baseDates(),ds=[...new Set(Object.values(by).map(x=>x.t))].sort();if(!ds.length)return {txt:'',old:false};
+ const f=d=>d.slice(8,10)+'/'+d.slice(5,7),hoje=iso(today()),old=ds[0]<hoje;
+ return {txt:'planilhas de '+(ds.length===1?f(ds[0]):f(ds[0])+' a '+f(ds.at(-1))),old,all:Object.entries(by).map(([c,x])=>c+': '+x.t.split('-').reverse().join('/')+(x.base?' (base do app)':'')).join(' · ')}}
+{const _mc=mxChips;mxChips=function(){_mc.apply(this,arguments);try{const ci=$('mxChImp'),L=baseDateLbl();if(!L.txt)return;const h=ci.innerHTML,nh=h.replace(/(<\/b>) de \d+ planilhas?/,'$1 · <b class="mx-bdate'+(L.old?' old':'')+'">'+esc(L.txt)+'</b>');ci.innerHTML=nh!==h?nh:h+' · <b class="mx-bdate'+(L.old?' old':'')+'">'+esc(L.txt)+'</b>';ci.title=L.all+(L.old?' · há planilha anterior a hoje: suba as de hoje para atualizar':'');if(L.old)ci.classList.add('warn')}catch(e){console.error(e)}}}
+/* ---------- 10d. tabelas de títulos no formato do site do banco ---------- */
+// taxa Mín/Máx empilhada, selo de isento ao lado do nome, risco em quadrado colorido
+function riskCls(v){return v<=5?'lo':v<=29?'md':'hi'}
+function skinTables(){let M=null;const off=uid=>{if(!M){M=new Map();for(const o of model.offers)M.set(o.uid,o)}return M.get(uid)};
+ document.querySelectorAll('#mxPage .mk-t,#ranking,#overallRows').forEach(tb=>{const table=tb.tagName==='TABLE'?tb:tb.closest('table');if(!table||!table.tHead)return;table.classList.add('mx-bk');
+  const hs=[...table.tHead.rows[0].cells].map(th=>th.textContent.replace(/[▾▴?]/g,'').trim());
+  const iT=hs.findIndex(h=>/^Taxa/.test(h)),iR=hs.findIndex(h=>/^Risco/.test(h));
+  for(const tr of table.tBodies[0]?.rows||[]){if(tr.dataset.sk)continue;tr.dataset.sk=1;
+   const uid=tr.dataset.mkrow||tr.dataset.nvp||tr.querySelector('[data-editrank]')?.dataset.editrank;const o=uid?off(uid):null;
+   if(o){const nc=tr.cells[0]?.querySelector('b')?tr.cells[0]:tr.cells[1];const b=nc&&nc.querySelector('b');
+    if(b&&o.exempt&&!b.nextElementSibling?.classList.contains('mx-isen'))b.insertAdjacentHTML('afterend','<i class="mx-isen" title="Isento de IR">$</i>');
+    const c=iT>=0&&tr.cells[iT];if(c&&o.rateMin&&o.rateMax&&(o.rateMin.value!==o.rateMax.value||o.rateMin.type!==o.rateMax.type)){c.innerHTML='<b>'+esc(rateLabel(o.rateMin))+'</b><span class="mx-tmax"> '+esc(rateLabel(o.rateMax))+'</span>';c.title='Taxa mínima / máxima da planilha'}}
+   const rc=iR>=0&&tr.cells[iR];if(rc){const v=numberBR(rc.textContent);if(Number.isFinite(v))rc.innerHTML='<span class="mx-risk '+riskCls(v)+'">'+v+'</span>'}}})}
+{const _d=decorate;decorate=function(){_d.apply(this,arguments);try{skinTables()}catch(e){console.error(e)}}}
 /* ---------- 11. início ---------- */
 $('appVer').textContent='Mesa RF 2.6';
 function boot(){undoOld();setMode2(MX.mode);mxFilt(lsGet('mesarf.mesa.trilho.v1',true)!==false);mxGo(MX.mode==='completo'?MX.comp:MX.mode);openEntry()}
