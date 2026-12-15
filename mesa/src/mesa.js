@@ -654,7 +654,7 @@ function baseDateLbl(){const by=baseDates(),ds=[...new Set(Object.values(by).map
 // taxa Mín/Máx empilhada, selo de isento ao lado do nome, risco em quadrado colorido
 function riskCls(v){return v<=5?'lo':v<=29?'md':'hi'}
 function skinTables(){let M=null;const off=uid=>{if(!M){M=new Map();for(const o of model.offers)M.set(o.uid,o)}return M.get(uid)};
- document.querySelectorAll('#mxPage .mk-t,#ranking,#overallRows').forEach(tb=>{const table=tb.tagName==='TABLE'?tb:tb.closest('table');if(!table||!table.tHead)return;table.classList.add('mx-bk');
+ document.querySelectorAll('#mxPage .mk-t,#mxPage .cc-t,#ranking,#overallRows').forEach(tb=>{const table=tb.tagName==='TABLE'?tb:tb.closest('table');if(!table||!table.tHead)return;table.classList.add('mx-bk');
   const hs=[...table.tHead.rows[0].cells].map(th=>th.textContent.replace(/[▾▴?]/g,'').trim());
   const iT=hs.findIndex(h=>/^Taxa/.test(h)),iR=hs.findIndex(h=>/^Risco/.test(h));const iX=hs.map((h,i)=>/^(Origem|Emissor|Setor)/.test(h)?i:-1).filter(i=>i>=0);
   for(const tr of table.tBodies[0]?.rows||[]){if(tr.dataset.sk)continue;tr.dataset.sk=1;
@@ -697,4 +697,32 @@ function colDrag(table){const hr=table.tHead.rows[0];[...hr.cells].forEach(th=>{
 $('appVer').textContent='Mesa RF '+MX_VER;
 function boot(){undoOld();setMode2(MX.mode);mxFilt(lsGet('mesarf.mesa.trilho.v1',true)!==false);mxGo(MX.mode==='completo'?MX.comp:MX.mode);openEntry()}
 if(document.readyState==='complete')setTimeout(boot,0);else window.addEventListener('load',()=>setTimeout(boot,0));
+/* ---------- 10f. contas pela taxa mínima E pela máxima, sempre rotuladas ---------- */
+// Lista do Mercado: Bruta equiv./Líquida, Líq. a.a. e Ganho × CDI mostram a conta pela mínima (em cima) e pela máxima (embaixo).
+// Trocas e carteira: as contas usam a taxa escolhida em Premissas; o cabeçalho diz qual.
+const ALTC=new WeakMap(),ALTCR=new WeakMap();
+function bandNow(){return model.params.band==='max'?'max':'min'}
+function altRows(P){const C=MK.reinv?ALTCR:ALTC;let m=C.get(P);if(m)return m;const b=model.params.band,Q={...P};
+ model.params.band=bandNow()==='max'?'min':'max';let L=[];try{L=mkRows(Q)}finally{model.params.band=b}
+ m=new Map(L.map(x=>[x.o.uid,[x,Q]]));C.set(P,m);return m}
+const MM_COLS=/^(Bruta equiv|Líquida|Eixo|Líq\. a\.a\.|Ganho × CDI)/;
+const BAND_COLS=/^(Líquido de IR|Ganho a\.a\.|Diferença na data|Diferença \(VP\)|% via reinvest|Trocar líquido|Gross-up por fluxo|ROA)/;
+function mmCell(td,a,b){if(a===b){td.innerHTML='<b>'+a+'</b>';return}td.innerHTML='<b>'+a+'</b><span class="mx-tmax"> '+b+'</span>'}
+function bandTables(){const P=MK.P,bn=bandNow(),lab=bn==='max'?'taxa máx.':'taxa mín.';
+ document.querySelectorAll('table.mx-bk').forEach(table=>{const ths=[...table.tHead.rows[0].cells],hs=ths.map(colKey);
+  const isMk=!!table.querySelector('tr[data-mkrow],tr[data-nvp]');
+  ths.forEach((th,i)=>{const h=hs[i];if(/^Taxa/.test(h)&&table.querySelector('.mx-tmax'))th.dataset.band='mín / máx';
+   else if(isMk&&MM_COLS.test(h))th.dataset.band='mín / máx';else if(BAND_COLS.test(h))th.dataset.band=lab;else delete th.dataset.band});
+  if(!isMk||!P)return;const cols=hs.map((h,i)=>MM_COLS.test(h)?i:-1).filter(i=>i>=0);if(!cols.length)return;
+  const X=new Map(mkRows(P).map(x=>[x.o.uid,x])),A=altRows(P),idx=MK.idx||'all',amt=MK.amt>0?MK.amt:100000;
+  for(const tr of table.tBodies[0]?.rows||[]){const u=tr.dataset.mkrow||tr.dataset.nvp;if(!u||tr.dataset.mm===String(bn))continue;tr.dataset.mm=bn;
+   const x=X.get(u),ax=A.get(u);if(!x||!ax)continue;const [y,Q]=ax;
+   const calc=(z,p,alt)=>{const b0=model.params.band;if(alt)model.params.band=bn==='max'?'min':'max';
+    try{const g=nvGain(z,amt,p);return {eixo:mkFmt(mkVal(z,idx),idx),la:pctF((Math.pow(Math.max(nvNF(z,p),1e-9),1/Math.max(z.yrs,.08))-1)*100),g:Number.isFinite(g)?signed(g):'—',gv:g}}finally{model.params.band=b0}};
+   const cur=calc(x,P,false),oth=calc(y,Q,true),mn=bn==='min'?cur:oth,mx=bn==='min'?oth:cur;
+   for(const i of cols){const td=tr.cells[i];if(!td)continue;const h=hs[i],k=/^Líq\. a\.a\./.test(h)?'la':/^Ganho/.test(h)?'g':'eixo';
+    mmCell(td,mn[k],mx[k]);td.title='Pela taxa mínima / pela taxa máxima da planilha';
+    if(k==='g'){td.classList.toggle('mx-pos',mn.gv>=0);td.classList.toggle('mx-neg',mn.gv<0)}}}})}
+{const _d=decorate;decorate=function(){_d.apply(this,arguments);try{bandTables()}catch(e){console.error(e)}}}
+for(const t of COLTIP){if(String(t[0]).includes('Taxa da planilha'))t[1]='Taxa mínima (em negrito) e máxima da planilha. Nas colunas marcadas "mín / máx", a conta aparece pelas duas: mínima em cima, máxima embaixo. Nas demais, o cabeçalho diz qual taxa a conta usa (mude em Premissas).'}
 })();

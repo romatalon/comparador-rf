@@ -512,3 +512,5 @@ table.mx-bk thead th.mx-dropto{box-shadow:inset 3px 0 0 var(--mx-y)}
 .mx-tq{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;border:1px solid #bdbdb6;color:#6b6b66;font-size:9.5px;font-weight:700;vertical-align:1px;cursor:help}
 body[data-mxpage=mercado] #mkCharts table.mx-bk td.mx-tcol{max-width:200px;overflow:hidden;white-space:nowrap}
 body[data-mxpage=mercado] #mkCharts table.mx-bk td.mx-tx{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.mx-bk th[data-band]::after{content:attr(data-band);display:block;font-size:10px;font-weight:500;color:#777;white-space:nowrap}
+table.mx-bk td .mx-tmax{display:block;font-size:11px;color:#777;font-weight:400}
