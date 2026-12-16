@@ -604,3 +604,24 @@ body.mx table.mx-tkon:has(#overallRows) td,body.mx table.mx-tkon:has(#overallRow
 @container (max-width:640px){.mx-radar .mx-rdw{grid-template-columns:1fr}.mx-radar .mx-rdw svg{min-width:0!important}}
 #mxRdTr{margin:0 0 14px}
 @container (max-width:900px){.mx-radar .mx-rdt td:not(:first-child),.mx-radar .mx-rdt th{white-space:normal}}
+/* Troca: gráfico do patrimônio e radar lado a lado dentro do Raio-x */
+.mx-radar .mx-rdw2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}
+.mx-radar .mx-rdslot>#mxPlotCard{margin:0;border:0;padding:0;box-shadow:none;background:none}
+.mx-radar .mx-rdr svg{min-width:0!important;max-width:100%!important}
+.mx-radar .mx-rdr .mx-rdleg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px}
+@container (max-width:900px){.mx-radar .mx-rdw2{grid-template-columns:1fr}}
+/* gráfico no Raio-x: marcos na lateral, gráfico mais alto; radar no tamanho certo */
+.mx-radar .mx-rdslot>#mxPlotCard{display:grid;grid-template-columns:132px minmax(0,1fr);column-gap:12px;align-items:start;position:relative}
+.mx-radar .mx-rdslot>#mxPlotCard>*{grid-column:2}
+.mx-radar .mx-rdslot>#mxPlotCard>.line:has(#evChips){grid-column:1;grid-row:2/span 4;display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0!important}
+.mx-radar .mx-rdslot>#mxPlotCard>.line:has(#evChips) #evChips{display:flex;flex-direction:column;align-items:stretch;gap:5px}
+.mx-radar .mx-rdslot>#mxPlotCard>.line:has(#evChips) #evChips>*{width:100%;text-align:left;justify-content:flex-start;white-space:normal;font-size:11.5px;padding:5px 9px}
+.mx-radar .mx-rdslot>#mxPlotCard>.line:has(#evChips) #areaToggle{font-size:11.5px;white-space:normal;text-align:left;padding:6px 9px}
+.mx-radar .mx-rdr svg{height:auto!important;max-height:none!important;aspect-ratio:640/400;width:100%!important}
+
+.mx-radar .mx-rdslot>#mxPlotCard>.mx-fsb{grid-column:1;grid-row:1;justify-self:stretch;position:static;margin:0 0 8px}
+.mx-radar .mx-rdslot>#mxPlotCard{grid-template-rows:auto auto 1fr auto auto}
+.mx-radar .mx-rdslot>#mxPlotCard>.line:has(#evChips){grid-row:2/span 2!important}
+.mx-radar .mx-rdslot>#mxPlotCard>#plot{grid-column:2;grid-row:1/span 3}
+.mx-radar .mx-rdslot>#mxPlotCard>#legend{grid-column:2;grid-row:4}
+.mx-radar .mx-rdslot>#mxPlotCard>#chartNotes{grid-column:1/span 2;grid-row:5}
