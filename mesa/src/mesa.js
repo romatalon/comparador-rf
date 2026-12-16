@@ -466,7 +466,7 @@ const mainEl=document.querySelector('main');
  // painel: gráfico e data de comparação à esquerda, saída, riscos e origem do rendimento à direita
  const dash=document.createElement('div');dash.className='mx-dash';const dl=document.createElement('div');dl.className='mx-dl';const dr=document.createElement('div');dr.className='mx-dr';dash.append(dl,dr);pk.after(dash);
  [$('evalModeSel').closest('.line'),sec.querySelector('.evalbox'),card,$('valuesButton').closest('.line'),ad,$('areaBox')].forEach(e=>e&&dl.appendChild(e));
- [pk,ex,$('split')].forEach(e=>e&&dr.appendChild(e))}
+ [pk,ex].forEach(e=>e&&dr.appendChild(e));const spl=$('split');if(spl){spl.classList.add('mx-card','mx-splitw');dash.after(spl)}}
 function trocaExtras(){if(MX.page!=='troca'||!model.positions.length)return;const a=currentPosition(),z=lastFocus;
  $('mxExitBoxes').innerHTML='';pickRender(a,z);eqRender();requestAnimationFrame(decorate)}
 function pickRender(a,z){const el=$('mxPick');if(!el)return;if(!z||!z.o){el.innerHTML='';return}
@@ -571,7 +571,7 @@ function fsBtn(el){if(!el||el.querySelector(':scope>.mx-fsb'))return;const b=doc
  b.onclick=()=>{if(document.fullscreenElement){document.exitFullscreen();return}(el.requestFullscreen||el.webkitRequestFullscreen).call(el)};el.prepend(b)}
 document.addEventListener('fullscreenchange',()=>{document.querySelectorAll('.mx-fsb').forEach(b=>b.textContent=document.fullscreenElement&&b.parentElement===document.fullscreenElement?'Sair da tela cheia':'Tela cheia')});
 const COLDEF={cc:['Emissor','Tipo','FGC'],over:['Manter líquido','Trocar líquido'],rank:['% via reinvest.','Risco','Isento','Rating','Emissor','Liquidez','Juros','Duration'],mk:['Origem','Risco','IR','Juros','Duration','Setor','Líq. a.a.'],nv:['Origem','Risco','Emissor','IR'],rankrl:['% via reinvest.','Risco','Isento','Rating','Diferença (VP)','Ganho a.a.','Emissor','Liquidez','Juros','Duration']};
-function colKey(t){return (t.textContent||'').replace(/\?/g,'').replace(/\s+/g,' ').trim()}
+function colKey(t){let s=t.textContent||'';t.querySelectorAll?.('[data-ind]').forEach(e=>{if(e.textContent)s=s.replace(e.textContent,'')});return s.replace(/[?▲▼▴▾↑↓]/g,'').replace(/\s+/g,' ').trim()}
 function colsFor(table,id,where){if(!table)return;const ths=[...(table.tHead?.rows[0]?.cells||[])];if(ths.length<6)return;
  const st=lsGet(KEY_COLS,{}),hid=new Set(st[id]||COLDEF[id]||[]),tkOn=lsGet('mesarf.mx.ticker.v1',{});hid.delete('Ticker');if(!tkOn[id])hid.add('Ticker');table.classList.toggle('mx-tkon',!!tkOn[id]);table.dataset.mxcols=id;
  let css='';ths.forEach((th,i)=>{if(hid.has(colKey(th))&&i>0)css+='table[data-mxcols="'+id+'"] tr>:nth-child('+(i+1)+'){display:none}'});
@@ -690,12 +690,18 @@ const COLTIP=[[/^Equivalente tributado\s*tudo/,'Quanto um título com IR (como u
  [/^Taxa da planilha|^Taxa$/,'Taxa mínima (em negrito) e máxima da planilha. As contas usam a mínima (mude em Premissas).'],
  [/^Líq\. a\.a\./,'Rendimento líquido de IR ao ano até o vencimento.'],[/^Ganho × CDI/,'Ganho líquido em R$ sobre aplicar o mesmo valor a x% do CDI no mesmo prazo, com cupons reaplicados na premissa.']];
 const KEY_ORD='mesarf.mesa.ordem.v1';
-function colOrder(table){const id=table.dataset.mxcols;if(!id)return false;const ord=lsGet(KEY_ORD,{})[id];if(!ord||!ord.length)return false;
- const hr=table.tHead.rows[0],labs=[...hr.cells].map(colKey),n=labs.length;
- const want=labs.map((l,i)=>[l,i]).sort((a,b)=>{const x=ord.indexOf(a[0]),y=ord.indexOf(b[0]);return (x<0?1e3+a[1]:x)-(y<0?1e3+b[1]:y)}).map(p=>p[1]);
- if(want.every((v,i)=>v===i))return false;
- for(const r of [...table.tHead.rows,...(table.tBodies[0]?.rows||[])]){if(r.cells.length!==n)continue;const cs=[...r.cells];want.forEach(i=>r.appendChild(cs[i]))}
- return true}
+function colOrder(table){const id=table.dataset.mxcols;if(!id||!table.tHead)return false;
+ const hr=table.tHead.rows[0],labs=[...hr.cells].map(colKey);
+ // ordem original do motor (o corpo sempre chega nela a cada nova renderização)
+ if(!table._orig)table._orig=labs.slice();labs.forEach(l=>{if(!table._orig.includes(l))table._orig.push(l)});
+ const orig=table._orig.filter(l=>labs.includes(l));if(orig.length!==labs.length)return false;
+ const ord=lsGet(KEY_ORD,{})[id]||[];
+ const target=orig.slice().sort((a,b)=>{const x=ord.indexOf(a),y=ord.indexOf(b);return (x<0?1e3+orig.indexOf(a):x)-(y<0?1e3+orig.indexOf(b):y)}),sig=target.join('\u0001');
+ const perm=(r,from)=>{const cs=[...r.cells];target.forEach(l=>{const k=from.indexOf(l);if(k>=0)r.appendChild(cs[k])})};
+ let hdr=false;
+ if(labs.join('\u0001')!==sig){[...table.tHead.rows].forEach(r=>{if(r.cells.length===labs.length)perm(r,labs)});hdr=true}
+ for(const r of (table.tBodies[0]?.rows||[])){if(r.dataset.mxo===sig)continue;const from=r.dataset.mxo?r.dataset.mxo.split('\u0001'):orig;if(r.cells.length!==from.length)continue;perm(r,from);r.dataset.mxo=sig}
+ return hdr}
 function colDrag(table){const hr=table.tHead.rows[0];[...hr.cells].forEach(th=>{if(th.dataset.drg)return;th.dataset.drg=1;th.draggable=true;
   th.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/mxcol',colKey(th));e.dataTransfer.effectAllowed='move';th.classList.add('mx-dragging')});
   th.addEventListener('dragend',()=>th.classList.remove('mx-dragging'));
@@ -787,7 +793,7 @@ function tkTable(table,codeOf){if(!table||!table.tHead||!table.tBodies[0])return
   th=document.createElement('th');th.dataset.tk='1';th.textContent='Ticker';hr.appendChild(th);
   [...table.tHead.rows].slice(1).forEach(r=>{if(r.cells.length===hs.length){const c=document.createElement('th');c.dataset.tk='1';r.appendChild(c)}})}
  pos=[...hr.cells].indexOf(th);
- [...table.tBodies[0].rows].forEach((tr,k)=>{if(tr.querySelector('td[data-tk]'))return;if(tr.cells.length!==hr.cells.length-1)return;const td=document.createElement('td');td.dataset.tk='1';td.className='mx-tk';let c='—';try{c=codeOf(tr,k)}catch(e){}td.textContent=c;tr.insertBefore(td,tr.cells[pos]||null)})}
+ [...table.tBodies[0].rows].forEach((tr,k)=>{if(tr.querySelector('td[data-tk]'))return;if(tr.cells.length!==hr.cells.length-1)return;const td=document.createElement('td');td.dataset.tk='1';td.className='mx-tk';let c='—';try{c=codeOf(tr,k)}catch(e){}td.textContent=c;if(tr.dataset.mxo)tr.insertBefore(td,tr.cells[pos]||null);else tr.appendChild(td)})}
 function tickerCols(){
  const off=u=>model.offers.find(o=>o.uid===u);
  const rk=$('ranking');if(rk)tkTable(rk.closest('table'),tr=>{const u=tr.querySelector('[data-editrank]')?.dataset.editrank;return tkCode(off(u))});
@@ -796,7 +802,7 @@ function tickerCols(){
   if(r.dataset.mkrow||r.dataset.nvp)tkTable(tb,tr=>tkCode(off(tr.dataset.mkrow||tr.dataset.nvp)));
   else if(tb.classList.contains('cc-t'))tkTable(tb,tr=>{const cd=(tr.cells[0]?.querySelector('.cc-src')?.textContent||'').trim();if(cd&&!/\s/.test(cd))return cd;const nm=(tr.cells[0]?.querySelector('b')?.textContent||'').trim().toUpperCase();const a=model.positions.find(a=>String(a.name||'').trim().toUpperCase()===nm)||model.positions.find(a=>String(a.name||'').toUpperCase().startsWith(nm.replace(/…$/,'')));return tkCode(a)})})}
 {const _d=decorate;decorate=function(){try{tickerCols()}catch(e){console.error(e)}return _d.apply(this,arguments)}}
-{const _d=decorate;decorate=function(){_d.apply(this,arguments);try{const s=document.querySelector('.mx-dr #split');if(!s)return;s.querySelectorAll('thead th').forEach(th=>{const m={'Rendimento líquido':'Líquido','Do reinvestimento':'Do reinvest.'}[th.textContent.trim()];if(m)th.textContent=m});s.querySelectorAll('tbody td:first-child').forEach(td=>{if(!td.title)td.title=td.textContent.replace(/^●\s*/,'')})}catch(e){console.error(e)}}}
+{const _d=decorate;decorate=function(){_d.apply(this,arguments);try{const s=document.querySelector('#split.mx-splitw');if(!s)return;s.querySelectorAll('thead th').forEach(th=>{const m={}[th.textContent.trim()];if(m)th.textContent=m});s.querySelectorAll('tbody td:first-child').forEach(td=>{if(!td.title)td.title=td.textContent.replace(/^●\s*/,'')})}catch(e){console.error(e)}}}
 /* ---------- 10g. radar da troca: Manter × alternativas em 6 eixos (mais para fora = melhor) ---------- */
 const RD_AX=[['g','Garantia'],['r','Rating'],['f','Líquido até o venc. atual'],['l','Líquido até o último venc.'],['s','Menos dependente de reinvestimento'],['d','Duration menor']];
 const rdD=v=>v instanceof Date?v:dateISO(v);
@@ -861,7 +867,7 @@ function radarBind(host,redraw){host.querySelectorAll('[data-rdl]').forEach(b=>b
  const draw=()=>{host.innerHTML=radarCard(x.a,zs,params(),'rl'+i);radarBind(host,draw);requestAnimationFrame(decorate)};
  const ch=el.querySelector('.mx-chart');(ch||el.lastElementChild)?.after(host);draw()}catch(e){console.error(e)}}}
 // Troca (Completo): Manter e as alternativas marcadas em "Usar"
-{const _te=trocaExtras;trocaExtras=function(){_te.apply(this,arguments);try{if(MX.page!=='troca'||!model.positions.length)return;let host=$('mxRdTr');if(!host){host=document.createElement('div');host.id='mxRdTr';const ds=document.querySelector('.mx-dash');(ds||$('mxExitBoxes'))?.after(host)}else{const ds=document.querySelector('.mx-dash');if(ds&&host.previousElementSibling!==ds)ds.after(host)}
+{const _te=trocaExtras;trocaExtras=function(){_te.apply(this,arguments);try{if(MX.page!=='troca'||!model.positions.length)return;let host=$('mxRdTr');if(!host){host=document.createElement('div');host.id='mxRdTr';const ds=$('split')||document.querySelector('.mx-dash');(ds||$('mxExitBoxes'))?.after(host)}else{const ds=$('split')||document.querySelector('.mx-dash');if(ds&&host.previousElementSibling!==ds)ds.after(host)}
  const a=currentPosition(),sel=(model.selection[selectionKey()]||[]),zs=(ranked||[]).filter(z=>z.R&&z.R.ok&&sel.includes(z.o.uid));if(!zs.length&&lastFocus)zs.push(lastFocus);
  const pc=$('mxPlotCard');if(pc&&!MX.pcHome&&!host.contains(pc))MX.pcHome=pc.parentElement;
  const draw=()=>{if(pc&&host.contains(pc)&&MX.pcHome)MX.pcHome.prepend(pc);host.innerHTML=zs.length?radarCard(a,zs,params(),'tr'+index,true):'';const sl=host.querySelector('.mx-rdslot');if(sl&&pc)sl.appendChild(pc);radarBind(host,draw);requestAnimationFrame(decorate)};draw()}catch(e){console.error(e)}}}
