@@ -676,7 +676,7 @@ function skinTables(){let M=null;const off=uid=>{if(!M){M=new Map();for(const o 
    iX.forEach(i=>tr.cells[i]?.classList.add('mx-tx'));
    if(o){const nc=tr.cells[0]?.querySelector('b')?tr.cells[0]:tr.cells[1];if(nc)nc.classList.add('mx-tcol');const b=nc&&nc.querySelector('b');
     if(b&&!b.closest('.mx-nm')){const w=document.createElement('span');w.className='mx-nm';b.before(w);w.appendChild(b);if(o.exempt)w.insertAdjacentHTML('beforeend','<i class="mx-isen" title="Isento de IR">$</i>');const sm=w.nextElementSibling;if(sm&&sm.tagName==='SMALL'&&nc.dataset.sm!=='1'){nc.dataset.sm='1';sm.classList.add('mx-code')}}
-    const c=iT>=0&&tr.cells[iT];if(c&&o.rateMin&&o.rateMax&&(o.rateMin.value!==o.rateMax.value||o.rateMin.type!==o.rateMax.type)){c.innerHTML='<b>'+esc(rateLabel(o.rateMin))+'</b><span class="mx-tmax"> '+esc(rateLabel(o.rateMax))+'</span>';c.title='Taxa mínima / máxima da planilha'}}
+    const c=iT>=0&&tr.cells[iT];if(c&&o.rateMin&&o.rateMax&&(o.rateMin.value!==o.rateMax.value||o.rateMin.type!==o.rateMax.type)){const sw=bandNow()==='max'&&MX.page!=='realoc',r1=sw?o.rateMax:o.rateMin,r2=sw?o.rateMin:o.rateMax;c.innerHTML='<b>'+esc(rateLabel(r1))+'</b><span class="mx-tmax"> '+esc(rateLabel(r2))+'</span>';c.title=sw?'Em cima: taxa máxima da planilha. Embaixo: taxa mínima.':'Em cima: taxa mínima da planilha. Embaixo: taxa máxima.'}}
    const rc=iR>=0&&tr.cells[iR];if(rc){const v=numberBR(rc.textContent);if(Number.isFinite(v))rc.innerHTML='<span class="mx-risk '+riskCls(v)+'">'+v+'</span>'}}})}
 {const _d=decorate;decorate=function(){_d.apply(this,arguments);try{skinTables()}catch(e){console.error(e)}}}
 /* ---------- 10e. versões, explicação das colunas de taxa e colunas reordenáveis ---------- */
@@ -738,8 +738,8 @@ function mmCell(td,a,b){if(a===b){td.innerHTML='<b>'+a+'</b>';return}td.innerHTM
 function bandTables(){const P=MK.P,bn=bandNow(),lab=bn==='max'?'taxa máx.':'taxa mín.';
  document.querySelectorAll('table.mx-bk').forEach(table=>{const ths=[...table.tHead.rows[0].cells],hs=ths.map(colKey);
   const isMk=!!table.querySelector('tr[data-mkrow],tr[data-nvp]');
-  ths.forEach((th,i)=>{const h=hs[i];if(/^Taxa/.test(h)&&table.querySelector('.mx-tmax'))th.dataset.band='mín / máx';
-   else if(isMk&&MM_COLS.test(h))th.dataset.band='mín / máx';else if(/^(Líquido de IR|Ganho a\.a\.|Dif\. no venc|Diferença|% via reinvest|Trocar líquido)/.test(h)&&['ranking','overallRows'].includes(table.tBodies[0]?.id))th.dataset.band=bn==='max'?'máx / mín':'mín / máx';else if(BAND_COLS.test(h))th.dataset.band=lab;else delete th.dataset.band});
+  ths.forEach((th,i)=>{const h=hs[i];const two=bn==='max'?'taxa máx. / mín.':'taxa mín. / máx.',tip=bn==='max'?'Em cima: pela taxa máxima. Embaixo: pela taxa mínima.':'Em cima: pela taxa mínima. Embaixo: pela taxa máxima.';
+   if(MX.page==='realoc'&&/^Taxa/.test(h)&&table.querySelector('.mx-tmax')){th.dataset.band='mín / máx'}else if((/^Taxa/.test(h)&&table.querySelector('.mx-tmax'))||(isMk&&MM_COLS.test(h))||(/^(Líquido de IR|Ganho a\.a\.|Dif\. no venc|Diferença|% via reinvest|Trocar líquido)/.test(h)&&['ranking','overallRows'].includes(table.tBodies[0]?.id))){th.dataset.band=two;th.dataset.bandTip=tip}else if(BAND_COLS.test(h))th.dataset.band=lab;else delete th.dataset.band});
   if(!isMk||!P)return;const cols=hs.map((h,i)=>MM_COLS.test(h)?i:-1).filter(i=>i>=0);if(!cols.length)return;
   const X=new Map(mkRows(P).map(x=>[x.o.uid,x])),A=altRows(P),idx=MK.idx||'all',amt=MK.amt>0?MK.amt:100000;
   for(const tr of table.tBodies[0]?.rows||[]){const u=tr.dataset.mkrow||tr.dataset.nvp;if(!u||tr.dataset.mm===String(bn))continue;tr.dataset.mm=bn;
@@ -748,8 +748,8 @@ function bandTables(){const P=MK.P,bn=bandNow(),lab=bn==='max'?'taxa máx.':'tax
     try{const g=nvGain(z,amt,p);return {eixo:mkFmt(mkVal(z,idx),idx),la:pctF((Math.pow(Math.max(nvNF(z,p),1e-9),1/Math.max(z.yrs,.08))-1)*100),g:Number.isFinite(g)?signed(g):'—',gv:g}}finally{model.params.band=b0}};
    const cur=calc(x,P,false),oth=calc(y,Q,true),mn=bn==='min'?cur:oth,mx=bn==='min'?oth:cur;
    for(const i of cols){const td=tr.cells[i];if(!td)continue;const h=hs[i],k=/^Líq\. a\.a\./.test(h)?'la':/^Ganho/.test(h)?'g':'eixo';
-    mmCell(td,mn[k],mx[k]);td.title='Pela taxa mínima / pela taxa máxima da planilha';
-    if(k==='g'){td.classList.toggle('mx-pos',mn.gv>=0);td.classList.toggle('mx-neg',mn.gv<0)}}}})}
+    const top=bn==='max'?mx:mn,bot=bn==='max'?mn:mx;mmCell(td,top[k],bot[k]);td.title=bn==='max'?'Em cima: pela taxa máxima. Embaixo: pela taxa mínima.':'Em cima: pela taxa mínima. Embaixo: pela taxa máxima.';
+    if(k==='g'){td.classList.toggle('mx-pos',top.gv>=0);td.classList.toggle('mx-neg',top.gv<0)}}}})}
 {const _d=decorate;decorate=function(){_d.apply(this,arguments);try{bandTables()}catch(e){console.error(e)}}}
 // Trocas e carteira: cada conta também pela outra taxa (mínima em cima, máxima embaixo)
 function withAlt(fn){const b=model.params.band;model.params.band=bandNow()==='max'?'min':'max';try{return fn()}finally{model.params.band=b}}
@@ -884,7 +884,7 @@ function radarBind(host,redraw){host.querySelectorAll('[data-rdl]').forEach(b=>b
  const a=currentPosition(),sel=(model.selection[selectionKey()]||[]),zs=(ranked||[]).filter(z=>z.R&&z.R.ok&&sel.includes(z.o.uid));if(!zs.length&&lastFocus)zs.push(lastFocus);
  const pc=$('mxPlotCard');if(pc&&!MX.pcHome&&!host.contains(pc))MX.pcHome=pc.parentElement;
  const draw=()=>{if(pc&&host.contains(pc)&&MX.pcHome)MX.pcHome.prepend(pc);host.innerHTML=zs.length?radarCard(a,zs,params(),'tr'+index,true):'';const sl=host.querySelector('.mx-rdslot');if(sl&&pc)sl.appendChild(pc);radarBind(host,draw);requestAnimationFrame(decorate)};draw()}catch(e){console.error(e)}}}
-for(const t of COLTIP){if(String(t[0]).includes('Taxa da planilha'))t[1]='Taxa mínima (em negrito) e máxima da planilha. Nas colunas marcadas "mín / máx", a conta aparece pelas duas: mínima em cima, máxima embaixo. Nas demais, o cabeçalho diz qual taxa a conta usa (mude no botão "Taxa da planilha" no topo).'}
+for(const t of COLTIP){if(String(t[0]).includes('Taxa da planilha'))t[1]='Taxa mínima e máxima da planilha. A taxa escolhida no botão Mínima/Máxima do topo aparece em cima, em negrito, e a outra embaixo. As colunas de conta seguem a mesma ordem (o cabeçalho diz "taxa mín. / máx." ou "taxa máx. / mín."). Colunas com uma taxa só dizem qual usam.'}
 
 /* ---------- 10h. colunas: volta à ordem do motor antes de redesenhar (evita valor na coluna errada) ---------- */
 function colUnorder(table){if(!table._orig||!table.tHead)return;const hr=table.tHead.rows[0],labs=[...hr.cells].map(colKey);
