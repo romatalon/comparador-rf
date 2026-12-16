@@ -85,10 +85,11 @@ mkRedraw=function(){const ch=$('mkCharts');if(MX.page==='mercado'&&ch&&MK.P){con
 {const _pk=mkPick;mkPick=function(u){if(MX.page==='novo'){MK.sel=u;novoRender();return}return _pk.apply(this,arguments)}}
 // os filtros de título valem nas trocas (menos a busca, que só acha posições)
 let OKC={k:null,ok:null,known:null};
-function mxOkSet(){const P=mxP(),f=MK.f,k=(MK.reinv?1:0)+'|'+(+P.base)+'|'+model.offers.length+'|'+JSON.stringify({...f,q:''})+'|'+model.params.scope;
- if(OKC.k===k)return OKC;const L=mkRows(P),q=f.q;f.q='';let R;try{R=mkFilter(L,'all')}finally{f.q=q}
+function mxOkSet(){const P=mxP(),f=MK.f,ix=MK.idxUser&&MK.idx?MK.idx:'all',k=(MK.reinv?1:0)+'|'+(+P.base)+'|'+model.offers.length+'|'+JSON.stringify({...f,q:''})+'|'+model.params.scope+'|'+ix;
+ if(OKC.k===k)return OKC;const L=mkRows(P),q=f.q;f.q='';let R;try{R=mkFilter(L,ix)}finally{f.q=q}
  OKC={k,ok:new Set(R.map(x=>x.o.uid)),known:new Set(L.map(x=>x.o.uid))};return OKC}
 {const _oa=offerAllowed;offerAllowed=function(a,o,P){if(!_oa(a,o,P))return false;if(!o||!o.uid||o.fii||o.coe)return true;try{const S=mxOkSet();return !S.known.has(o.uid)||S.ok.has(o.uid)}catch(e){return true}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mkidx]');if(!b)return;MK.idxUser=b.dataset.mkidx!=='all';setTimeout(()=>{if(MX.page!=='mercado'&&MX.page!=='realoc'){OKC.k=null;try{mxAfterFilter(false)}catch(_){}}},0)},true);
 // resumo do painel
 function fActive(){const P=model.params,f=MK.f,t=[];
  if(P.scope==='fgc')t.push('FGC ou Tesouro');if(P.scope==='fgcOnly')t.push('Só com FGC');if(P.scope==='sem')t.push('Sem FGC');if(P.minRating)t.push('Rating ≥ '+P.minRating);if(P.qualified===false)t.push('Não qualificado');
