@@ -885,4 +885,15 @@ function radarBind(host,redraw){host.querySelectorAll('[data-rdl]').forEach(b=>b
  const pc=$('mxPlotCard');if(pc&&!MX.pcHome&&!host.contains(pc))MX.pcHome=pc.parentElement;
  const draw=()=>{if(pc&&host.contains(pc)&&MX.pcHome)MX.pcHome.prepend(pc);host.innerHTML=zs.length?radarCard(a,zs,params(),'tr'+index,true):'';const sl=host.querySelector('.mx-rdslot');if(sl&&pc)sl.appendChild(pc);radarBind(host,draw);requestAnimationFrame(decorate)};draw()}catch(e){console.error(e)}}}
 for(const t of COLTIP){if(String(t[0]).includes('Taxa da planilha'))t[1]='Taxa mínima (em negrito) e máxima da planilha. Nas colunas marcadas "mín / máx", a conta aparece pelas duas: mínima em cima, máxima embaixo. Nas demais, o cabeçalho diz qual taxa a conta usa (mude no botão "Taxa da planilha" no topo).'}
+
+/* ---------- 10h. colunas: volta à ordem do motor antes de redesenhar (evita valor na coluna errada) ---------- */
+function colUnorder(table){if(!table._orig||!table.tHead)return;const hr=table.tHead.rows[0],labs=[...hr.cells].map(colKey);
+ const orig=table._orig.filter(l=>labs.includes(l));if(orig.length!==labs.length||orig.join('\u0001')===labs.join('\u0001'))return;
+ const perm=(r,from)=>{const cs=[...r.cells];orig.forEach(l=>{const k=from.indexOf(l);if(k>=0)r.appendChild(cs[k])})};
+ [...table.tHead.rows].forEach(r=>{if(r.cells.length===labs.length)perm(r,labs)});
+ for(const r of (table.tBodies[0]?.rows||[])){const from=r.dataset.mxo?r.dataset.mxo.split('\u0001'):null;if(from&&r.cells.length===from.length)perm(r,from);delete r.dataset.mxo}}
+function colWrap(fn){return function(){document.querySelectorAll('table[data-mxcols]').forEach(t=>{try{colUnorder(t)}catch(e){console.error(e)}});
+ const r=fn.apply(this,arguments);document.querySelectorAll('table[data-mxcols]').forEach(t=>{try{if(colOrder(t))colsFor(t,t.dataset.mxcols,null)}catch(e){console.error(e)}});return r}}
+render=colWrap(render);renderOverview=colWrap(renderOverview);
+{const _d=decorate;decorate=function(){document.querySelectorAll('table[data-mxcols]').forEach(tb=>{try{if([...(tb.tBodies[0]?.rows||[])].some(r=>!r.dataset.mxo&&r.cells.length>1))colUnorder(tb)}catch(e){console.error(e)}});return _d.apply(this,arguments)}}
 })();
