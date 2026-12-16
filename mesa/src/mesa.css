@@ -557,3 +557,11 @@ body[data-mxpage=mercado] #mkCharts table.mx-bk:has(th.gxh) th.gxh,body[data-mxp
 .mx-act button{border:0;background:none;padding:0 0 0 6px;margin:0;cursor:pointer;font:600 11px XPF,sans-serif;color:#7a5a00;text-decoration:underline;vertical-align:middle}
 .mx-act button[data-mxed]{font-weight:400}
 body.mx table.mx-bk td.mx-tcol .mx-act{display:inline}
+.mx-radar .mx-rdw{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:14px;align-items:center}
+.mx-rdleg{display:flex;flex-direction:column;gap:6px}
+.mx-rdl{display:flex;align-items:center;gap:8px;border:1.5px solid #e1e1dc;background:#fff;border-radius:999px;padding:6px 12px;font:600 12.5px XPF,sans-serif;cursor:pointer;text-align:left}
+.mx-rdl i{width:18px;height:4px;border-radius:2px;flex:none}.mx-rdl.off{opacity:.4}
+.mx-rdt{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}.mx-rdt th{font-size:11.5px;color:#777;text-align:left;padding:5px 6px;white-space:nowrap}.mx-rdt th.r,.mx-rdt td.r{text-align:right}
+.mx-rdt td{padding:6px;border-top:1px solid #eee;white-space:nowrap}.mx-rdt tr.off{opacity:.4}.mx-rdd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
+.mx-radar .mx-rdw>div:first-child{min-width:0;display:flex;justify-content:center}
+.mx-radar .mx-rdw svg{height:auto!important;max-height:none!important;aspect-ratio:520/430}
