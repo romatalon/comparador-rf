@@ -774,5 +774,61 @@ document.addEventListener('click',e=>{const f=e.target.closest('[data-mxfl]'),d=
  if(k==='o'){const o=model.offers.find(x=>x.uid===id);if(!o)return;if(f)openFlow(o,o.maturity,'offer');else{showSim();simTab('New');offerEdit(id)}}
  else{const a=model.positions[+id];if(!a)return;if(f)openFlow(a,a.maturity,'position');else{index=+id;try{SV.pos=+id}catch(_){}$('revise').click()}}},true);
 {const _d=decorate;decorate=function(){_d.apply(this,arguments);try{actLinks()}catch(e){console.error(e)}}}
+/* ---------- 10g. radar da troca: Manter × alternativas em 6 eixos (mais para fora = melhor) ---------- */
+const RD_AX=[['g','Garantia'],['r','Rating'],['f','Líquido até o venc. atual'],['l','Líquido até o último venc.'],['s','Parte do retorno que vem de reinvestimento'],['d','Duration']];
+const rdD=v=>v instanceof Date?v:dateISO(v);
+const RD_COL=['#1f1f1f','#E0A800','#2e7dd7','#16a34a','#c2410c','#7c3aed'];
+function rdSov(t){return /TESOURO|\bNTN|\bLTN|\bLFT/i.test([t.label,t.name,t.instrument].join(' '))}
+function rdDur(t,rate,cup,base){if(Number.isFinite(t.duration)&&t.duration>0)return t.duration;const T=Math.max((+rdD(t.maturity)-+base)/(365.25*864e5),.01);if(!cup)return T;const y=Math.max((rate||12)/100,.04);return (1+y)/y*(1-Math.pow(1+y,-T))}
+function rdCup(t){const f=t.flow||(typeof autoFlow==='function'?autoFlow(t):null);return !!(f&&f.juros>0)}
+function radarData(a,zs,P){const A={...a,maturity:rdD(a.maturity)},base=P.base,rate=r=>r&&r.value;
+ const pos=zs.map(z=>{try{return compute0(A,z.o,{...P,evalMode:'pos'}).R}catch(e){return null}}),last=zs.map(z=>{try{return compute0(A,z.o,{...P,evalMode:'last'}).R}catch(e){return null}});
+ if(!pos.length||pos.some(R=>!R||!R.ok)||last.some(R=>!R||!R.ok))return null;
+ const ED=R=>rdD(R.evalDate||R.T1),D1=ED(pos[0]),D2=new Date(Math.max(...last.map(R=>+ED(R)))),sale=pos[0].reinvested;
+ const grow=(v,T)=>{if(+T>=+D2)return v;const F=growF0({type:'cdi',value:P.reinvPct||100},P,T,D2),d=(+D2-+T)/864e5;return v*(1+(F-1)*(1-irRate(d)))};
+ const gar=(t,amt)=>rdSov(t)?{v:3,t:'Soberano (Tesouro)'}:fgcCovered(t)?(amt>250000?{v:1.5,t:'FGC (passa de R$ 250 mil)'}:{v:2,t:'FGC'}):{v:1,t:'Crédito privado'};
+ const rt=t=>{if(rdSov(t))return {v:20,t:'Soberano'};const s=ratingScore(t.rating);return Number.isFinite(s)?{v:20-s,t:String(t.rating)}:{v:null,t:'sem rating'}};
+ const pct=v=>(v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+ const L=last.map(R=>{const T=ED(R),sw=grow(R.swapAtEval,T),hd=grow(R.holdAtEval,T);const sr=Math.max(0,R.ss?.reinv||0)+(sw-R.swapAtEval),hr=Math.max(0,R.hs?.reinv||0)+(hd-R.holdAtEval);return {R,T,sw,hd,sr,hr}});
+ const H=L.reduce((m,x)=>+x.T>+m.T?x:m,L[0]);
+ const it=[];
+ {const hg=H.hd-sale,cup=rdCup(A)||/COM JUROS|NTN-B|NTN-F/i.test(A.name);
+  it.push({nm:'Manter: '+short0(A.name),g:gar(A,+A.sale||0),r:rt(A),f:{v:pos[0].holdAtEval/sale-1,t:money(pos[0].holdAtEval)},l:{v:H.hd/sale-1,t:money(H.hd)},s:{v:hg>0?H.hr/hg:0,t:''},d:{v:rdDur(A,rate(A.rateBuy||A.rateSell),cup,base),t:''}})}
+ zs.forEach((z,i)=>{const o=z.o,x=L[i],sg=x.sw-sale;
+  it.push({nm:o.label,g:gar(o,sale),r:rt(o),f:{v:pos[i].swapAtEval/sale-1,t:money(pos[i].swapAtEval)},l:{v:x.sw/sale-1,t:money(x.sw)},s:{v:sg>0?x.sr/sg:0,t:''},d:{v:rdDur(o,rate(z.rr||o.rateMin||o.rate),rdCup(o),base),t:''}})});
+ it.forEach(x=>{x.f.t=pct(x.f.v)+' · '+x.f.t;x.l.t=pct(x.l.v)+' · '+x.l.t;x.s.t=pct(x.s.v)+' do ganho';x.d.t=x.d.v.toLocaleString('pt-BR',{maximumFractionDigits:1})+' anos'});
+ const mm=(k,inv)=>{const vs=it.map(x=>x[k].v).filter(Number.isFinite),lo=Math.min(...vs),hi=Math.max(...vs);it.forEach(x=>{const v=x[k].v;x[k].n=!Number.isFinite(v)?null:hi-lo<1e-9?1:.2+.8*(inv?(hi-v)/(hi-lo):(v-lo)/(hi-lo))})};
+ it.forEach(x=>{x.g.n=x.g.v/3;x.r.n=x.r.v==null?null:Math.max(.05,x.r.v/20)});mm('f');mm('l');mm('s',true);mm('d',true);
+ return {it,D1,D2,sale}}
+function radarSVG(D,hide){const W=520,H=430,cx=W/2,cy=H/2+8,R=150,n=RD_AX.length,ang=i=>-Math.PI/2+i*2*Math.PI/n,pt=(i,r)=>[cx+Math.cos(ang(i))*R*r,cy+Math.sin(ang(i))*R*r];
+ let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="width:100%;min-width:440px;max-width:620px;display:block;margin:0 auto" role="img" aria-label="Radar da troca">';
+ [.25,.5,.75,1].forEach(r=>{s+='<polygon points="'+RD_AX.map((_,i)=>pt(i,r).join(',')).join(' ')+'" fill="'+(r===1?'#fafaf7':'none')+'" stroke="#e1e1dc"/>'});
+ RD_AX.forEach(([k,lb],i)=>{const [x,y]=pt(i,1),[lx,ly]=pt(i,1.17);s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+x+'" y2="'+y+'" stroke="#e1e1dc"/>';
+  const anc=Math.abs(lx-cx)<8?'middle':lx>cx?'start':'end',words=lb.split(' '),lines=[];let cur='';words.forEach(w=>{if((cur+' '+w).trim().length>18){lines.push(cur.trim());cur=w}else cur+=' '+w});lines.push(cur.trim());
+  s+='<text x="'+lx+'" y="'+(ly-(lines.length-1)*7+4)+'" text-anchor="'+anc+'" font-size="13" font-weight="700" fill="#333">'+lines.map((l,j)=>'<tspan x="'+lx+'" dy="'+(j?14:0)+'">'+esc(l)+'</tspan>').join('')+'</text>'});
+ D.it.forEach((x,j)=>{if(hide.has(j))return;const c=RD_COL[j%RD_COL.length],ps=RD_AX.map(([k],i)=>pt(i,x[k].n==null?0:x[k].n));
+  s+='<polygon points="'+ps.map(p=>p.join(',')).join(' ')+'" fill="'+c+'" fill-opacity="'+(j?.10:.06)+'" stroke="'+c+'" stroke-width="'+(j?2.2:2.6)+'"'+(j?'':' stroke-dasharray="6 4"')+'/>';
+  RD_AX.forEach(([k,lb],i)=>{const [px,py]=ps[i],miss=x[k].n==null;s+='<circle cx="'+px+'" cy="'+py+'" r="'+(miss?5:4)+'" fill="'+(miss?'#fff':c)+'" stroke="'+c+'" stroke-width="1.6"'+(miss?' stroke-dasharray="2 2"':'')+'><title>'+esc(x.nm+' · '+lb+': '+(x[k].t||''))+'</title></circle>'})});
+ return s+'</svg>'}
+function radarLead(D){const m=D.it[0],z=D.it[1];if(!z)return '';const better=[],worse=[];
+ RD_AX.forEach(([k,lb])=>{const a=m[k].n,b=z[k].n;if(a==null&&b==null)return;if(a==null&&b!=null){better.push(lb.toLowerCase());return}if(b==null){worse.push(lb.toLowerCase()+' (sem rating)');return}if(b-a>.04)better.push(lb.toLowerCase());else if(a-b>.04)worse.push(lb.toLowerCase())});
+ return '<p class="mx-note" style="margin:6px 0 0"><b>'+esc(mkShort(z.nm,40))+'</b> × Manter: '+(better.length?'melhora em <b class="mx-pos">'+esc(better.join(', '))+'</b>':'não melhora em nenhum eixo')+(worse.length?'; piora em <b class="mx-neg">'+esc(worse.join(', '))+'</b>':'')+'.</p>'}
+function radarCard(a,zs,P,key){let D=null;try{D=radarData(a,zs.slice(0,5),P)}catch(e){console.error(e)}if(!D)return '';const hide=MX.rdHide&&MX.rdHide.k===key?MX.rdHide.s:new Set();MX.rdHide={k:key,s:hide};
+ const leg=D.it.map((x,j)=>'<button type="button" class="mx-rdl'+(hide.has(j)?' off':'')+'" data-rdl="'+j+'"><i style="background:'+RD_COL[j%RD_COL.length]+(j?'':';background:repeating-linear-gradient(90deg,#1f1f1f 0 5px,transparent 5px 8px)')+'"></i>'+esc(mkShort(x.nm,34))+'</button>').join('');
+ const rows=D.it.map((x,j)=>'<tr'+(hide.has(j)?' class="off"':'')+'><td><i class="mx-rdd" style="background:'+RD_COL[j%RD_COL.length]+'"></i>'+esc(mkShort(x.nm,34))+'</td><td>'+esc(x.g.t)+'</td><td>'+esc(x.r.t)+'</td><td class="r">'+esc(x.f.t)+'</td><td class="r">'+esc(x.l.t)+'</td><td class="r">'+esc(x.s.t)+'</td><td class="r">'+esc(x.d.t)+'</td></tr>').join('');
+ return '<div class="mx-card mx-chart mx-radar" data-rdkey="'+esc(key)+'"><h3 class="mx-h" style="margin:0 0 2px">Raio-x da troca</h3><p class="mx-note" style="margin:0 0 6px">Mais para fora = melhor para o cliente. Retornos líquidos de IR sobre o valor líquido de venda hoje ('+money(D.sale)+'), até '+fd(D.D1)+' (vencimento atual) e até '+fd(D.D2)+' (último vencimento; quem vence antes é reaplicado a '+esc(cdiPct(params()))+'). Duration e parte vinda de reinvestimento: quanto menor, mais para fora. Passe o mouse nos pontos para ver os valores.</p>'+
+  '<div class="mx-rdw"><div>'+radarSVG(D,hide)+'</div><div class="mx-rdleg">'+leg+'</div></div>'+radarLead(D)+
+  '<table class="mx-rdt"><thead><tr><th>Título</th><th>Garantia</th><th>Rating</th><th class="r">Líq. até '+fd(D.D1)+'</th><th class="r">Líq. até '+fd(D.D2)+'</th><th class="r">Vindo de reinvest.</th><th class="r">Duration</th></tr></thead><tbody>'+rows+'</tbody></table></div>'}
+window.MXRD={radarData:(...a)=>radarData(...a),radarCard:(...a)=>radarCard(...a),rlDet:()=>rlDet()};
+function radarBind(host,redraw){host.querySelectorAll('[data-rdl]').forEach(b=>b.onclick=()=>{const s=MX.rdHide.s,j=+b.dataset.rdl;if(s.has(j))s.delete(j);else s.add(j);redraw()})}
+// Realocação: abaixo do gráfico do detalhe (Manter, a escolhida e as 2 seguintes de maior ganho)
+{const _rd=rlDet;rlDet=function(){_rd.apply(this,arguments);try{const el=$('rlDet');const i=MX.rl,x=(RLI||[]).find((y,k)=>(y.i??k)===i);if(!el||!x||!x.best)return;
+ const zs=[x.best,...sAlts(i).filter(z=>z.o.uid!==x.best.o.uid).slice(0,2)],host=document.createElement('div');host.id='mxRdRl';
+ const draw=()=>{host.innerHTML=radarCard(x.a,zs,params(),'rl'+i);radarBind(host,draw);requestAnimationFrame(decorate)};
+ const ch=el.querySelector('.mx-chart');(ch||el.lastElementChild)?.after(host);draw()}catch(e){console.error(e)}}}
+// Troca (Completo): Manter e as alternativas marcadas em "Usar"
+{const _te=trocaExtras;trocaExtras=function(){_te.apply(this,arguments);try{if(MX.page!=='troca'||!model.positions.length)return;let host=$('mxRdTr');if(!host){host=document.createElement('div');host.id='mxRdTr';const pk=$('mxPick');(pk||$('mxExitBoxes'))?.after(host)}
+ const a=currentPosition(),sel=(model.selection[selectionKey()]||[]),zs=(ranked||[]).filter(z=>z.R&&z.R.ok&&sel.includes(z.o.uid));if(!zs.length&&lastFocus)zs.push(lastFocus);
+ const draw=()=>{host.innerHTML=zs.length?radarCard(a,zs,params(),'tr'+index):'';radarBind(host,draw);requestAnimationFrame(decorate)};draw()}catch(e){console.error(e)}}}
 for(const t of COLTIP){if(String(t[0]).includes('Taxa da planilha'))t[1]='Taxa mínima (em negrito) e máxima da planilha. Nas colunas marcadas "mín / máx", a conta aparece pelas duas: mínima em cima, máxima embaixo. Nas demais, o cabeçalho diz qual taxa a conta usa (mude no botão "Taxa da planilha" no topo).'}
 })();
