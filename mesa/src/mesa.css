@@ -595,3 +595,48 @@ body.mx table.mx-tkon thead .drange input,body.mx table.mx-tkon thead tr.filters
 body.mx table.mx-tkon thead .drange{min-width:0!important}
 body.mx table.mx-tkon tbody#overallRows td:first-child,body.mx table.mx-tkon thead tr:first-child th:first-child{min-width:78px!important}
 body.mx table.mx-tkon:has(#overallRows) td,body.mx table.mx-tkon:has(#overallRows) th{font-size:11px!important;padding-left:2.5px!important;padding-right:2.5px!important}
+/* raio-x: cabe em qualquer largura */
+.mx-radar{container-type:inline-size;min-width:0;overflow:hidden}
+.mx-radar .mx-rdt{table-layout:auto}
+.mx-radar .mx-rdt td,.mx-radar .mx-rdt th{white-space:normal}
+.mx-radar .mx-rdt td:not(:first-child){white-space:nowrap}
+@container (max-width:900px){.mx-radar .mx-rdw{grid-template-columns:minmax(0,1fr) 200px}.mx-radar .mx-rdxk{grid-template-columns:repeat(3,minmax(0,1fr))}.mx-radar .mx-rdt{font-size:11.5px}.mx-radar .mx-rdt td,.mx-radar .mx-rdt th{padding:4px 3px}}
+@container (max-width:640px){.mx-radar .mx-rdw{grid-template-columns:1fr}.mx-radar .mx-rdw svg{min-width:0!important}}
+#mxRdTr{margin:0 0 14px}
+@container (max-width:900px){.mx-radar .mx-rdt td:not(:first-child),.mx-radar .mx-rdt th{white-space:normal}}
+/* Troca: gráfico do patrimônio e radar lado a lado dentro do Raio-x */
+.mx-radar .mx-rdw2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}
+.mx-radar .mx-rdslot>#mxPlotCard{margin:0;border:0;padding:0;box-shadow:none;background:none}
+.mx-radar .mx-rdr svg{min-width:0!important;max-width:100%!important}
+.mx-radar .mx-rdr .mx-rdleg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px}
+@container (max-width:900px){.mx-radar .mx-rdw2{grid-template-columns:1fr}}
+/* gráfico no Raio-x: marcos na lateral, gráfico mais alto; radar no tamanho certo */
+.mx-radar .mx-rdslot>#mxPlotCard{display:grid;grid-template-columns:132px minmax(0,1fr);column-gap:12px;align-items:start;position:relative}
+.mx-radar .mx-rdslot>#mxPlotCard>*{grid-column:2}
+.mx-radar .mx-rdslot>#mxPlotCard>.line:has(#evChips){grid-column:1;grid-row:2/span 4;display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0!important}
+.mx-radar .mx-rdslot>#mxPlotCard>.line:has(#evChips) #evChips{display:flex;flex-direction:column;align-items:stretch;gap:5px}
+.mx-radar .mx-rdslot>#mxPlotCard>.line:has(#evChips) #evChips>*{width:100%;text-align:left;justify-content:flex-start;white-space:normal;font-size:11.5px;padding:5px 9px}
+.mx-radar .mx-rdslot>#mxPlotCard>.line:has(#evChips) #areaToggle{font-size:11.5px;white-space:normal;text-align:left;padding:6px 9px}
+.mx-radar .mx-rdr svg{height:auto!important;max-height:none!important;aspect-ratio:640/400;width:100%!important}
+
+.mx-radar .mx-rdslot>#mxPlotCard>.mx-fsb{grid-column:1;grid-row:1;justify-self:stretch;position:static;margin:0 0 8px}
+.mx-radar .mx-rdslot>#mxPlotCard{grid-template-rows:auto auto 1fr auto auto}
+.mx-radar .mx-rdslot>#mxPlotCard>.line:has(#evChips){grid-row:2/span 2!important}
+.mx-radar .mx-rdslot>#mxPlotCard>#plot{grid-column:2;grid-row:1/span 3}
+.mx-radar .mx-rdslot>#mxPlotCard>#legend{grid-column:2;grid-row:4}
+.mx-radar .mx-rdslot>#mxPlotCard>#chartNotes{grid-column:1/span 2;grid-row:5}
+/* coluna da direita da Troca: compacta, uma linha por item */
+.mx-dr #mxPick{display:flex;flex-direction:column;gap:6px}
+.mx-dr #mxPick .mx-pick{padding:7px 12px!important;font-size:12.5px;gap:2px 14px!important;margin:0!important;flex-wrap:wrap}
+.mx-dr #mxPick .mx-pick span{white-space:nowrap}
+.mx-dr #mxPick .mx-pick span.muted{white-space:normal;font-size:12px}
+.mx-dr #split h3{font-size:14px;margin:10px 0 4px!important}
+.mx-dr #split .tablewrap{overflow:visible}
+.mx-dr #split table{width:100%;table-layout:auto;border-collapse:collapse}
+.mx-dr #split th,.mx-dr #split td{white-space:nowrap;padding:4px 3px!important;font-size:11px}
+.mx-dr #split td:first-child{max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.mx-dr #split th:last-child,.mx-dr #split td:last-child{width:50px!important;min-width:50px}
+.mx-dr #split th:last-child{font-size:0}.mx-dr #split th:last-child .sk{display:inline-block}
+.mx-dr #split p.foot{font-size:11.5px;margin:4px 0 0}
+.mx-dr{container-type:inline-size;min-width:0}
+@container (max-width:440px){.mx-dr #split td:first-child{max-width:84px}.mx-dr #split th:last-child,.mx-dr #split td:last-child{display:none}}
