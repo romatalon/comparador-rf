@@ -565,3 +565,16 @@ body.mx table.mx-bk td.mx-tcol .mx-act{display:inline}
 .mx-rdt td{padding:6px;border-top:1px solid #eee;white-space:nowrap}.mx-rdt tr.off{opacity:.4}.mx-rdd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
 .mx-radar .mx-rdw>div:first-child{min-width:0;display:flex;justify-content:center}
 .mx-radar .mx-rdw svg{height:auto!important;max-height:none!important;aspect-ratio:640/400}
+/* raio-x unificado: custo de sair + radar + tabela de riscos e prazos */
+.mx-rdx{background:#f6f6f2;border-radius:12px;padding:10px 14px}
+.mx-rdx h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#555}
+.mx-rdxk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.mx-rdxk>div{display:flex;flex-direction:column}
+.mx-rdxk small{color:#666;font-size:12px}.mx-rdxk b{font-size:16px;white-space:nowrap}.mx-rdxk b.mx-strong{font-size:17px}.mx-rdxk i{font-style:normal;color:#777;font-size:11.5px}
+.mx-rdt td.chg{background:#fbf1d4}
+.mx-rdt td small{color:#777}
+.mx-rdt td{vertical-align:top}.mx-rdt td:first-child{white-space:normal;min-width:160px}
+.mx-rdt td small{font-size:11.5px}
+/* Cálculos: página de leitura, sem filtros */
+body.mx[data-mxpage=calculos]{--railW:0px}
+body[data-mxpage=calculos] #mxSide{display:none}
