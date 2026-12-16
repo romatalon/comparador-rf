@@ -573,13 +573,13 @@ document.addEventListener('fullscreenchange',()=>{document.querySelectorAll('.mx
 const COLDEF={cc:['Emissor','Tipo','FGC'],over:['Manter líquido','Trocar líquido'],rank:['% via reinvest.','Risco','Isento','Rating','Emissor','Liquidez','Juros','Duration'],mk:['Origem','Risco','IR','Juros','Duration','Setor','Líq. a.a.'],nv:['Origem','Risco','Emissor','IR'],rankrl:['% via reinvest.','Risco','Isento','Rating','Diferença (VP)','Ganho a.a.','Emissor','Liquidez','Juros','Duration']};
 function colKey(t){return (t.textContent||'').replace(/\?/g,'').replace(/\s+/g,' ').trim()}
 function colsFor(table,id,where){if(!table)return;const ths=[...(table.tHead?.rows[0]?.cells||[])];if(ths.length<6)return;
- const st=lsGet(KEY_COLS,{}),hid=new Set(st[id]||COLDEF[id]||[]);table.dataset.mxcols=id;
+ const st=lsGet(KEY_COLS,{}),hid=new Set(st[id]||COLDEF[id]||[]),tkOn=lsGet('mesarf.mx.ticker.v1',{});hid.delete('Ticker');if(!tkOn[id])hid.add('Ticker');table.classList.toggle('mx-tkon',!!tkOn[id]);table.dataset.mxcols=id;
  let css='';ths.forEach((th,i)=>{if(hid.has(colKey(th))&&i>0)css+='table[data-mxcols="'+id+'"] tr>:nth-child('+(i+1)+'){display:none}'});
  let s=$('mxColCss-'+id);if(!s){s=document.createElement('style');s.id='mxColCss-'+id;document.head.appendChild(s)}s.textContent=css;
  let bar=document.querySelector('.mx-colsbar[data-for="'+id+'"]');const wrap=table.closest('.tablewrap,.mk-tw,.cc-tw,div[style*="overflow"]')||table;if(!bar||!bar.isConnected||bar.nextElementSibling!==wrap){bar?.remove();bar=document.createElement('div');bar.className='mx-colsbar';bar.dataset.for=id;wrap.before(bar)}
  const sig=ths.map(th=>colKey(th)).join('|')+'#'+[...hid].join('|');if(bar.dataset.sig===sig&&bar.querySelector('details'))return;bar.dataset.sig=sig;const open=bar.querySelector('details')?.open;
  bar.innerHTML='<details class="mx-cols"'+(open?' open':'')+'><summary>Adicionar ou tirar colunas ▾</summary><div>'+ths.map((th,i)=>i?'<label><input type="checkbox" data-c="'+esc(colKey(th))+'"'+(hid.has(colKey(th))?'':' checked')+'> '+esc(colKey(th))+'</label>':'').join('')+'<small class="muted">Colunas escondidas continuam no motor e nas exportações.</small></div></details>';
- bar.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{const S=lsGet(KEY_COLS,{}),H=new Set(S[id]||COLDEF[id]||[]);if(c.checked)H.delete(c.dataset.c);else H.add(c.dataset.c);S[id]=[...H];lsSet(KEY_COLS,S);colsFor(table,id,where)})}
+ bar.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{if(c.dataset.c==='Ticker'){const T=lsGet('mesarf.mx.ticker.v1',{});T[id]=c.checked;lsSet('mesarf.mx.ticker.v1',T);colsFor(table,id,where);return}const S=lsGet(KEY_COLS,{}),H=new Set(S[id]||COLDEF[id]||[]);if(c.checked)H.delete(c.dataset.c);else H.add(c.dataset.c);S[id]=[...H];lsSet(KEY_COLS,S);colsFor(table,id,where)})}
 // Lista do Mercado: ordenar (clique no cabeçalho) e filtrar (linha de filtros), igual às tabelas das trocas
 function cellVal(s){s=(s||'').replace(/\s+/g,' ').trim();if(!s||s==='—')return null;let m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);if(m)return Date.UTC(+m[3],+m[2]-1,+m[1]);
  m=s.replace(/R\$|bps|%|a\.a\.|d\b/g,'').match(/[−+-]?\s?\d[\d.]*(,\d+)?/);if(m&&/^[−+\-\s\dR$.,%a-zA-Z]*$/.test(s)&&!/[A-Za-z]{3,}/.test(s.replace(/IPCA|CDI|Pré|em|dias?|já/g,'')))return Number(m[0].replace(/\s/g,'').replace('−','-').replace(/\./g,'').replace(',','.'));
@@ -778,6 +778,24 @@ document.addEventListener('click',e=>{const f=e.target.closest('[data-mxfl]'),d=
  if(k==='o'){const o=model.offers.find(x=>x.uid===id);if(!o)return;if(f)openFlow(o,o.maturity,'offer');else{showSim();simTab('New');offerEdit(id)}}
  else{const a=model.positions[+id];if(!a)return;if(f)openFlow(a,a.maturity,'position');else{index=+id;try{SV.pos=+id}catch(_){}$('revise').click()}}},true);
 {const _d=decorate;decorate=function(){_d.apply(this,arguments);try{actLinks()}catch(e){console.error(e)}}}
+/* ---------- 10f2. coluna opcional "Ticker" (oculta até o usuário ligar em "Adicionar ou tirar colunas") ---------- */
+const KEY_TK='mesarf.mx.ticker.v1';
+const tkCode=x=>{const c=String((x&&(x.code||x.ticker))||'').trim();return c||'—'};
+function tkTable(table,codeOf){if(!table||!table.tHead||!table.tBodies[0])return;const hr=table.tHead.rows[0];if(!hr)return;
+ let th=hr.querySelector('th[data-tk]'),pos;
+ if(!th){const hs=[...hr.cells];
+  th=document.createElement('th');th.dataset.tk='1';th.textContent='Ticker';hr.appendChild(th);
+  [...table.tHead.rows].slice(1).forEach(r=>{if(r.cells.length===hs.length){const c=document.createElement('th');c.dataset.tk='1';r.appendChild(c)}})}
+ pos=[...hr.cells].indexOf(th);
+ [...table.tBodies[0].rows].forEach((tr,k)=>{if(tr.querySelector('td[data-tk]'))return;if(tr.cells.length!==hr.cells.length-1)return;const td=document.createElement('td');td.dataset.tk='1';td.className='mx-tk';let c='—';try{c=codeOf(tr,k)}catch(e){}td.textContent=c;tr.insertBefore(td,tr.cells[pos]||null)})}
+function tickerCols(){
+ const off=u=>model.offers.find(o=>o.uid===u);
+ const rk=$('ranking');if(rk)tkTable(rk.closest('table'),tr=>{const u=tr.querySelector('[data-editrank]')?.dataset.editrank;return tkCode(off(u))});
+ const ov=$('overallRows');if(ov&&Array.isArray(overShown))tkTable(ov.closest('table'),(tr,k)=>tkCode(overShown[k]?.a));
+ document.querySelectorAll('#mxPage table').forEach(tb=>{const r=tb.tBodies[0]?.rows[0];if(!r)return;
+  if(r.dataset.mkrow||r.dataset.nvp)tkTable(tb,tr=>tkCode(off(tr.dataset.mkrow||tr.dataset.nvp)));
+  else if(tb.classList.contains('cc-t'))tkTable(tb,tr=>{const cd=(tr.cells[0]?.querySelector('.cc-src')?.textContent||'').trim();if(cd&&!/\s/.test(cd))return cd;const nm=(tr.cells[0]?.querySelector('b')?.textContent||'').trim().toUpperCase();const a=model.positions.find(a=>String(a.name||'').trim().toUpperCase()===nm)||model.positions.find(a=>String(a.name||'').toUpperCase().startsWith(nm.replace(/…$/,'')));return tkCode(a)})})}
+{const _d=decorate;decorate=function(){try{tickerCols()}catch(e){console.error(e)}return _d.apply(this,arguments)}}
 /* ---------- 10g. radar da troca: Manter × alternativas em 6 eixos (mais para fora = melhor) ---------- */
 const RD_AX=[['g','Garantia'],['r','Rating'],['f','Líquido até o venc. atual'],['l','Líquido até o último venc.'],['s','Menos dependente de reinvestimento'],['d','Duration menor']];
 const rdD=v=>v instanceof Date?v:dateISO(v);
