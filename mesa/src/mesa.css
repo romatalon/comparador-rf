@@ -595,3 +595,12 @@ body.mx table.mx-tkon thead .drange input,body.mx table.mx-tkon thead tr.filters
 body.mx table.mx-tkon thead .drange{min-width:0!important}
 body.mx table.mx-tkon tbody#overallRows td:first-child,body.mx table.mx-tkon thead tr:first-child th:first-child{min-width:78px!important}
 body.mx table.mx-tkon:has(#overallRows) td,body.mx table.mx-tkon:has(#overallRows) th{font-size:11px!important;padding-left:2.5px!important;padding-right:2.5px!important}
+/* raio-x: cabe em qualquer largura */
+.mx-radar{container-type:inline-size;min-width:0;overflow:hidden}
+.mx-radar .mx-rdt{table-layout:auto}
+.mx-radar .mx-rdt td,.mx-radar .mx-rdt th{white-space:normal}
+.mx-radar .mx-rdt td:not(:first-child){white-space:nowrap}
+@container (max-width:900px){.mx-radar .mx-rdw{grid-template-columns:minmax(0,1fr) 200px}.mx-radar .mx-rdxk{grid-template-columns:repeat(3,minmax(0,1fr))}.mx-radar .mx-rdt{font-size:11.5px}.mx-radar .mx-rdt td,.mx-radar .mx-rdt th{padding:4px 3px}}
+@container (max-width:640px){.mx-radar .mx-rdw{grid-template-columns:1fr}.mx-radar .mx-rdw svg{min-width:0!important}}
+#mxRdTr{margin:0 0 14px}
+@container (max-width:900px){.mx-radar .mx-rdt td:not(:first-child),.mx-radar .mx-rdt th{white-space:normal}}

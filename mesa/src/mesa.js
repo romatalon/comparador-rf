@@ -860,7 +860,7 @@ function radarBind(host,redraw){host.querySelectorAll('[data-rdl]').forEach(b=>b
  const draw=()=>{host.innerHTML=radarCard(x.a,zs,params(),'rl'+i);radarBind(host,draw);requestAnimationFrame(decorate)};
  const ch=el.querySelector('.mx-chart');(ch||el.lastElementChild)?.after(host);draw()}catch(e){console.error(e)}}}
 // Troca (Completo): Manter e as alternativas marcadas em "Usar"
-{const _te=trocaExtras;trocaExtras=function(){_te.apply(this,arguments);try{if(MX.page!=='troca'||!model.positions.length)return;let host=$('mxRdTr');if(!host){host=document.createElement('div');host.id='mxRdTr';$('mxExitBoxes')?.after(host)}
+{const _te=trocaExtras;trocaExtras=function(){_te.apply(this,arguments);try{if(MX.page!=='troca'||!model.positions.length)return;let host=$('mxRdTr');if(!host){host=document.createElement('div');host.id='mxRdTr';const ds=document.querySelector('.mx-dash');(ds||$('mxExitBoxes'))?.after(host)}else{const ds=document.querySelector('.mx-dash');if(ds&&host.previousElementSibling!==ds)ds.after(host)}
  const a=currentPosition(),sel=(model.selection[selectionKey()]||[]),zs=(ranked||[]).filter(z=>z.R&&z.R.ok&&sel.includes(z.o.uid));if(!zs.length&&lastFocus)zs.push(lastFocus);
  const draw=()=>{host.innerHTML=zs.length?radarCard(a,zs,params(),'tr'+index):'';radarBind(host,draw);requestAnimationFrame(decorate)};draw()}catch(e){console.error(e)}}}
 for(const t of COLTIP){if(String(t[0]).includes('Taxa da planilha'))t[1]='Taxa mínima (em negrito) e máxima da planilha. Nas colunas marcadas "mín / máx", a conta aparece pelas duas: mínima em cima, máxima embaixo. Nas demais, o cabeçalho diz qual taxa a conta usa (mude no botão "Taxa da planilha" no topo).'}
