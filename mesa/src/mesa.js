@@ -796,6 +796,7 @@ function tickerCols(){
   if(r.dataset.mkrow||r.dataset.nvp)tkTable(tb,tr=>tkCode(off(tr.dataset.mkrow||tr.dataset.nvp)));
   else if(tb.classList.contains('cc-t'))tkTable(tb,tr=>{const cd=(tr.cells[0]?.querySelector('.cc-src')?.textContent||'').trim();if(cd&&!/\s/.test(cd))return cd;const nm=(tr.cells[0]?.querySelector('b')?.textContent||'').trim().toUpperCase();const a=model.positions.find(a=>String(a.name||'').trim().toUpperCase()===nm)||model.positions.find(a=>String(a.name||'').toUpperCase().startsWith(nm.replace(/…$/,'')));return tkCode(a)})})}
 {const _d=decorate;decorate=function(){try{tickerCols()}catch(e){console.error(e)}return _d.apply(this,arguments)}}
+{const _d=decorate;decorate=function(){_d.apply(this,arguments);try{const s=document.querySelector('.mx-dr #split');if(!s)return;s.querySelectorAll('thead th').forEach(th=>{const m={'Rendimento líquido':'Líquido','Do reinvestimento':'Do reinvest.'}[th.textContent.trim()];if(m)th.textContent=m});s.querySelectorAll('tbody td:first-child').forEach(td=>{if(!td.title)td.title=td.textContent.replace(/^●\s*/,'')})}catch(e){console.error(e)}}}
 /* ---------- 10g. radar da troca: Manter × alternativas em 6 eixos (mais para fora = melhor) ---------- */
 const RD_AX=[['g','Garantia'],['r','Rating'],['f','Líquido até o venc. atual'],['l','Líquido até o último venc.'],['s','Menos dependente de reinvestimento'],['d','Duration menor']];
 const rdD=v=>v instanceof Date?v:dateISO(v);

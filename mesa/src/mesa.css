@@ -625,3 +625,18 @@ body.mx table.mx-tkon:has(#overallRows) td,body.mx table.mx-tkon:has(#overallRow
 .mx-radar .mx-rdslot>#mxPlotCard>#plot{grid-column:2;grid-row:1/span 3}
 .mx-radar .mx-rdslot>#mxPlotCard>#legend{grid-column:2;grid-row:4}
 .mx-radar .mx-rdslot>#mxPlotCard>#chartNotes{grid-column:1/span 2;grid-row:5}
+/* coluna da direita da Troca: compacta, uma linha por item */
+.mx-dr #mxPick{display:flex;flex-direction:column;gap:6px}
+.mx-dr #mxPick .mx-pick{padding:7px 12px!important;font-size:12.5px;gap:2px 14px!important;margin:0!important;flex-wrap:wrap}
+.mx-dr #mxPick .mx-pick span{white-space:nowrap}
+.mx-dr #mxPick .mx-pick span.muted{white-space:normal;font-size:12px}
+.mx-dr #split h3{font-size:14px;margin:10px 0 4px!important}
+.mx-dr #split .tablewrap{overflow:visible}
+.mx-dr #split table{width:100%;table-layout:auto;border-collapse:collapse}
+.mx-dr #split th,.mx-dr #split td{white-space:nowrap;padding:4px 3px!important;font-size:11px}
+.mx-dr #split td:first-child{max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.mx-dr #split th:last-child,.mx-dr #split td:last-child{width:50px!important;min-width:50px}
+.mx-dr #split th:last-child{font-size:0}.mx-dr #split th:last-child .sk{display:inline-block}
+.mx-dr #split p.foot{font-size:11.5px;margin:4px 0 0}
+.mx-dr{container-type:inline-size;min-width:0}
+@container (max-width:440px){.mx-dr #split td:first-child{max-width:84px}.mx-dr #split th:last-child,.mx-dr #split td:last-child{display:none}}
