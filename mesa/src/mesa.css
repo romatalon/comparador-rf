@@ -578,3 +578,20 @@ body.mx table.mx-bk td.mx-tcol .mx-act{display:inline}
 /* Cálculos: página de leitura, sem filtros */
 body.mx[data-mxpage=calculos]{--railW:0px}
 body[data-mxpage=calculos] #mxSide{display:none}
+/* ticker: coluna estreita */
+body.mx table th[data-tk],body.mx table td.mx-tk{padding-left:3px!important;padding-right:3px!important;font-size:11px!important;white-space:nowrap;color:#555;letter-spacing:-.01em;min-width:0!important}
+body.mx table.mx-tkon td.mx-tcol,body.mx table.mx-tkon .cc-t td:first-child,body.mx table.mx-tkon.cc-t td:first-child,body.mx table.mx-tkon#x td{min-width:118px!important}
+body.mx table.mx-tkon td,body.mx table.mx-tkon th{padding-left:4px!important;padding-right:4px!important}
+body.mx table.mx-tkon td{font-size:12px}
+body.mx table.mx-tkon #ranking td.mx-tcol{min-width:118px!important}
+body.mx table.mx-tkon td,body.mx table.mx-tkon th{font-size:11.5px!important;padding-left:3px!important;padding-right:3px!important}
+body.mx table.mx-tkon tr.filters input,body.mx table.mx-tkon tr.filters select{min-width:0!important;max-width:100%!important;box-sizing:border-box}
+body.mx table.mx-tkon tr.filters th>*{max-width:100%}
+body.mx table.mx-tkon td.mx-tk{white-space:normal;overflow-wrap:anywhere;max-width:66px;line-height:1.25}
+body.mx table.mx-tkon .drange input{width:74px!important;min-width:0!important;font-size:10.5px}
+body.mx table.mx-tkon tbody td.mx-tk,body.mx table.mx-tkon tbody#overallRows td.mx-tk,body.mx table.mx-tkon tbody#ranking td.mx-tk{white-space:normal!important;overflow-wrap:anywhere!important;max-width:70px!important;min-width:0!important;width:auto!important}
+body.mx table.mx-tkon tbody td.mx-tk,body.mx table.mx-tkon tbody#overallRows td.mx-tk,body.mx table.mx-tkon tbody#ranking td.mx-tk{min-width:70px!important;max-width:78px!important}
+body.mx table.mx-tkon thead .drange input,body.mx table.mx-tkon thead tr.filters .drange input[type=date]{width:70px!important;min-width:0!important;max-width:70px!important;font-size:10px!important;padding:1px!important}
+body.mx table.mx-tkon thead .drange{min-width:0!important}
+body.mx table.mx-tkon tbody#overallRows td:first-child,body.mx table.mx-tkon thead tr:first-child th:first-child{min-width:78px!important}
+body.mx table.mx-tkon:has(#overallRows) td,body.mx table.mx-tkon:has(#overallRows) th{font-size:11px!important;padding-left:2.5px!important;padding-right:2.5px!important}
