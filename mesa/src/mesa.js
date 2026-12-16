@@ -676,7 +676,7 @@ function skinTables(){let M=null;const off=uid=>{if(!M){M=new Map();for(const o 
    iX.forEach(i=>tr.cells[i]?.classList.add('mx-tx'));
    if(o){const nc=tr.cells[0]?.querySelector('b')?tr.cells[0]:tr.cells[1];if(nc)nc.classList.add('mx-tcol');const b=nc&&nc.querySelector('b');
     if(b&&!b.closest('.mx-nm')){const w=document.createElement('span');w.className='mx-nm';b.before(w);w.appendChild(b);if(o.exempt)w.insertAdjacentHTML('beforeend','<i class="mx-isen" title="Isento de IR">$</i>');const sm=w.nextElementSibling;if(sm&&sm.tagName==='SMALL'&&nc.dataset.sm!=='1'){nc.dataset.sm='1';sm.classList.add('mx-code')}}
-    const c=iT>=0&&tr.cells[iT];if(c&&o.rateMin&&o.rateMax&&(o.rateMin.value!==o.rateMax.value||o.rateMin.type!==o.rateMax.type)){c.innerHTML='<b>'+esc(rateLabel(o.rateMin))+'</b><span class="mx-tmax"> '+esc(rateLabel(o.rateMax))+'</span>';c.title='Taxa mínima / máxima da planilha'}}
+    const c=iT>=0&&tr.cells[iT];if(c&&o.rateMin&&o.rateMax&&(o.rateMin.value!==o.rateMax.value||o.rateMin.type!==o.rateMax.type)){const sw=bandNow()==='max'&&['ranking','overallRows'].includes(table.tBodies[0]?.id),r1=sw?o.rateMax:o.rateMin,r2=sw?o.rateMin:o.rateMax;c.innerHTML='<b>'+esc(rateLabel(r1))+'</b><span class="mx-tmax"> '+esc(rateLabel(r2))+'</span>';c.title=sw?'Taxa máxima (em cima) / mínima da planilha':'Taxa mínima (em cima) / máxima da planilha'}}
    const rc=iR>=0&&tr.cells[iR];if(rc){const v=numberBR(rc.textContent);if(Number.isFinite(v))rc.innerHTML='<span class="mx-risk '+riskCls(v)+'">'+v+'</span>'}}})}
 {const _d=decorate;decorate=function(){_d.apply(this,arguments);try{skinTables()}catch(e){console.error(e)}}}
 /* ---------- 10e. versões, explicação das colunas de taxa e colunas reordenáveis ---------- */
@@ -738,7 +738,7 @@ function mmCell(td,a,b){if(a===b){td.innerHTML='<b>'+a+'</b>';return}td.innerHTM
 function bandTables(){const P=MK.P,bn=bandNow(),lab=bn==='max'?'taxa máx.':'taxa mín.';
  document.querySelectorAll('table.mx-bk').forEach(table=>{const ths=[...table.tHead.rows[0].cells],hs=ths.map(colKey);
   const isMk=!!table.querySelector('tr[data-mkrow],tr[data-nvp]');
-  ths.forEach((th,i)=>{const h=hs[i];if(/^Taxa/.test(h)&&table.querySelector('.mx-tmax'))th.dataset.band='mín / máx';
+  ths.forEach((th,i)=>{const h=hs[i];if(/^Taxa/.test(h)&&table.querySelector('.mx-tmax'))th.dataset.band=bn==='max'&&['ranking','overallRows'].includes(table.tBodies[0]?.id)?'máx / mín':'mín / máx';
    else if(isMk&&MM_COLS.test(h))th.dataset.band='mín / máx';else if(/^(Líquido de IR|Ganho a\.a\.|Dif\. no venc|Diferença|% via reinvest|Trocar líquido)/.test(h)&&['ranking','overallRows'].includes(table.tBodies[0]?.id))th.dataset.band=bn==='max'?'máx / mín':'mín / máx';else if(BAND_COLS.test(h))th.dataset.band=lab;else delete th.dataset.band});
   if(!isMk||!P)return;const cols=hs.map((h,i)=>MM_COLS.test(h)?i:-1).filter(i=>i>=0);if(!cols.length)return;
   const X=new Map(mkRows(P).map(x=>[x.o.uid,x])),A=altRows(P),idx=MK.idx||'all',amt=MK.amt>0?MK.amt:100000;
