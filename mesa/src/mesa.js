@@ -13,6 +13,7 @@ MX.mode=lsGet(KEY_MODE,'realoc');if(MX.mode==='novo'){MX.mode='completo';MX.comp
 const ico=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const IC={
  carteira:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+ calculos:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M9 13l2 2 4-4"/><path d="M8 18h3"/>',
  troca:'<path d="M7 7h13l-3-3"/><path d="M17 17H4l3 3"/>',
  mapa:'<circle cx="7" cy="15" r="3"/><circle cx="16" cy="8" r="4"/><circle cx="18" cy="18" r="2"/><path d="M3 21h18"/>',
  conc:'<path d="M12 3v9h9"/><path d="M21 12a9 9 0 1 1-9-9"/>',
@@ -20,8 +21,8 @@ const IC={
  simulador:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>',
  proposta:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'};
-const COMP=[['mercado','Nova alocação'],['carteira','Carteira'],['troca','Troca'],['mapa','Mapa'],['conc','Concentração e risco'],['simulador','Simulador'],['proposta','Proposta']];
-const COMPT={carteira:'Resumo da carteira',troca:'Troca',mapa:'Mapa da carteira',conc:'Concentração, risco de juros e saída',mercado:'Nova alocação · Mercado do dia',simulador:'Simulador de COE e títulos',proposta:'Proposta para o cliente'};
+const COMP=[['mercado','Nova alocação'],['carteira','Carteira'],['troca','Troca'],['mapa','Mapa'],['conc','Concentração e risco'],['simulador','Simulador'],['proposta','Proposta'],['calculos','Cálculos']];
+const COMPT={carteira:'Resumo da carteira',troca:'Troca',mapa:'Mapa da carteira',conc:'Concentração, risco de juros e saída',mercado:'Nova alocação · Mercado do dia',simulador:'Simulador de COE e títulos',proposta:'Proposta para o cliente',calculos:'Cálculos: como o app faz as contas'};
 
 /* ---------- 0. desfaz a tela de escolha e os modos antigos ---------- */
 function undoOld(){document.body.classList.remove('smode','nmode');const s=$('simple');if(s)s.hidden=true;const n=$('novo');if(n)n.hidden=true;if($('modal')?.open&&$('modalBody')?.querySelector('.s-grid3,.s-choose'))$('modal').close()}
@@ -177,7 +178,7 @@ const VIEWS=['overview','simView','novo','mxPage'];
 function showOnly(id){VIEWS.forEach(v=>{const e=$(v);if(e)e.hidden=v!==id});const m=document.querySelector('main');if(m)m.hidden=id!=='main';overviewVisible=id==='overview'}
 function mxGo(pg){if(pg==='novo')pg='mercado';
  if($('modal')?.open)$('modal').close();
- if(['carteira','troca','mapa','conc','mercado','simulador','proposta'].includes(pg)){if(MX.mode!=='completo')setMode2('completo');MX.comp=pg}
+ if(['carteira','troca','mapa','conc','mercado','simulador','proposta','calculos'].includes(pg)){if(MX.mode!=='completo')setMode2('completo');MX.comp=pg}
  else if(pg==='novo'||pg==='realoc'){if(MX.mode!==pg)setMode2(pg)}
  MX.page=pg;document.body.dataset.mxpage=pg;page.className='';if(pg!=='realoc'){$('mxSideCar').hidden=true;$('mxSideCar').innerHTML=''}
  try{switch(pg){
@@ -190,6 +191,7 @@ function mxGo(pg){if(pg==='novo')pg='mercado';
   case 'mercado':showOnly('mxPage');mercadoPage();break;
   case 'simulador':_ss();showOnly('simView');break;
   case 'proposta':showOnly('mxPage');propostaPage();break;
+  case 'calculos':showOnly('mxPage');calcPage();break;
  }}catch(e){console.error(e)}
  mxChrome();window.scrollTo(0,0)}
 MX.go=mxGo;
@@ -404,7 +406,6 @@ function rlDet(){const el=$('rlDet');if(!el)return;const i=MX.rl,x=(RLI||[]).fin
   '<div><small>No venc. atual ('+fd(R.TP)+')</small><b class="'+(dAt(a,z,'cur')>=0?'mx-pos':'mx-neg')+'">'+signed(dAt(a,z,'cur'))+'</b><i>'+(R.bps>0?'+':'')+Math.round(R.bps)+' bps ao ano</i></div><div><small>No venc. novo ('+fd(dateISO(z.o.maturity))+')</small><b class="'+(dAt(a,z,'new')>=0?'mx-pos':'mx-neg')+'">'+signed(dAt(a,z,'new'))+'</b><i>diferença líquida nessa data</i></div><div><small>A valor presente</small><b class="'+(R.pvDiff>=0?'mx-pos':'mx-neg')+'">'+signed(R.pvDiff)+'</b><i>trazido a hoje pelo CDI</i></div>'+
   '<div><small>Precisa de</small><b style="font-size:15px">'+(need?esc(need.text):'—')+'</b><i>empate da troca</i></div></div></div>';
  h+='<div class="mx-card mx-chart">'+sChart(R)+'</div>';
- try{h+=sCompareBoxes(a,z)}catch(e){console.error(e)}
  h+='<div class="mx-card mx-rank"><div class="mk-hd"><h3>Todas as opções para esta posição <small class="muted">a mesma tabela do Completo · marque "Comparar" para trocar a escolha</small></h3>'+(pk?'<button type="button" class="mx-btn" id="rlBest">Voltar para a de maior ganho</button>':'')+'</div><div id="rlRank"></div></div>';
  h+='<p class="mx-more"><button type="button" class="mx-btn" id="rlComp">Analisar a fundo no Completo →</button> <span class="muted">cenários, equilíbrio pelo Focus, valores e IR, saída antecipada</span></p>';
  rankHome();el.innerHTML=h;rlRankMount(i,z.o.uid);
@@ -467,7 +468,7 @@ const mainEl=document.querySelector('main');
  [$('evalModeSel').closest('.line'),sec.querySelector('.evalbox'),card,$('valuesButton').closest('.line'),ad,$('areaBox'),$('split')].forEach(e=>e&&dl.appendChild(e));
  [pk,ex].forEach(e=>e&&dr.appendChild(e))}
 function trocaExtras(){if(MX.page!=='troca'||!model.positions.length)return;const a=currentPosition(),z=lastFocus;
- let h='';try{if(z&&z.R&&z.R.ok)h=sCompareBoxes(a,z)}catch(e){console.error(e)}$('mxExitBoxes').innerHTML=h;pickRender(a,z);eqRender();requestAnimationFrame(decorate)}
+ $('mxExitBoxes').innerHTML='';pickRender(a,z);eqRender();requestAnimationFrame(decorate)}
 function pickRender(a,z){const el=$('mxPick');if(!el)return;if(!z||!z.o){el.innerHTML='';return}
  const id=String(model.positions[index].id),pk=(model.sPick||{})[id],isPk=pk===z.o.uid,R=z.R;let best=null;try{(ranked||[]).forEach(y=>{if(y.R&&y.R.ok&&(!best||y.R.bps>best.R.bps))best=y})}catch(_){}const isBest=best&&best.o.uid===z.o.uid;
  el.innerHTML=(R&&R.ok?'<div class="mx-pick" style="gap:18px"><span>Ganho na data ('+fd(R.T1)+'): <b class="'+(R.diff>=0?'mx-pos':'mx-neg')+'">'+signed(R.diff)+'</b></span><span>A valor presente: <b class="'+(R.pvDiff>=0?'mx-pos':'mx-neg')+'">'+signed(R.pvDiff)+'</b></span><span>Ganho a.a.: <b>'+(R.bps>0?'+':'')+Math.round(R.bps)+' bps</b></span></div>':'')+
@@ -482,6 +483,9 @@ function mapaPage(){mapCSS();let sel=MX.mapSel??(model.positions.length&&assetPr
   $('mxMapPick').querySelector('#mapSel').onchange=e=>{sel=MX.mapSel=e.target.value;draw()};
   page.querySelectorAll('[data-pos],[data-mapalt]').forEach(g=>{const go=()=>{if(g.dataset.mapalt)openPosition(+sel,g.dataset.mapalt);else openPosition(+g.dataset.pos,g.dataset.uid||undefined)};g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});requestAnimationFrame(decorate)};
  draw()}
+function calcPage(){page.innerHTML='<div class="mx-card mx-calc"><iframe id="mxCalcF" title="Cálculos da Mesa RF" style="width:100%;border:0;display:block;height:80vh"></iframe></div>';
+ const f=$('mxCalcF'),b=Uint8Array.from(atob(MX_CALC),ch=>ch.charCodeAt(0));f.srcdoc=new TextDecoder().decode(b);
+ const fit=()=>{try{const d=f.contentDocument;if(d&&d.documentElement)f.style.height=Math.max(400,d.documentElement.scrollHeight)+'px'}catch(e){}};f.onload=()=>{fit();setTimeout(fit,400);try{new ResizeObserver(fit).observe(f.contentDocument.body)}catch(e){}}}
 function concPage(){if(!model.positions.length){page.innerHTML='<div class="mx-empty">Importe a carteira primeiro.</div>';return}
  concCSS();page.innerHTML='<div class="mx-card" id="concBody"></div>';const el=$('concBody');el.innerHTML=concHTML();concBind(el)}
 function propostaPage(){let h=null;try{h=propHTML()}catch(e){console.error(e)}
@@ -815,12 +819,21 @@ function radarSVG(D,hide){const W=640,H=400,cx=W/2,cy=H/2+6,R=135,n=RD_AX.length
 function radarLead(D){const m=D.it[0],z=D.it[1];if(!z)return '';const better=[],worse=[];
  RD_AX.forEach(([k,lb])=>{const a=m[k].n,b=z[k].n;if(a==null&&b==null)return;if(a==null&&b!=null){better.push(lb.toLowerCase());return}if(b==null){worse.push(lb.toLowerCase()+' (sem rating)');return}if(b-a>.04)better.push(lb.toLowerCase());else if(a-b>.04)worse.push(lb.toLowerCase())});
  return '<p class="mx-note" style="margin:6px 0 0"><b>'+esc(mkShort(z.nm,40))+'</b> × Manter: '+(better.length?'melhora em <b class="mx-pos">'+esc(better.join(', '))+'</b>':'não melhora em nenhum eixo')+(worse.length?'; piora em <b class="mx-neg">'+esc(worse.join(', '))+'</b>':'')+'.</p>'}
+function rdExit(z){const R=z.R,E=exitInfo(R),pc=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%',fg=fgcSwap(z);
+ const c=(l,v,cls,i)=>'<div><small>'+l+'</small><b class="'+(cls||'')+'">'+v+'</b>'+(i?'<i>'+i+'</i>':'')+'</div>';
+ return '<div class="mx-rdx"><h4>Quanto custa sair hoje</h4><div class="mx-rdxk">'+c('Valor na curva',money(E.curve),'','bruto')+c('Venda hoje',money(E.sale),'','bruto')+
+  c(E.des>=0?'Deságio':'Ágio',(E.des>=0?'− ':'+ ')+money(Math.abs(E.des)),E.des>0.5?'mx-neg':E.des<-0.5?'mx-pos':'',pc(Math.abs(E.desPct))+(E.des>=0?' de perda por vender antes':' de ganho por vender antes'))+
+  c('IR'+(E.iof>0?' e IOF':'')+' na venda','− '+money(E.ir+E.iof))+c('Líquido para o novo',money(E.net),'mx-strong','é a base de todos os retornos abaixo')+'</div>'+
+  '<p class="mx-note" style="margin:6px 0 0">'+(E.des>0.5?'Pela curva, o cliente teria '+money(E.curveNet)+' líquidos; vender hoje deixa '+kMoney(E.lossNet)+' a menos. As contas abaixo já descontam essa perda.':E.des<-0.5?'A venda paga acima da curva: isso ajuda a troca.':'A venda está praticamente no valor da curva.')+'</p>'+
+  (fg!=null?'<p class="mx-warn" style="margin:6px 0 0">O novo passa de R$ 250 mil por emissor: acima disso não tem FGC.</p>':'')+'</div>'}
 function radarCard(a,zs,P,key){let D=null;try{D=radarData(a,zs.slice(0,5),P)}catch(e){console.error(e)}if(!D)return '';const hide=MX.rdHide&&MX.rdHide.k===key?MX.rdHide.s:new Set();MX.rdHide={k:key,s:hide};
  const leg=D.it.map((x,j)=>'<button type="button" class="mx-rdl'+(hide.has(j)?' off':'')+'" data-rdl="'+j+'"><i style="background:'+RD_COL[j%RD_COL.length]+(j?'':';background:repeating-linear-gradient(90deg,#1f1f1f 0 5px,transparent 5px 8px)')+'"></i>'+esc(mkShort(x.nm,34))+'</button>').join('');
- const rows=D.it.map((x,j)=>'<tr'+(hide.has(j)?' class="off"':'')+'><td><i class="mx-rdd" style="background:'+RD_COL[j%RD_COL.length]+'"></i>'+esc(mkShort(x.nm,34))+'</td><td>'+esc(x.g.t)+'</td><td>'+esc(x.r.t)+'</td><td class="r">'+esc(x.f.t)+'</td><td class="r">'+esc(x.l.t)+'</td><td class="r">'+esc(x.s.t)+'</td><td class="r">'+esc(x.d.t)+'</td></tr>').join('');
- return '<div class="mx-card mx-chart mx-radar" data-rdkey="'+esc(key)+'"><h3 class="mx-h" style="margin:0 0 2px">Raio-x da troca</h3><p class="mx-note" style="margin:0 0 6px">Mais para fora = melhor para o cliente. Retornos líquidos de IR sobre o valor líquido de venda hoje ('+money(D.sale)+'), até '+fd(D.D1)+' (vencimento atual) e até '+fd(D.D2)+' (último vencimento; quem vence antes é reaplicado a '+esc(cdiPct(params()))+'). Escalas fixas: garantia em 3 degraus, rating de D a AAA, retornos em proporção ao maior, reinvestimento de 0% a 100% do ganho e duration de 0 a 12 anos (menor = mais para fora). Passe o mouse nos pontos para ver os valores.</p>'+
+ const z0=zs[0],ex=D.it.map((x,j)=>j?{tx:rateLabel(zs[j-1].rr),vc:dateISO(zs[j-1].o.maturity),is:!!zs[j-1].o.exempt}:{tx:rateText(z0.R.rateOrig||a.rateBuy).replace(/\.$/,''),vc:rdD(a.maturity),is:!!a.exempt});
+ const yrs=d=>d?((+d-Date.now())/864e5/365.25).toLocaleString('pt-BR',{maximumFractionDigits:1})+' anos':'',chg=(j,b)=>j&&b?' class="chg"':'';
+ const rows=D.it.map((x,j)=>'<tr'+(hide.has(j)?' class="off"':'')+'><td><i class="mx-rdd" style="background:'+RD_COL[j%RD_COL.length]+'"></i>'+esc(mkShort(x.nm,34))+'</td><td>'+esc(ex[j].tx)+'</td><td'+chg(j,ex[j].vc&&ex[0].vc&&Math.abs(+ex[j].vc-+ex[0].vc)>2.6e9)+'>'+(ex[j].vc?fd(ex[j].vc):'—')+'<br><small>'+yrs(ex[j].vc)+'</small></td><td'+chg(j,ex[j].is!==ex[0].is)+'>'+(ex[j].is?'Isento':'Tributado')+'</td><td'+chg(j,x.g.t!==D.it[0].g.t)+'>'+esc(x.g.t)+'</td><td'+chg(j,x.r.t!==D.it[0].r.t)+'>'+esc(x.r.t)+'</td><td class="r">'+esc(x.f.t).replace(' · ','<br><small>')+'</small></td><td class="r">'+esc(x.l.t).replace(' · ','<br><small>')+'</small></td><td class="r">'+esc(x.s.t)+'</td><td class="r">'+esc(x.d.t)+'</td></tr>').join('');
+ return '<div class="mx-card mx-chart mx-radar" data-rdkey="'+esc(key)+'"><h3 class="mx-h" style="margin:0 0 6px">Raio-x da troca</h3>'+(z0&&z0.R?rdExit(z0):'')+'<p class="mx-note" style="margin:10px 0 6px">Radar: mais para fora = melhor para o cliente. Retornos líquidos de IR sobre o líquido para o novo ('+money(D.sale)+'), até '+fd(D.D1)+' (vencimento atual) e até '+fd(D.D2)+' (último vencimento; quem vence antes é reaplicado a '+esc(cdiPct(params()))+'). Escalas fixas: garantia em 3 degraus, rating de D a AAA, retornos em proporção ao maior, reinvestimento de 0% a 100% do ganho e duration de 0 a 12 anos (menor = mais para fora). Passe o mouse nos pontos para ver os valores.</p>'+
   '<div class="mx-rdw"><div>'+radarSVG(D,hide)+'</div><div class="mx-rdleg">'+leg+'</div></div>'+radarLead(D)+
-  '<table class="mx-rdt"><thead><tr><th>Título</th><th>Garantia</th><th>Rating</th><th class="r">Líq. até '+fd(D.D1)+'</th><th class="r">Líq. até '+fd(D.D2)+'</th><th class="r">Vindo de reinvest.</th><th class="r">Duration</th></tr></thead><tbody>'+rows+'</tbody></table></div>'}
+  '<table class="mx-rdt"><thead><tr><th>Título</th><th>Taxa</th><th>Vencimento</th><th>IR</th><th>Garantia</th><th>Rating</th><th class="r">Líq. até '+fd(D.D1)+'</th><th class="r">Líq. até '+fd(D.D2)+'</th><th class="r">Vindo de reinvest.</th><th class="r">Duration</th></tr></thead><tbody>'+rows+'</tbody></table><p class="mx-note" style="margin:4px 0 0">Destacado em amarelo o que muda em relação ao título atual.</p></div>'}
 window.MXRD={radarData:(...a)=>radarData(...a),radarCard:(...a)=>radarCard(...a),rlDet:()=>rlDet()};
 function radarBind(host,redraw){host.querySelectorAll('[data-rdl]').forEach(b=>b.onclick=()=>{const s=MX.rdHide.s,j=+b.dataset.rdl;if(s.has(j))s.delete(j);else s.add(j);redraw()})}
 // Realocação: abaixo do gráfico do detalhe (Manter, a escolhida e as 2 seguintes de maior ganho)
@@ -829,7 +842,7 @@ function radarBind(host,redraw){host.querySelectorAll('[data-rdl]').forEach(b=>b
  const draw=()=>{host.innerHTML=radarCard(x.a,zs,params(),'rl'+i);radarBind(host,draw);requestAnimationFrame(decorate)};
  const ch=el.querySelector('.mx-chart');(ch||el.lastElementChild)?.after(host);draw()}catch(e){console.error(e)}}}
 // Troca (Completo): Manter e as alternativas marcadas em "Usar"
-{const _te=trocaExtras;trocaExtras=function(){_te.apply(this,arguments);try{if(MX.page!=='troca'||!model.positions.length)return;let host=$('mxRdTr');if(!host){host=document.createElement('div');host.id='mxRdTr';const pk=$('mxPick');(pk||$('mxExitBoxes'))?.after(host)}
+{const _te=trocaExtras;trocaExtras=function(){_te.apply(this,arguments);try{if(MX.page!=='troca'||!model.positions.length)return;let host=$('mxRdTr');if(!host){host=document.createElement('div');host.id='mxRdTr';$('mxExitBoxes')?.after(host)}
  const a=currentPosition(),sel=(model.selection[selectionKey()]||[]),zs=(ranked||[]).filter(z=>z.R&&z.R.ok&&sel.includes(z.o.uid));if(!zs.length&&lastFocus)zs.push(lastFocus);
  const draw=()=>{host.innerHTML=zs.length?radarCard(a,zs,params(),'tr'+index):'';radarBind(host,draw);requestAnimationFrame(decorate)};draw()}catch(e){console.error(e)}}}
 for(const t of COLTIP){if(String(t[0]).includes('Taxa da planilha'))t[1]='Taxa mínima (em negrito) e máxima da planilha. Nas colunas marcadas "mín / máx", a conta aparece pelas duas: mínima em cima, máxima embaixo. Nas demais, o cabeçalho diz qual taxa a conta usa (mude no botão "Taxa da planilha" no topo).'}
