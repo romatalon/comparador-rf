@@ -803,6 +803,18 @@ function tickerCols(){
   else if(tb.classList.contains('cc-t'))tkTable(tb,tr=>{const cd=(tr.cells[0]?.querySelector('.cc-src')?.textContent||'').trim();if(cd&&!/\s/.test(cd))return cd;const nm=(tr.cells[0]?.querySelector('b')?.textContent||'').trim().toUpperCase();const a=model.positions.find(a=>String(a.name||'').trim().toUpperCase()===nm)||model.positions.find(a=>String(a.name||'').toUpperCase().startsWith(nm.replace(/…$/,'')));return tkCode(a)})})}
 {const _d=decorate;decorate=function(){try{tickerCols()}catch(e){console.error(e)}return _d.apply(this,arguments)}}
 {const _d=decorate;decorate=function(){_d.apply(this,arguments);try{const s=document.querySelector('#split.mx-splitw');if(!s)return;s.querySelectorAll('thead th').forEach(th=>{const m={}[th.textContent.trim()];if(m)th.textContent=m});s.querySelectorAll('tbody td:first-child').forEach(td=>{if(!td.title)td.title=td.textContent.replace(/^●\s*/,'')})}catch(e){console.error(e)}}}
+/* ---------- 10f3. Completo: verde/vermelho nas diferenças, vencimento do novo título no Resumo ---------- */
+const SGN_COLS=/^(Dif\. no venc|Diferença|Ganho a\.a\.|Ganho × CDI|Ganho na data|Diferença na data)/;
+function sgnOf(s){s=(s||'').replace(/\s+/g,' ').trim();const m=s.match(/^([+−\-])?\s*(R\$)?\s*\d/);if(!m)return 0;return m[1]==='+'?1:(m[1]==='−'||m[1]==='-')?-1:0}
+function sgnColor(){if(MX.mode!=='completo'||MX.page==='realoc')return;
+ document.querySelectorAll('table[data-mxcols]').forEach(tb=>{if(!tb.tHead||!tb.tBodies[0])return;const hs=[...tb.tHead.rows[0].cells].map(colKey);const idx=hs.map((h,i)=>SGN_COLS.test(h)?i:-1).filter(i=>i>=0);
+  const wr=hs.map((h,i)=>/^(Emissor|Precisa de|Setor)/.test(h)?i:-1).filter(i=>i>=0);[...tb.tBodies[0].rows].forEach(r=>{if(r.cells.length===hs.length)wr.forEach(i=>r.cells[i]?.classList.add('mx-wrap'))});
+  [...tb.tBodies[0].rows].forEach(r=>{if(r.cells.length!==hs.length)return;idx.forEach(i=>{const td=r.cells[i];if(!td||td.dataset.sg)return;td.dataset.sg=1;
+   let main='';td.childNodes.forEach(n=>{if(!(n.nodeType===1&&n.classList.contains('mx-tmax')))main+=n.textContent});const s=sgnOf(main);td.classList.remove('mx-sgp','mx-sgn');if(s>0)td.classList.add('mx-sgp');else if(s<0)td.classList.add('mx-sgn');
+   td.querySelectorAll('.mx-tmax').forEach(x=>{const s2=sgnOf(x.textContent);x.classList.remove('mx-sgp','mx-sgn');if(s2>0)x.classList.add('mx-sgp');else if(s2<0)x.classList.add('mx-sgn')})})})})}
+function overVenc(){if(MX.mode!=='completo')return;const ov=$('overallRows');if(!ov||!Array.isArray(overShown))return;const hs=[...($('overHead')?.rows[0]?.cells||[])].map(colKey),ia=hs.findIndex(h=>/^Melhor alternativa/.test(h));if(ia<0)return;
+ [...ov.rows].forEach((tr,k)=>{const x=overShown[k],td=tr.cells[ia];if(!x||!x.best||!td||td.querySelector('.mx-nvenc'))return;const d=dateISO(x.best.o.maturity);if(!d)return;td.insertAdjacentHTML('beforeend','<small class="mx-nvenc">vence '+fd(d)+'</small>')})}
+{const _d=decorate;decorate=function(){_d.apply(this,arguments);try{overVenc();sgnColor()}catch(e){console.error(e)}}}
 /* ---------- 10g. radar da troca: Manter × alternativas em 6 eixos (mais para fora = melhor) ---------- */
 const RD_AX=[['g','Garantia'],['r','Rating'],['f','Líquido até o venc. atual'],['l','Líquido até o último venc.'],['s','Menos dependente de reinvestimento'],['d','Duration menor']];
 const rdD=v=>v instanceof Date?v:dateISO(v);
