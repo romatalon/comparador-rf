@@ -652,3 +652,16 @@ body.mx table.mx-tkon:has(#overallRows) td,body.mx table.mx-tkon:has(#overallRow
 #split.mx-splitw th:nth-child(5),#split.mx-splitw td:nth-child(5){width:24%!important;padding-left:18px!important}
 #split.mx-splitw td:nth-child(5) .sbar{height:10px}
 #split.mx-splitw p.foot{font-size:12px;margin:6px 0 0}
+/* Completo: diferenças em verde (positivas) e vermelho (negativas) */
+body.mx td.mx-sgp,body.mx td .mx-tmax.mx-sgp{color:#0b7a4b!important}
+body.mx td.mx-sgn,body.mx td .mx-tmax.mx-sgn{color:#b3261e!important}
+body.mx td .mx-tmax.mx-sgp,body.mx td .mx-tmax.mx-sgn{opacity:.8}
+body.mx #overallRows td small.mx-nvenc{display:block!important;color:#666;font-size:11px;font-weight:400;margin-top:1px}
+/* Carteira (Completo): "Precisa de" em até duas linhas em vez de cortar */
+body[data-mxpage=carteira] #overallRows td{text-overflow:clip}
+body[data-mxpage=carteira] table[data-mxcols=over] td:has(.positive),body[data-mxpage=carteira] table[data-mxcols=over] td:has(.negative){white-space:normal!important;max-width:120px;overflow:visible!important}
+body[data-mxpage=troca] #ranking td:has(>.positive),body[data-mxpage=troca] #ranking td:has(>.negative){white-space:normal!important;overflow:visible!important}
+/* Nova alocação: emissor em até duas linhas */
+body[data-mxpage=mercado] table[data-mxcols=mk] td{text-overflow:clip}
+body.mx table td.mx-wrap{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:150px;line-height:1.25}
+body.mx td.mx-sgp>*:not(.mx-tmax):not(.mx-act):not(a):not(button),body.mx td.mx-sgn>*:not(.mx-tmax):not(.mx-act):not(a):not(button){color:inherit!important}
