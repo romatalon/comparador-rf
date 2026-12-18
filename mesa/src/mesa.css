@@ -665,3 +665,21 @@ body[data-mxpage=troca] #ranking td:has(>.positive),body[data-mxpage=troca] #ran
 body[data-mxpage=mercado] table[data-mxcols=mk] td{text-overflow:clip}
 body.mx table td.mx-wrap{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:150px;line-height:1.25}
 body.mx td.mx-sgp>*:not(.mx-tmax):not(.mx-act):not(a):not(button),body.mx td.mx-sgn>*:not(.mx-tmax):not(.mx-act):not(a):not(button){color:inherit!important}
+/* v2.21: gross-up em desenho */
+.gxf{background:#fff;border:1px solid #e3e3e3;border-radius:16px;padding:12px 14px;margin:12px 0 4px}
+.gxf .segs button[disabled]{opacity:.45;cursor:not-allowed}
+.gxf-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}
+.gxf-sum button{text-align:left;background:#F7F7F7;border:1.5px solid #e6e6e6;border-radius:12px;padding:7px 10px;cursor:pointer;font:inherit}
+.gxf-sum button.on{border-color:#F0C243;background:#FFF8E2}.gxf-sum button[disabled]{opacity:.5;cursor:default}
+.gxf-sum small{display:block;font-size:11px;color:#5c5c5c;font-weight:600}.gxf-sum b{font-size:16px;font-weight:800}
+.gxf-sl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 16px;font-size:12.5px}
+.gxf-sl label{font-weight:700;color:#444}.gxf-sl b{min-width:96px;font-size:14px}
+.gxf-tr{position:relative;flex:1;min-width:260px;max-width:520px;padding-bottom:16px}.gxf-tr input{width:100%;margin:0;accent-color:#5b4fcf}
+.gxf-mk{position:absolute;top:20px;transform:translateX(-50%);font-size:10.5px;font-weight:700;color:#5b4fcf;white-space:nowrap;pointer-events:none}
+.gxf-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px;align-items:start}
+.gxf-side{background:#F7F7F7;border-radius:12px;padding:8px 10px}
+.gxf-t{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}.gxf-t td{padding:3px 2px;white-space:nowrap}.gxf-t .r{text-align:right}
+.gxf-t tr.ir td{color:#C62828}.gxf-t tr.ex td{color:#3d3399;border-top:1px solid #ddd}
+.gxf-res{margin:8px 0 2px;font-weight:800;font-size:13px;border-radius:8px;padding:6px 8px;text-align:center}
+.gxf-res.tie{background:#FFF3C4;color:#6b5200}.gxf-res.ex{background:#ece9fb;color:#3d3399}.gxf-res.tr{background:#f1f1f1;color:#222}
+@media (max-width:1100px){.gxf-grid{grid-template-columns:1fr}.gxf-sum{grid-template-columns:1fr}}
