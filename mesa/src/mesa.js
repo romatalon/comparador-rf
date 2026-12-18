@@ -896,4 +896,116 @@ function colWrap(fn){return function(){document.querySelectorAll('table[data-mxc
  const r=fn.apply(this,arguments);document.querySelectorAll('table[data-mxcols]').forEach(t=>{try{if(colOrder(t))colsFor(t,t.dataset.mxcols,null)}catch(e){console.error(e)}});return r}}
 render=colWrap(render);renderOverview=colWrap(renderOverview);
 {const _d=decorate;decorate=function(){document.querySelectorAll('table[data-mxcols]').forEach(tb=>{try{if([...(tb.tBodies[0]?.rows||[])].some(r=>!r.dataset.mxo&&r.cells.length>1))colUnorder(tb)}catch(e){console.error(e)}});return _d.apply(this,arguments)}}
+
+/* ---------- 11. Gross-up em desenho: fluxo do dinheiro + cascata (v2.21) ---------- */
+// Ao abrir um título (Mercado do dia e Nova alocação): o dinheiro até o vencimento em 3 modos
+// (tudo no vencimento, cupons reinvestidos, cupons parados) e uma faixa de título isento com taxa ajustável.
+// No empate entre as duas pontas, a taxa do tributado é o gross-up (e a do isento, o gross-down).
+MK.gxm=MK.gxm||'re';var GXF=null,GXFE=new WeakMap();
+const GXF_COL={pri:'#8a8a8a',ir:'#C62828',re:'#0a7d4f',no:'#E0A800',ex:'#5b4fcf'};
+const gxfK=v=>{const a=Math.abs(v);return a>=1e6?dec.format(+(v/1e6).toFixed(2))+' mi':a>=1e3?(a>=1e5?Math.round(v/1e3).toLocaleString('pt-BR'):(v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:1}))+' mil':Math.round(v).toLocaleString('pt-BR')};
+const GXF_M=[['bullet','Tudo no vencimento'],['re','Cupons reinvestidos'],['no','Cupons parados']];
+function gxfHas(x){const f=x.o.flow||autoFlow(x.o);return hasFlow(f)?f:null}
+// Resultado de um lado (tributado ou isento) num modo: faixas, IR e resgate líquido
+function gxfCalc(x,P,amt,mode,rate,tax){
+ const t0=P.base,mat=x.mat,irT=d=>tax?irRate(days(t0,d)):0,fl=gxfHas(x);
+ if(mode==='bullet'||!fl){const F=growF0(rate,P,t0,mat),g=amt*(F-1),ir=Math.max(0,g)*irT(mat);
+  return {rate,tax,mode,main:{gross:amt*F,ir,net:amt*F-ir,juros:g},cups:[],juros:g,reGain:0,irCup:0,irRe:0,irEnd:ir,irTot:ir,end:amt*F-ir}}
+ const rRe=mode==='re'?rReOf(P):{type:'pre',value:0};
+ const leg=flowLeg({capital:amt,cost:amt,t0,mat,rate,flow:fl,irAt:irT,P,rRe});
+ const ev=leg.events,cups=[];let main={gross:0,ir:0,net:0,juros:0};
+ for(const e of ev){if(+e.date>=+mat-864e5){main.gross+=e.juros+e.amort;main.ir+=e.ir;main.net+=e.net;main.juros+=e.juros;continue}
+  const g=mode==='re'?e.net*growF(rRe,P,e.date,mat):e.net,irRe=mode==='re'?Math.max(0,g-e.net)*irRate(days(e.date,mat)):0;
+  cups.push({d:e.date,juros:e.juros,amort:e.amort,gross:e.juros+e.amort,ir:e.ir,net:e.net,grow:g-e.net,irRe,end:g-irRe,n:1})}
+ const sum=k=>cups.reduce((s,c)=>s+c[k],0),juros=ev.reduce((s,e)=>s+e.juros+e.amort,0)-amt;
+ const irCup=sum('ir'),irRe=sum('irRe'),reGain=sum('grow'),end=main.net+sum('end');
+ return {rate,tax,mode,main,cups,juros,reGain,irCup,irRe,irEnd:main.ir,irTot:irCup+irRe+main.ir,end}}
+// Taxa do lado variável que empata com o lado fixo (bisseção; o resultado cresce com a taxa)
+function gxfSolve(x,P,mode){let m=GXFE.get(P);if(!m){m=new Map();GXFE.set(P,m)}const k=x.o.uid+'|'+mode+'|'+model.params.band;if(m.has(k))return m.get(k);
+ const amt=1e4,tgt=gxfCalc(x,P,amt,mode,x.r,!x.ex).end,ty=x.r.type,v0=x.r.value;
+ const f=v=>gxfCalc(x,P,amt,mode,{type:ty,value:v},x.ex).end-tgt;let lo=Math.min(v0*.5,v0-5),hi=Math.max(v0*1.6,v0+5),n=0,r=null;
+ try{while(f(lo)>0&&n++<8)lo-=Math.abs(hi-lo);n=0;while(f(hi)<0&&n++<8)hi+=Math.abs(hi-lo);
+  if(f(lo)<=0&&f(hi)>=0){for(let i=0;i<46;i++){const c=(lo+hi)/2;if(f(c)<0)lo=c;else hi=c}r=(lo+hi)/2}}catch(e){console.error(e)}
+ m.set(k,r);return r}
+function gxfRng(x,e){const v0=x.r.value,ty=x.r.type,a=Math.min(v0,e??v0),b=Math.max(v0,e??v0),pad=ty==='cdi'?Math.max(10,(b-a)*.6):Math.max(1.5,(b-a)*.6);
+ const st=ty==='cdi'?.5:.05,lo=Math.floor((a-pad)/st)*st,hi=Math.ceil((b+pad)/st)*st;return {lo:ty==='cdi'?Math.max(st,lo):lo,hi,st}}
+function gxfPanel(x,P,amt){
+ const mode=gxfHas(x)?MK.gxm:'bullet',e=gxfSolve(x,P,mode),key=x.o.uid+'|'+mode;
+ if(!GXF||GXF.key!==key||!Number.isFinite(GXF.v))GXF={key,v:Number.isFinite(e)?e:x.r.value};
+ GXF.x=x;GXF.P=P;GXF.amt=amt;GXF.mode=mode;GXF.e=e;
+ const rg=gxfRng(x,e),ik=x.r.type,has=!!gxfHas(x);
+ const tri=M=>{const v=gxfSolve(x,P,M);return Number.isFinite(v)?esc(mkFmt(v,ik)):'—'};
+ const varLb=x.ex?'Taxa do tributado':'Taxa do isento';
+ return '<div class="gxf" id="gxf"><div class="mk-row" style="justify-content:space-between;align-items:flex-start"><div><p class="mk-sec" style="margin:0">Para onde vai o dinheiro · gross-up em desenho</p>'+
+  '<span class="mk-note" style="margin:2px 0 0;display:block">'+esc(kMoney(amt))+' aplicados hoje até '+fd(x.mat)+'. '+(x.ex?'Este título é isento: o desenho mostra um título com IR de mesmos cupons e a taxa que ele precisa pagar para empatar.':'Este título paga IR: o desenho mostra onde o imposto é cobrado e quanto um isento precisa pagar para empatar.')+'</span></div>'+
+  '<div class="segs" role="group" aria-label="Modo do gross-up">'+GXF_M.map(([k,t])=>'<button type="button" data-gxfm="'+k+'" aria-pressed="'+(mode===k)+'"'+(!has&&k!=='bullet'?' disabled title="Este título paga tudo no vencimento"':'')+'>'+t+'</button>').join('')+'</div></div>'+
+  (has?'':'<p class="mk-note">Este título paga tudo no vencimento: os três modos dão o mesmo resultado.</p>')+
+  '<div class="gxf-sum">'+GXF_M.map(([k,t])=>'<button type="button" data-gxfm="'+k+'" class="'+(mode===k?'on':'')+'"'+(!has&&k!=='bullet'?' disabled':'')+'><small>'+(x.ex?'Gross-up':'Isento equivalente')+' · '+t.toLowerCase()+'</small><b>'+tri(k)+'</b></button>').join('')+'</div>'+
+  '<div class="gxf-sl"><label for="gxfV">'+varLb+'</label><div class="gxf-tr"><input type="range" id="gxfV" data-gxfv min="'+rg.lo+'" max="'+rg.hi+'" step="'+rg.st+'" value="'+GXF.v+'">'+
+  (Number.isFinite(e)?'<span class="gxf-mk" style="left:calc('+((e-rg.lo)/(rg.hi-rg.lo)*100).toFixed(2)+'% + '+(8-16*(e-rg.lo)/(rg.hi-rg.lo)).toFixed(1)+'px)" title="Ponto de empate">▲ empate '+esc(mkFmt(e,ik))+'</span>':'')+
+  '</div><b id="gxfVl">'+esc(mkFmt(GXF.v,ik))+'</b><button type="button" class="mx-link" data-gxfe>voltar ao empate</button></div>'+
+  '<div id="gxfDraw">'+gxfDraw()+'</div>'+
+  '<details class="how"><summary>Como é calculado</summary>'+
+  '<p><b>Gross-up</b> é a taxa que um título com IR (como um CDB) precisa pagar para deixar no bolso o mesmo que um título isento (como uma LCA). O desenho faz essa conta na sua frente: arraste a taxa até as duas pontas da direita ficarem iguais. Esse ponto é o gross-up.</p>'+
+  '<ol><li><b>Tudo no vencimento</b>: faz de conta que o título paga tudo no fim. Um IR só, pela alíquota do prazo total ('+irPct(irRate(days(P.base,x.mat)))+' neste prazo).</li>'+
+  '<li><b>Cupons reinvestidos</b>: cada cupom paga o IR da sua data (22,5% até 6 meses, 20% até 1 ano, 17,5% até 2 anos, 15% depois; ponto vermelho). O que sobra é reaplicado a '+esc(cdiPct(P))+' até o vencimento (faixa verde), e o ganho desse reaplicado também paga IR no fim (ponta vermelha). Vale para os dois títulos, isento ou não.</li>'+
+  '<li><b>Cupons parados</b>: igual, mas o cupom fica parado em caixa até o vencimento (faixa amarela), sem render.</li></ol>'+
+  '<p>CDI e IPCA mudam ao longo do tempo conforme a projeção das <b>Premissas</b> (período a período, como no resto do app): os cupons e o reaplicado usam a taxa projetada de cada data. Mudou a premissa, o gross-up muda junto. Os números são os mesmos das colunas "Equivalente tributado" da Lista.</p></details></div>'}
+function gxfDraw(){const {x,P,amt,mode}=GXF,v={type:x.r.type,value:GXF.v};
+ const T=x.ex?gxfCalc(x,P,amt,mode,v,true):gxfCalc(x,P,amt,mode,x.r,true),E=x.ex?gxfCalc(x,P,amt,mode,x.r,false):gxfCalc(x,P,amt,mode,v,false);
+ const tLb=(x.ex?'Tributado equivalente':'Este título')+' · '+mkFmt(T.rate.value,x.r.type),eLb=(x.ex?'Este título (isento)':'Isento comparável')+' · '+mkFmt(E.rate.value,x.r.type);
+ // faixas de cupom: uma por pagamento; muitas (mensais) viram uma por ano
+ let cups=T.cups;if(cups.length>24){const by=new Map();for(const c of cups){const y=c.d.getUTCFullYear(),g=by.get(y);if(!g)by.set(y,{...c});else{for(const k of ['juros','amort','gross','ir','net','grow','irRe','end'])g[k]+=c[k];g.n++}}cups=[...by.values()]}
+ const W=840,Lm=150,Rr=W-110,t0=+P.base,t1=+x.mat,X=t=>Lm+(t-t0)/(t1-t0||1)*(Rr-Lm),D=864e5;
+ const n=cups.length,lh=n?Math.max(6,Math.min(16,230/n)):0,gap=n>40?1.5:3,top=8,exY=top,exH=20,triY=exY+exH+26,priY=triY+16,priH=22,cY=priY+priH+8;
+ const H=cY+n*(lh+gap)+30;let g='<defs><linearGradient id="gxfGp" x1="0" x2="1"><stop offset="0" stop-color="#d9d9d9"/><stop offset="1" stop-color="'+GXF_COL.pri+'"/></linearGradient><linearGradient id="gxfGr" x1="0" x2="1"><stop offset="0" stop-color="#bfe5d2"/><stop offset="1" stop-color="'+GXF_COL.re+'"/></linearGradient><linearGradient id="gxfGe" x1="0" x2="1"><stop offset="0" stop-color="#ddd9f7"/><stop offset="1" stop-color="'+GXF_COL.ex+'"/></linearGradient></defs>';
+ const y0=P.base.getUTCFullYear(),y1=x.mat.getUTCFullYear(),stp=Math.max(1,Math.ceil((y1-y0)/10));
+ for(let y=y0+1;y<=y1;y+=stp){const tt=Date.UTC(y,0,1);if(tt>t1||X(t1)-X(tt)<34)break;g+='<line x1="'+X(tt)+'" x2="'+X(tt)+'" y1="'+top+'" y2="'+(H-22)+'" stroke="#eee"/><text x="'+X(tt)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="#777">'+y+'</text>'}
+ g+='<line x1="'+X(t1)+'" x2="'+X(t1)+'" y1="'+top+'" y2="'+(H-22)+'" stroke="#bbb" stroke-dasharray="3 3"/><text x="'+X(t1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#555">venc.</text>';
+ const lab=(y,h,t,b)=>'<text x="'+(Lm-8)+'" y="'+(y+h/2+4)+'" text-anchor="end" font-size="11.5"'+(b?' font-weight="700"':'')+' fill="#333">'+esc(t)+'</text>';
+ const cap=(y,h,ir,tt)=>ir>.005?'<rect x="'+(Rr-9)+'" y="'+y+'" width="9" height="'+h+'" fill="'+GXF_COL.ir+'"><title>'+esc(tt)+'</title></rect>':'';
+ const endTx=(y,h,v,col,b)=>'<text x="'+(Rr+6)+'" y="'+(y+h/2+4)+'" font-size="'+(b?12:10.5)+'"'+(b?' font-weight="800"':'')+' fill="'+(col||'#333')+'">'+esc(kMoney(v))+'</text>';
+ // isento
+ g+=lab(exY,exH,'Isento',1)+'<rect x="'+Lm+'" y="'+exY+'" width="'+(Rr-Lm)+'" height="'+exH+'" rx="4" fill="url(#gxfGe)"><title>'+esc(eLb+': '+kMoney(amt)+' viram '+money(E.end)+' no vencimento, sem IR'+(E.irTot>.005?' (só o ganho do cupom reaplicado paga IR: '+money(E.irTot)+')':''))+'</title></rect>'+cap(exY,exH,E.irTot,'IR do reaplicado: '+money(E.irTot))+
+  '<text x="'+(Lm+8)+'" y="'+(exY+14)+'" font-size="11" font-weight="700" fill="#2e2770">'+esc(eLb)+(E.cups.length?' · mesmos cupons, sem IR':'')+'</text>'+endTx(exY,exH,E.end,GXF_COL.ex,1);
+ g+='<text x="'+Lm+'" y="'+(triY+4)+'" font-size="11" font-weight="700" fill="#555">'+esc(tLb)+' · com IR</text>';
+ // principal
+ const pFlat=T.cups.length>0;
+ g+=lab(priY,priH,'Principal',1)+'<rect x="'+Lm+'" y="'+priY+'" width="'+(Rr-Lm)+'" height="'+priH+'" rx="4" fill="'+(pFlat?'#cfcfcf':'url(#gxfGp)')+'"><title>'+esc(pFlat?'Principal: paga os juros nos cupons e volta no vencimento ('+money(T.main.gross)+' bruto, IR '+money(T.main.ir)+')':'Principal rendendo até o vencimento: '+money(T.main.gross)+' bruto')+'</title></rect>'+
+  '<text x="'+(Lm+8)+'" y="'+(priY+15)+'" font-size="11" fill="#222">'+esc(kMoney(amt))+(pFlat?'':' → '+kMoney(T.main.gross)+' bruto')+'</text>'+cap(priY,priH,T.main.ir,'IR no vencimento: '+money(T.main.ir))+endTx(priY,priH,T.main.net,'#222',n<=1);
+ // cupons
+ cups.forEach((c,i)=>{const y=cY+i*(lh+gap),xa=X(+c.d),col=mode==='re'?'url(#gxfGr)':GXF_COL.no,nm=c.n>1?c.n+' cupons de '+c.d.getUTCFullYear():'Cupom '+fd(c.d);
+  const tt=nm+': bruto '+money(c.gross)+(c.amort>.005?' (amortização '+money(c.amort)+')':'')+' · IR retido '+money(c.ir)+' · líquido '+money(c.net)+(mode==='re'?' · reaplicado vira '+money(c.net+c.grow)+', IR do reaplicado '+money(c.irRe)+' · fica '+money(c.end):' · parado até o vencimento');
+  if(lh>=10||i%Math.ceil(n/12)===0)g+=lab(y,lh,c.n>1?String(c.d.getUTCFullYear()):fd(c.d).slice(3),0);
+  g+='<g><title>'+esc(tt)+'</title><rect x="'+xa+'" y="'+y+'" width="'+Math.max(1,Rr-xa)+'" height="'+lh+'" rx="'+Math.min(3,lh/2)+'" fill="'+col+'"/>'+(mode==='re'?cap(y,lh,c.irRe,'IR do reaplicado: '+money(c.irRe)):'')+
+   (c.ir>.005?'<circle cx="'+xa+'" cy="'+(y+lh/2)+'" r="'+Math.max(2.5,Math.min(6,lh/2+.5))+'" fill="'+GXF_COL.ir+'" stroke="#fff" stroke-width="1"/>':'')+'</g>'+(lh>=11?endTx(y,lh,c.end,'#555',0):'')});
+ const svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Fluxo do dinheiro até o vencimento">'+g+'</svg>';
+ // cascata: aplicado → +juros → +reaplicado → −IR → líquido, e o isento ao lado
+ const st=[['Aplicado',0,amt,GXF_COL.pri],['Juros',amt,amt+T.juros,'#b8b8b8']];let lvl=amt+T.juros;
+ if(T.reGain>.005){st.push(['Reaplicado',lvl,lvl+T.reGain,GXF_COL.re]);lvl+=T.reGain}
+ st.push(['IR',lvl,lvl-T.irTot,GXF_COL.ir]);st.push(['Líquido',0,T.end,'#1d1d1d']);st.push(['Isento',0,E.end,GXF_COL.ex]);
+ const cw=250,chH=170,cT=14,cB=chH-22,mx=Math.max(...st.map(s=>Math.max(s[1],s[2]))),mn=amt*.9,cy=v=>cB-(Math.max(v,mn)-mn)/(mx-mn||1)*(cB-cT),bw=(cw-10)/st.length;
+ let c='';st.forEach((s,i)=>{const xa=6+i*bw,y1=cy(Math.max(s[1],s[2])),y2=cy(Math.min(s[1],s[2]));
+  c+='<rect x="'+(xa+3)+'" y="'+y1+'" width="'+(bw-6)+'" height="'+Math.max(1.5,y2-y1)+'" rx="2" fill="'+s[3]+'"><title>'+esc(s[0]+': '+money(Math.abs(s[2]-s[1])))+'</title></rect>'+
+   '<text x="'+(xa+bw/2)+'" y="'+(y1-4)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="'+(s[0]==='IR'?GXF_COL.ir:'#333')+'">'+(s[0]==='Juros'||s[0]==='Reaplicado'?'+':s[0]==='IR'?'−':'')+esc(gxfK(Math.abs(s[2]-s[1])))+'</text>'+
+   '<text x="'+(xa+bw/2)+'" y="'+(cB+13)+'" text-anchor="middle" font-size="9.5" fill="#555">'+esc(s[0]==='Reaplicado'?'Reapl.':s[0])+'</text>'});
+ c+='<line x1="4" x2="'+(cw-4)+'" y1="'+cB+'" y2="'+cB+'" stroke="#bbb"/>';
+ const df=E.end-T.end,tie=Math.abs(df)<amt*2e-5;
+ const row=(a,b,cl)=>'<tr'+(cl?' class="'+cl+'"':'')+'><td>'+a+'</td><td class="r">'+b+'</td></tr>';
+ const box='<div class="gxf-side"><svg viewBox="0 0 '+cw+' '+chH+'" width="100%" role="img" aria-label="Cascata do resultado">'+c+'</svg><table class="gxf-t">'+
+  row('Ganho bruto',money(T.juros+T.reGain))+(T.irCup>.005?row('IR retido nos cupons','−'+money(T.irCup),'ir'):'')+(T.irRe>.005?row('IR do reaplicado','−'+money(T.irRe),'ir'):'')+row('IR no vencimento','−'+money(T.irEnd),'ir')+
+  row('<b>Resgate líquido</b>','<b>'+money(T.end)+'</b>')+row('IR total pago','<b>'+money(T.irTot)+'</b>','ir')+row('Isento ('+esc(mkFmt(E.rate.value,x.r.type))+')','<b>'+money(E.end)+'</b>','ex')+'</table>'+
+  '<p class="gxf-res '+(tie?'tie':df>0?'ex':'tr')+'">'+(tie?'Empate: esta é a taxa do gross-up.':(df>0?'Isento':'Tributado')+' ganha por '+money(Math.abs(df)))+'</p></div>';
+ const leg='<div class="mk-leg"><span><i style="background:'+GXF_COL.pri+'"></i>Principal</span>'+(mode==='re'&&T.cups.length?'<span><i style="background:'+GXF_COL.re+'"></i>Cupom reinvestido</span>':'')+(mode==='no'&&T.cups.length?'<span><i style="background:'+GXF_COL.no+'"></i>Cupom parado</span>':'')+
+  (T.cups.length?'<span><i style="background:'+GXF_COL.ir+';border-radius:50%"></i>IR retido no cupom</span>':'')+'<span><i style="background:'+GXF_COL.ir+'"></i>IR no fim</span><span><i style="background:'+GXF_COL.ex+'"></i>Isento</span>'+(scnOn()?' <span class="scnflag">⚑ Cenário '+esc(scnLabel())+'</span>':'')+(T.cups.length>24?'<span>· cupons somados por ano</span>':'')+'</div>';
+ return leg+'<div class="gxf-grid"><div class="plotwrap">'+svg+'</div>'+box+'</div>'}
+{const _tl=mkTimeline;mkTimeline=function(P){let h=_tl.apply(this,arguments);if(!h)return h;try{
+ const x=mkRows(P).find(z=>z.o.uid===MK.sel);if(!x)return h;const amt=MK.amt>0?MK.amt:10000,p=gxfPanel(x,P,amt),k=h.indexOf('<details class="adv"><summary>Tabela de pagamentos');
+ h=k<0?h.replace(/<\/div>\s*$/,p+'</div>'):h.slice(0,k)+p+h.slice(k)}catch(e){console.error(e)}return h}}
+window.gxfSolve=gxfSolve;window.gxfCalc=gxfCalc;
+document.addEventListener('input',ev=>{const t=ev.target;if(!t.matches||!t.matches('#gxf [data-gxfv]')||!GXF)return;GXF.v=+t.value;
+ const l=$('gxfVl');if(l)l.textContent=mkFmt(GXF.v,GXF.x.r.type);const d=$('gxfDraw');if(d)d.innerHTML=gxfDraw()});
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#gxf [data-gxfm],#gxf [data-gxfe]');if(!b||!GXF)return;
+ if(b.dataset.gxfm){if(b.disabled)return;MK.gxm=b.dataset.gxfm;GXF.key=null}else{GXF.v=Number.isFinite(GXF.e)?GXF.e:GXF.x.r.value}
+ const box=$('gxf');if(box)box.outerHTML=gxfPanel(GXF.x,GXF.P,GXF.amt)});
 })();
