@@ -4,6 +4,8 @@ Ferramenta para comparar posições de renda fixa de uma carteira com as oportun
 
 É um único arquivo HTML que funciona offline. Basta abrir o `index.html` no navegador. Nenhum dado sai do computador: a carteira e as bases ficam guardadas no armazenamento local do próprio navegador.
 
+> **Novo:** [Plataforma de Renda Fixa](https://romatalon.github.io/comparador-rf/plataforma/) (pasta `plataforma/`): um título novo contra toda a carteira do cliente, com projeções ANBIMA, Focus ou próprias.
+
 ## Como usar
 
 1. **Importação → Carteira atual**: cole o texto copiado da plataforma de investimentos e clique em "Conferir carteira" e depois em "Aplicar posições".
