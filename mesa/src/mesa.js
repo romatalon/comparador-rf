@@ -181,7 +181,7 @@ function mxGo(pg){if(pg==='novo')pg='mercado';
  if($('modal')?.open)$('modal').close();
  if(['carteira','troca','mapa','conc','mercado','simulador','proposta','calculos'].includes(pg)){if(MX.mode!=='completo')setMode2('completo');MX.comp=pg}
  else if(pg==='novo'||pg==='realoc'){if(MX.mode!==pg)setMode2(pg)}
- MX.page=pg;document.body.dataset.mxpage=pg;page.className='';if(pg!=='realoc'){$('mxSideCar').hidden=true;$('mxSideCar').innerHTML=''}
+ MX.page=pg;document.body.dataset.mxpage=pg;page.className='';rankHome();if(pg!=='realoc'){$('mxSideCar').hidden=true;$('mxSideCar').innerHTML=''}
  try{switch(pg){
   case 'novo':showOnly('mxPage');novoPage();break;
   case 'realoc':showOnly('mxPage');rlPage();break;
@@ -597,7 +597,7 @@ function tblEnh(table,key){if(!table||!table.tHead||table.dataset.enh)return;tab
 function tblApply(table,key){const ths=[...table.tHead.rows[0].cells],lab=th=>th.textContent.replace(/[▾▴?]/g,'').trim(),S=MX.tS[key],F=MX.tF[key]||{},body=table.tBodies[0];
  const rows=[...body.rows];const idx=l=>ths.findIndex(th=>lab(th)===l);
  const fs=Object.entries(F).filter(([l,v])=>v&&v.trim()).map(([l,v])=>[idx(l),v.trim()]).filter(([i])=>i>=0);
- rows.forEach(r=>{let ok=true;for(const [i,v] of fs){const tx=r.cells[i]?.textContent||'',cv=cellVal(tx),n=Number(v.replace(/\./g,'').replace(',','.'));
+ rows.forEach(r=>{let ok=true;for(const [i,v] of fs){const tx=r.cells[i]?.textContent||'',cv=cellVal(tx),n=numberBR(v)??NaN;
   if(typeof cv==='number'&&Number.isFinite(n)){if(!(cv>=n))ok=false}else if(!norm(tx).includes(norm(v)))ok=false;if(!ok)break}r.hidden=!ok});
  if(S){const i=idx(S.l);if(i>=0){rows.sort((a,b)=>{const x=cellVal(a.cells[i]?.textContent),y=cellVal(b.cells[i]?.textContent);if(x==null)return 1;if(y==null)return -1;return typeof x==='number'&&typeof y==='number'?S.d*(x-y):S.d*String(x).localeCompare(String(y),'pt-BR')});rows.forEach(r=>body.appendChild(r))}}}
 function decorate(){try{
@@ -823,11 +823,11 @@ const RD_COL=['#1f1f1f','#E0A800','#2e7dd7','#16a34a','#c2410c','#7c3aed'];
 function rdSov(t){return /TESOURO|\bNTN|\bLTN|\bLFT/i.test([t.label,t.name,t.instrument].join(' '))}
 function rdDur(t,rate,cup,base){if(Number.isFinite(t.duration)&&t.duration>0)return t.duration;const T=Math.max((+rdD(t.maturity)-+base)/(365.25*864e5),.01);if(!cup)return T;const y=Math.max((rate||12)/100,.04);return (1+y)/y*(1-Math.pow(1+y,-T))}
 function rdCup(t){const f=t.flow||(typeof autoFlow==='function'?autoFlow(t):null);return !!(f&&f.juros>0)}
-function radarData(a,zs,P){const A={...a,maturity:rdD(a.maturity)},base=P.base,rate=r=>r&&r.value;
+function radarData(a,zs,P){const A={...a,maturity:rdD(a.maturity)},base=P.base,rate=r=>{const m=r&&modelRate(r,P);return !m?null:m.type==='ipca'||m.type==='pre'?m.value:effective(m,P)*100};
  const pos=zs.map(z=>{try{return compute0(A,z.o,{...P,evalMode:'pos'}).R}catch(e){return null}}),last=zs.map(z=>{try{return compute0(A,z.o,{...P,evalMode:'last'}).R}catch(e){return null}});
  if(!pos.length||pos.some(R=>!R||!R.ok)||last.some(R=>!R||!R.ok))return null;
  const ED=R=>rdD(R.evalDate||R.T1),D1=ED(pos[0]),D2=new Date(Math.max(...last.map(R=>+ED(R)))),sale=pos[0].reinvested;
- const grow=(v,T)=>{if(+T>=+D2)return v;const F=growF0({type:'cdi',value:P.reinvPct||100},P,T,D2),d=(+D2-+T)/864e5;return v*(1+(F-1)*(1-irRate(d)))};
+ const grow=(v,T)=>{if(+T>=+D2)return v;const F=growF0(rReOf(P),P,T,D2),d=(+D2-+T)/864e5;return v*(1+(F-1)*(1-irRate(d)))};
  const gar=(t,amt)=>rdSov(t)?{v:3,t:'Soberano (Tesouro)'}:fgcCovered(t)?(amt>250000?{v:1.5,t:'FGC (passa de R$ 250 mil)'}:{v:2,t:'FGC'}):{v:1,t:'Crédito privado'};
  const rt=t=>{if(rdSov(t))return {v:20,t:'Soberano'};const s=ratingScore(t.rating);return Number.isFinite(s)?{v:20-s,t:String(t.rating)}:{v:null,t:'sem rating'}};
  const pct=v=>(v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';

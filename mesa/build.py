@@ -37,7 +37,7 @@ vlog = (here / 'src' / 'versoes.html').read_text(encoding='utf-8').strip()
 vver = re.search(r'<h3>(v[\d.]+)', vlog).group(1)
 venc = base64.b64encode(bytes(c ^ b'xp'[i % 2] for i, c in enumerate(vlog.encode('utf-8')))).decode()
 calc = base64.b64encode((here / 'src' / 'calculos.html').read_bytes()).decode()
-js = "const MX_VER='2.21',MX_LOG='" + venc + "',MX_CALC='" + calc + "';\n" + js
+js = "const MX_VER='" + vver.lstrip('v') + "',MX_LOG='" + venc + "',MX_CALC='" + calc + "';\n" + js
 assert '</script' not in js
 bp = here / 'src' / 'base.json'
 base = bp.read_text(encoding='utf-8') if bp.exists() else ''
