@@ -68,7 +68,9 @@ body.pf.pf-legacy #pfBack{display:block!important}
 .pf-t thead th{font-size:10.5px;font-weight:800;color:#5C5A55;text-transform:uppercase;letter-spacing:.03em;background:#FAFAF7}
 .pf-t tbody tr:last-child th,.pf-t tbody tr:last-child td{border-bottom:0}
 .pf-t .r{text-align:right}.pf-t .b{font-weight:800}.pf-t .l{text-align:left}
-.pf-tall th,.pf-tall td{text-align:right;font-size:12.5px;padding:9px 8px}.pf-tall th[scope=row],.pf-tall thead th:first-child{text-align:left}
+.pf-tall th,.pf-tall td{text-align:right;font-size:12px;padding:8px 5px}.pf-tall thead th,.pf-tall th[scope=row]{white-space:normal}.pf-tall th[scope=row],.pf-tall thead th:first-child{text-align:left}
+.pf-tall td small{display:block;font-size:11px;font-weight:700}.pf-tall td.l{text-align:left}
+.pf-card.pf-flex{flex-direction:row}.pf-card>.pf-bo{align-self:flex-start}
 .pf-tw{overflow-x:auto}
 .pf-tb tbody tr.on{background:#FFF6DA}
 .pf-num{width:76px;border:1px solid #D9D6CE;border-radius:8px;padding:4px 6px;text-align:right;font:inherit}
